@@ -1,7 +1,12 @@
 import { app, BrowserWindow, nativeTheme } from 'electron';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { installBrokenPipeGuards } from './brokenPipeGuard.js';
 import { initWindowsConsoleUtf8 } from './winUtf8.js';
+
+// Must run before any Session / console activity: Windows + concurrently can
+// close the piped stdout and turn console.log into an uncaught EPIPE dialog.
+installBrokenPipeGuards();
 import { initSettingsStore, getRestorableWorkspace, getSettings, getMcpServerConfigs } from './settingsStore.js';
 import { ensureDefaultThread, flushPendingSave, initThreadStore } from './threadStore.js';
 import { registerIpc } from './ipc/register.js';
