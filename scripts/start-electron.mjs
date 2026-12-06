@@ -1,6 +1,11 @@
 /**
- * Launch Electron with windowsHide so Windows does not pop an extra console
- * when `npm run dev` runs under concurrently (avoids nested npm.cmd windows).
+ * Launch Electron directly (not via nested `npm.cmd`) so Windows does not pop
+ * extra console windows under concurrently.
+ *
+ * Do NOT pass windowsHide on this spawn: on Windows that flag hides the
+ * Electron BrowserWindow itself (IsWindowVisible=false) even after main-process
+ * `win.show()` / ready-to-show. Console suppression comes from avoiding nested
+ * npm.cmd, not from hiding the Electron process.
  *
  * Contract: with no CLI args this must behave like `electron .` (app root).
  * Extra argv (devtools flags, paths) are forwarded unchanged.
@@ -19,17 +24,25 @@ export function resolveElectronArgs(argv) {
 	return forwarded.length > 0 ? forwarded : ['.'];
 }
 
+/**
+ * Spawn options for the Electron child. Exported for regression tests.
+ * @returns {import('node:child_process').SpawnOptions}
+ */
+export function resolveElectronSpawnOptions() {
+	return {
+		stdio: 'inherit',
+		env: process.env,
+		// windowsHide intentionally omitted — see file header.
+	};
+}
+
 const isMain =
 	typeof process.argv[1] === 'string' &&
 	pathToFileURL(process.argv[1]).href === import.meta.url;
 
 if (isMain) {
 	const electronArgs = resolveElectronArgs(process.argv);
-	const child = spawn(electron, electronArgs, {
-		stdio: 'inherit',
-		windowsHide: true,
-		env: process.env,
-	});
+	const child = spawn(electron, electronArgs, resolveElectronSpawnOptions());
 
 	child.on('exit', (code, signal) => {
 		if (signal) {
