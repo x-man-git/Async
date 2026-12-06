@@ -44,10 +44,10 @@ describe('agentTurnFocus', () => {
 		);
 	});
 
-	it('allows the latest turn spacer whenever non-team mode may need geometric补高', () => {
-		expect(shouldEnableLatestTurnSpacer('agent')).toBe(true);
-		expect(shouldEnableLatestTurnSpacer('plan')).toBe(true);
-		expect(shouldEnableLatestTurnSpacer('ask')).toBe(true);
+	it('disables latest-turn spacer so CDS threads stay top-aligned (no empty canvas)', () => {
+		expect(shouldEnableLatestTurnSpacer('agent')).toBe(false);
+		expect(shouldEnableLatestTurnSpacer('plan')).toBe(false);
+		expect(shouldEnableLatestTurnSpacer('ask')).toBe(false);
 		expect(shouldEnableLatestTurnSpacer('team')).toBe(false);
 	});
 
@@ -161,6 +161,35 @@ describe('agentTurnFocus', () => {
 		expect(spacer).toBe(342);
 	});
 
+	it('does not invent a viewport-tall blank canvas when the first turn is already at the top', () => {
+		const spacer = computeTurnSectionSpacerPx({
+			viewportHeight: 800,
+			topPadding: 8,
+			bottomPadding: 100,
+			stickyTopPx: 8,
+			activeTurnStartUserIndex: 0,
+			renderedRows: [
+				row({
+					rowId: 'u0',
+					messageIndex: 0,
+					turnOwnerUserIndex: 0,
+					isTurnStart: true,
+					stickyUserIndex: 0,
+					height: 48,
+					offsetTop: 0,
+				}),
+				row({
+					rowId: 'a0',
+					messageIndex: 1,
+					turnOwnerUserIndex: 0,
+					height: 64,
+					offsetTop: 70,
+				}),
+			],
+		});
+		expect(spacer).toBe(0);
+	});
+
 	it('includes team rows in the active turn section height', () => {
 		const spacer = computeTurnSectionSpacerPx({
 			viewportHeight: 600,
@@ -170,29 +199,39 @@ describe('agentTurnFocus', () => {
 			activeTurnStartUserIndex: 2,
 			renderedRows: [
 				row({
+					rowId: 'u0',
+					messageIndex: 0,
+					turnOwnerUserIndex: 0,
+					isTurnStart: true,
+					stickyUserIndex: 0,
+					height: 50,
+					offsetTop: 0,
+				}),
+				row({
 					rowId: 'u2',
 					messageIndex: 2,
 					turnOwnerUserIndex: 2,
 					isTurnStart: true,
 					stickyUserIndex: 2,
 					height: 70,
-					offsetTop: 0,
+					offsetTop: 200,
 				}),
 				row({
 					rowId: 'leader',
 					turnOwnerUserIndex: 2,
 					height: 72,
-					offsetTop: 70,
+					offsetTop: 270,
 				}),
 				row({
 					rowId: 'plan',
 					turnOwnerUserIndex: 2,
 					height: 180,
-					offsetTop: 242,
+					offsetTop: 442,
 				}),
 			],
 		});
 
+		// viewport 600 - top 8 - bottom 100 - sticky 8 - user 70 - below 352 = 62
 		expect(spacer).toBe(62);
 	});
 
