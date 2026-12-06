@@ -7,6 +7,7 @@ import {
 	findStickyUserIndexForViewport,
 	resolveStickyUserIndex,
 	shouldEnableLatestTurnSpacer,
+	shouldEnableStickyUserForViewport,
 	type MeasuredTurnFocusRow,
 } from './agentTurnFocus';
 import type { ChatMessage } from './threadTypes';
@@ -49,6 +50,90 @@ describe('agentTurnFocus', () => {
 		expect(shouldEnableLatestTurnSpacer('plan')).toBe(false);
 		expect(shouldEnableLatestTurnSpacer('ask')).toBe(false);
 		expect(shouldEnableLatestTurnSpacer('team')).toBe(false);
+	});
+
+	it('disables sticky while the thread fits the viewport (short hi+reply)', () => {
+		expect(
+			shouldEnableStickyUserForViewport({
+				scrollHeight: 240,
+				clientHeight: 720,
+			})
+		).toBe(false);
+		expect(
+			shouldEnableStickyUserForViewport({
+				scrollHeight: 736,
+				clientHeight: 720,
+			})
+		).toBe(false);
+	});
+
+	it('enables sticky once the thread overflows the viewport', () => {
+		expect(
+			shouldEnableStickyUserForViewport({
+				scrollHeight: 900,
+				clientHeight: 720,
+			})
+		).toBe(true);
+	});
+
+	it('returns null sticky index when stickyEnabled is false even if the user row is at the top', () => {
+		expect(
+			findStickyUserIndexForViewport({
+				renderedRows: [
+					row({
+						rowId: 'u1',
+						messageIndex: 0,
+						turnOwnerUserIndex: 0,
+						isTurnStart: true,
+						stickyUserIndex: 0,
+						top: 0,
+						height: 48,
+					}),
+					row({
+						rowId: 'a1',
+						messageIndex: 1,
+						turnOwnerUserIndex: 0,
+						top: 60,
+						height: 72,
+					}),
+				],
+				stickyTopPx: 0,
+				latestTurnStartUserIndex: 0,
+				latestTurnSpacerPx: 0,
+				stickyEnabled: false,
+			})
+		).toBeNull();
+	});
+
+	it('still latches sticky for a top-of-viewport first turn when stickyEnabled is true', () => {
+		// Documents the pre-fix latch: short threads at rest have top<=snap and
+		// would otherwise get .ref-msg-sticky-user-wrap without an overflow gate.
+		expect(
+			findStickyUserIndexForViewport({
+				renderedRows: [
+					row({
+						rowId: 'u1',
+						messageIndex: 0,
+						turnOwnerUserIndex: 0,
+						isTurnStart: true,
+						stickyUserIndex: 0,
+						top: 8,
+						height: 48,
+					}),
+					row({
+						rowId: 'a1',
+						messageIndex: 1,
+						turnOwnerUserIndex: 0,
+						top: 68,
+						height: 72,
+					}),
+				],
+				stickyTopPx: 0,
+				latestTurnStartUserIndex: 0,
+				latestTurnSpacerPx: 0,
+				stickyEnabled: true,
+			})
+		).toBe(0);
 	});
 
 	it('keeps turn focus on the latest user message even after a short assistant reply finishes', () => {

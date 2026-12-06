@@ -1,0 +1,132 @@
+<!doctype html>
+<html
+	class="cds dark"
+	data-ui-style="mac-codex"
+	data-color-scheme="dark"
+	data-mode="dark"
+	lang="zh-CN"
+>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>CDS thread column fixture</title>
+		<!-- Real cascade (same order as src/main.tsx) -->
+		<link rel="stylesheet" href="../../src/index.css" />
+		<link rel="stylesheet" href="../../vendor/open-claude-ui/cds-theme.css" />
+		<link rel="stylesheet" href="../../src/styles/tokens.css" />
+		<link rel="stylesheet" href="../../src/styles/mac-codex.css" />
+		<link rel="stylesheet" href="../../src/styles/cds-bridge.css" />
+		<link rel="stylesheet" href="../../src/cds/cds-components.css" />
+		<link rel="stylesheet" href="../../src/cds/chat/cds-chat.css" />
+		<style>
+			/* Shell chrome for a 1920×1080 agent-center canvas without Electron. */
+			html,
+			body {
+				margin: 0;
+				height: 100%;
+				background: #0b0b0b;
+			}
+			.fixture-shell {
+				display: grid;
+				grid-template-columns: 260px 1fr;
+				height: 100%;
+			}
+			.fixture-sidebar {
+				background: #141414;
+				border-right: 1px solid #222;
+			}
+			.ref-body--agent-shell {
+				display: contents;
+			}
+			.ref-center--agent-layout {
+				height: 100%;
+				min-height: 0;
+			}
+			.ref-chat-drop-zone {
+				flex: 1 1 auto;
+				min-height: 0;
+			}
+			.ref-command-stack {
+				margin-top: auto;
+				margin-bottom: 0;
+				max-width: min(100%, 760px);
+				width: 100%;
+				align-self: center;
+				box-sizing: border-box;
+			}
+			.fixture-composer {
+				height: 88px;
+				border-radius: 20px;
+				background: #1a1a1a;
+				border: 1px solid #2a2a2a;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="fixture-shell">
+			<aside class="fixture-sidebar" aria-hidden="true"></aside>
+			<main
+				class="ref-center ref-center--agent-layout ref-center--chat"
+				data-testid="agent-center"
+			>
+				<div class="ref-chat-drop-zone">
+					<div
+						class="ref-messages cds-messages-scroll-fade"
+						data-cds="chat-stream"
+						data-testid="messages"
+					>
+						<div class="ref-messages-track" data-testid="messages-track">
+							<div class="ref-turn-container" data-testid="turn">
+								<!--
+								  Short-thread state: sticky class OFF (shouldEnableStickyUserForViewport=false).
+								  Toggle ?sticky=1 to also assert sticky wrap stays inside the column.
+								-->
+								<div
+									class="ref-msg-row-measure"
+									id="user-row"
+									data-turn-start="true"
+									data-testid="user-row"
+								>
+									<div class="ref-msg-slot ref-msg-slot--user" data-testid="user-slot">
+										<div data-cds="UserMessage" class="cds-user-message-row">
+											<div class="ref-msg-user cds-user-bubble" data-testid="user-bubble">
+												<div class="cds-user-bubble-body">
+													<span class="ref-msg-user-rich ref-msg-user-rich-text">hi</span>
+												</div>
+											</div>
+										</div>
+									</div>
+								</div>
+								<div class="ref-msg-row-measure" data-testid="assistant-row">
+									<div
+										data-cds="AssistantMessage"
+										class="ref-msg-slot ref-msg-slot--assistant cds-assistant-message"
+										data-testid="assistant-slot"
+									>
+										<div class="ref-msg-assistant-body cds-assistant-message-body">
+											<div class="cds-assistant-header" data-testid="assistant-header">
+												<span class="cds-assistant-header-mark">A</span>
+												<span class="cds-assistant-header-product">Async</span>
+												<span class="cds-assistant-header-model">Codex</span>
+											</div>
+											<p data-testid="assistant-prose">你好！有什么需要我帮忙的？</p>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="ref-command-stack" data-testid="composer">
+						<div class="fixture-composer" aria-label="composer"></div>
+					</div>
+				</div>
+			</main>
+		</div>
+		<script>
+			const params = new URLSearchParams(location.search);
+			if (params.get('sticky') === '1') {
+				document.getElementById('user-row').classList.add('ref-msg-sticky-user-wrap');
+			}
+		</script>
+	</body>
+</html>

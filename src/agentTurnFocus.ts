@@ -2,6 +2,8 @@ import type { ComposerMode } from './ComposerPlusMenu';
 import type { ChatMessage } from './threadTypes';
 
 export const STICKY_USER_SNAP_PX = 12;
+/** Slack matching AgentChatPanel bottom-pin / at-bottom checks. */
+export const STICKY_USER_OVERFLOW_SLACK_PX = 16;
 
 export type TurnFocusRow = {
 	rowId: string;
@@ -122,13 +124,42 @@ export function computeTurnSectionSpacerPx(params: {
 	);
 }
 
+/**
+ * Sticky user pins only help once the thread can scroll under them.
+ * A CDS hi+reply (2-bubble) thread that fits the viewport still has
+ * `row.top <= stickyBoundary` at rest, so findStickyUserIndexForViewport
+ * would latch sticky immediately — and `.ref-msg-sticky-user-wrap` has
+ * historically escaped the 760px reading column for short first turns.
+ */
+export function shouldEnableStickyUserForViewport(params: {
+	scrollHeight: number;
+	clientHeight: number;
+}): boolean {
+	const { scrollHeight, clientHeight } = params;
+	if (clientHeight <= 0) {
+		return false;
+	}
+	return scrollHeight > clientHeight + STICKY_USER_OVERFLOW_SLACK_PX;
+}
+
 export function findStickyUserIndexForViewport(params: {
 	renderedRows: MeasuredTurnFocusRow[];
 	stickyTopPx: number;
 	latestTurnStartUserIndex: number | null;
 	latestTurnSpacerPx: number;
+	/** When false, never latch sticky (short / non-overflowing threads). */
+	stickyEnabled?: boolean;
 }): number | null {
-	const { renderedRows, stickyTopPx, latestTurnStartUserIndex, latestTurnSpacerPx } = params;
+	const {
+		renderedRows,
+		stickyTopPx,
+		latestTurnStartUserIndex,
+		latestTurnSpacerPx,
+		stickyEnabled = true,
+	} = params;
+	if (!stickyEnabled) {
+		return null;
+	}
 	const stickyBoundaryPx = stickyTopPx + STICKY_USER_SNAP_PX;
 	const turnStartRows = renderedRows.filter(
 		(row) => row.isTurnStart && row.stickyUserIndex != null

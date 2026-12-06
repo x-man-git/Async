@@ -34,6 +34,28 @@ describe('CDS thread column contracts', () => {
 		expect(slotBlock).toMatch(/max-width:\s*min\(100%,\s*760px\)/);
 	});
 
+	it('forces sticky user wrap to fill the track column (no independent full-bleed center)', () => {
+		expect(css).toContain(
+			":root.cds[data-ui-style='mac-codex'] .ref-center--agent-layout [data-cds='chat-stream'] .ref-msg-sticky-user-wrap"
+		);
+		const stickyIdx = css.indexOf(
+			":root.cds[data-ui-style='mac-codex'] .ref-center--agent-layout [data-cds='chat-stream'] .ref-msg-sticky-user-wrap"
+		);
+		const stickyBlock = css.slice(stickyIdx, stickyIdx + 400);
+		expect(stickyBlock).toMatch(/align-self:\s*stretch/);
+		expect(stickyBlock).toMatch(/width:\s*100%/);
+		expect(stickyBlock).toMatch(/max-width:\s*100%/);
+		// Must not share the slots’ independent min(100%,760)+center rule.
+		expect(stickyBlock).not.toMatch(/align-self:\s*center/);
+		expect(stickyBlock).not.toMatch(/width:\s*min\(100%,\s*760px\)/);
+	});
+
+	it('gates sticky latch in AgentChatPanel on viewport overflow', () => {
+		expect(panel).toContain('shouldEnableStickyUserForViewport');
+		expect(panel).toContain('scrollHeight: viewport.scrollHeight');
+		expect(panel).toContain('clientHeight: viewport.clientHeight');
+	});
+
 	it('keeps UserMessage row at full width — bubble chrome must not paint onto the row wrapper', () => {
 		expect(css).toContain("[data-cds='UserMessage']");
 		expect(css).toMatch(
