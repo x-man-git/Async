@@ -46,15 +46,6 @@ export function resolveEffectiveScheme(mode: AppColorMode, prefersDark: boolean)
 	return mode;
 }
 
-export function getVoidMonacoTheme(effective: EffectiveColorScheme): 'void-light' | 'void-dark' {
-	return effective === 'light' ? 'void-light' : 'void-dark';
-}
-
-/** Agent result cards colorize against the active DOM scheme. */
-export function getVoidMonacoThemeFromDom(): 'void-light' | 'void-dark' {
-	return getVoidMonacoTheme(readDomColorScheme());
-}
-
 export function readDomColorScheme(doc: Document | null | undefined = typeof document !== 'undefined' ? document : null): EffectiveColorScheme {
 	if (!doc) {
 		return 'dark';
