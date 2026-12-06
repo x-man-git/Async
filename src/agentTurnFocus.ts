@@ -25,14 +25,20 @@ export function buildConversationRenderKey(
 }
 
 /**
- * 是否允许最新一轮使用 tail spacer。
- * 真正是否补高度由 computeTurnSectionSpacerPx 的几何结果决定：
- * 只有当最后一轮内容过短、无法把最新 user 气泡推到置顶位时，才会得到正值 spacer。
+ * Whether the latest turn may use a geometric tail spacer.
+ *
+ * CDS conversation threads are top-aligned (composer-anchored), not ChatGPT-style
+ * “pull the new user bubble to the viewport top by inventing empty space”.
+ * Enabling the spacer after the first short send left a huge empty canvas with the
+ * user chip floating upper-right — the opposite of CDS ChatMessageBubbles.
+ *
+ * Sticky user wraps while scrolling history remain; only the manufactured spacer
+ * is disabled.
  */
 export function shouldEnableLatestTurnSpacer(
-	composerMode: ComposerMode
+	_composerMode: ComposerMode
 ): boolean {
-	return composerMode !== 'team';
+	return false;
 }
 
 export function findLatestTurnStartUserIndex(
@@ -96,6 +102,13 @@ export function computeTurnSectionSpacerPx(params: {
 	const activeBottom = activeRow.offsetTop + activeRowHeight;
 	const contentBottom = lastRow.offsetTop + Math.max(0, lastRow.height);
 	const belowContentHeight = Math.max(0, contentBottom - activeBottom);
+	/**
+	 * If the active turn already starts at the top of the track (first send /
+	 * short thread), spacer would only invent a blank canvas under the reply.
+	 */
+	if (activeRow.offsetTop <= Math.max(0, stickyTopPx) + 2) {
+		return 0;
+	}
 	return Math.max(
 		0,
 		Math.ceil(

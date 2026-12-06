@@ -4,6 +4,65 @@
  */
 
 /* -------------------------------------------------------------------------- */
+/* Thread layout — top-aligned conversation column (not centered hero)          */
+/* -------------------------------------------------------------------------- */
+
+/*
+ * After the first send, IDE turn-focus spacer + tall chat-tail left a huge empty
+ * canvas. CDS ChatMessageBubbles is a top-aligned thread above the composer.
+ */
+:root.cds {
+	--ref-chat-tail-space: 28px;
+	/* Soft-tint user bubble (ChatMessageBubbles): readable on dark surface-0 */
+	--cds-bg-user-message: rgba(255, 255, 255, 0.1);
+	--cds-bg-user-message-personal: #ebe8e1;
+}
+
+:root.cds[data-color-scheme='light'] {
+	--cds-bg-user-message: var(--cds-bg-user-message-personal, #ebe8e1);
+}
+
+:root.cds[data-color-scheme='dark'] {
+	--cds-bg-user-message: rgba(255, 255, 255, 0.1);
+}
+
+[data-cds='chat-stream'].ref-messages {
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-start;
+	align-items: center;
+}
+
+[data-cds='chat-stream'] .ref-messages-track {
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-start;
+	align-items: stretch;
+	width: 100%;
+	max-width: min(100%, 720px);
+	margin-inline: auto;
+	gap: var(--chat-turn-gap, 20px);
+	min-height: 0;
+}
+
+[data-cds='chat-stream'] .ref-turn-container {
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-start;
+	align-items: stretch;
+	width: 100%;
+	gap: var(--chat-item-gap, 14px);
+}
+
+[data-cds='chat-stream'] .ref-msg-slot,
+[data-cds='chat-stream'] .ref-msg-sticky-user-wrap,
+[data-cds='chat-stream'] .ref-msg-row-measure {
+	align-self: stretch;
+	width: 100%;
+	max-width: 100%;
+}
+
+/* -------------------------------------------------------------------------- */
 /* Assistant / User message structure                                           */
 /* -------------------------------------------------------------------------- */
 
@@ -59,6 +118,10 @@
 	/* Cancel IDE 1-line clamp — CDS uses 300px collapse mask instead */
 	--ref-user-bubble-clamp-lines: unset;
 	overflow: visible;
+	/* Short messages still read as bubbles, not micro chips */
+	min-height: calc(var(--cds-message-bubble-pad-y, 12px) * 2 + 1.45em);
+	font-size: 14.5px;
+	line-height: 1.45;
 }
 
 .cds-user-message-row .ref-msg-user-rich {
