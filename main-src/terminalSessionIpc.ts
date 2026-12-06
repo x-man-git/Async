@@ -55,10 +55,7 @@ import {
 } from './terminalProfileSecrets.js';
 import { syncTerminalSettings } from './terminalProfileStore.js';
 import { getSettings } from './settingsStore.js';
-import {
-	nativeWindowChromeFromAppearance,
-	normalizeAppearanceSettings,
-} from '../src/appearanceSettings.js';
+import { CDS_WINDOW_CHROME } from '../src/appearanceSettings.js';
 import {
 	INITIAL_WINDOW_THEME_QUERY_PARAM,
 	serializeInitialWindowThemePayload,
@@ -76,25 +73,19 @@ type OpenTerminalWindowOptions = {
 function resolveInitialTerminalWindowTheme(): {
 	queryValue: string;
 	scheme: ThemeChromeScheme;
-	chromeOverride: ReturnType<typeof nativeWindowChromeFromAppearance>;
+	chromeOverride: (typeof CDS_WINDOW_CHROME)[ThemeChromeScheme];
 } {
 	const settings = getSettings();
 	const ui = (settings.ui ?? {}) as Partial<Record<string, unknown>>;
-	const colorMode =
-		ui.colorMode === 'light' || ui.colorMode === 'dark' || ui.colorMode === 'system'
-			? ui.colorMode
-			: 'dark';
-	const scheme: ThemeChromeScheme =
-		colorMode === 'system' ? (nativeTheme.shouldUseDarkColors ? 'dark' : 'light') : colorMode;
-	const appearance = normalizeAppearanceSettings(ui, scheme);
+	const scheme: ThemeChromeScheme = nativeTheme.shouldUseDarkColors ? 'dark' : 'light';
 	return {
 		queryValue: serializeInitialWindowThemePayload({
-			colorMode,
+			colorMode: 'system',
 			scheme,
 			ui,
 		}),
 		scheme,
-		chromeOverride: nativeWindowChromeFromAppearance(appearance, scheme),
+		chromeOverride: CDS_WINDOW_CHROME[scheme],
 	};
 }
 

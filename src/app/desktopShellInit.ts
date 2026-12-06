@@ -3,7 +3,6 @@ import { hideBootSplash } from '../bootSplash';
 import { normalizeAppearanceSettings, type AppAppearanceSettings } from '../appearanceSettings';
 import {
 	readPrefersDark,
-	readStoredColorMode,
 	resolveEffectiveScheme,
 	writeStoredColorMode,
 	type AppColorMode,
@@ -135,12 +134,9 @@ export async function runDesktopShellInit(ctx: DesktopShellInitContext): Promise
 		syncDesktopShellLayoutMode(shell, 'agent');
 	}
 	applyLoadedSettings(st);
-	const cmRaw = st.ui?.colorMode;
-	const nextColorMode: AppColorMode =
-		cmRaw === 'light' || cmRaw === 'dark' || cmRaw === 'system' ? cmRaw : readStoredColorMode();
-	setColorMode(nextColorMode);
-	writeStoredColorMode(nextColorMode);
-	const appearanceScheme = resolveEffectiveScheme(nextColorMode, readPrefersDark());
+	setColorMode('system');
+	writeStoredColorMode('system');
+	const appearanceScheme = resolveEffectiveScheme('system', readPrefersDark());
 	setAppearanceSettings(normalizeAppearanceSettings(st.ui, appearanceScheme));
 	_lap('settings state applied');
 

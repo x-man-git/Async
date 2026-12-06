@@ -3897,7 +3897,7 @@ html[data-theme-switching='true'] .ref-editor-welcome-panel {
 	margin: 0 0 8px;
 	padding: 6px 8px 6px 10px;
 	border-radius: 14px;
-	box-shadow: 0 0 0 1px color-mix(in srgb, #38bdf8 18%, transparent);
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--cds-clay, #d97757) 18%, transparent);
 }
 
 /* Bubble chip uses the same font size as body text, avoiding 14px body vs 13px chip in previews. */
@@ -6970,7 +6970,7 @@ html[data-theme-switching='true'] .ref-editor-welcome-panel {
 	margin: 6px 0;
 	padding: 6px 8px 6px 10px;
 	border-radius: 14px;
-	box-shadow: 0 0 0 1px color-mix(in srgb, #38bdf8 18%, transparent);
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--cds-clay, #d97757) 18%, transparent);
 }
 
 .ref-inline-file-chip-ico {

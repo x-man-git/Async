@@ -10,10 +10,7 @@ import { agentRevertSnapshotsByThread } from './ipc/chatRuntime.js';
 import { getMcpManager } from './mcp/index.js';
 import { getEffectiveMcpServerConfigs } from './plugins/pluginRuntimeService.js';
 import { configureAppWindowIcon, createAppWindow, getAppWindowSurfaceForWebContents } from './appWindow.js';
-import {
-	nativeWindowChromeFromAppearance,
-	normalizeAppearanceSettings,
-} from '../src/appearanceSettings.js';
+import { CDS_WINDOW_CHROME } from '../src/appearanceSettings.js';
 import { initAutoUpdate } from './autoUpdate.js';
 import { disposeBotController, initBotController, syncBotControllerFromSettings } from './bots/botController.js';
 import { disposeCodexAppServer } from './codex/appServerHost.js';
@@ -185,15 +182,8 @@ app.whenReady().then(() => {
 		lap('MCP auto-start done');
 	});
 
-	const settings = getSettings();
-	const ui = (settings.ui ?? {}) as Partial<Record<string, unknown>>;
-	const colorMode =
-		ui.colorMode === 'light' || ui.colorMode === 'dark' || ui.colorMode === 'system'
-			? ui.colorMode
-			: 'system';
-	const scheme = colorMode === 'system' ? (nativeTheme.shouldUseDarkColors ? 'dark' : 'light') : colorMode;
-	const appearance = normalizeAppearanceSettings(ui, scheme);
-	const chromeOverride = nativeWindowChromeFromAppearance(appearance, scheme);
+	const scheme = nativeTheme.shouldUseDarkColors ? 'dark' : 'light';
+	const chromeOverride = CDS_WINDOW_CHROME[scheme];
 
 	createAppWindow({
 		surface: 'agent',
@@ -212,8 +202,7 @@ app.whenReady().then(() => {
 	app.on('activate', () => {
 		if (BrowserWindow.getAllWindows().length === 0) {
 			const schemeNow = nativeTheme.shouldUseDarkColors ? 'dark' : 'light';
-			const appearanceNow = normalizeAppearanceSettings(ui, schemeNow);
-			const chromeNow = nativeWindowChromeFromAppearance(appearanceNow, schemeNow);
+			const chromeNow = CDS_WINDOW_CHROME[schemeNow];
 			createAppWindow({
 				surface: 'agent',
 				initialThemeChrome: { scheme: schemeNow, override: chromeNow },

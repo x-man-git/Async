@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppColorMode, ThemeTransitionOrigin } from './colorMode';
-import { APP_UI_STYLE, readPrefersDark, resolveEffectiveScheme } from './colorMode';
+import { applyDocumentColorScheme, readPrefersDark, resolveEffectiveScheme } from './colorMode';
 
 const THEME_SWITCH_SETTLE_MS = 260;
 
 function applyDomColorScheme(effective: 'light' | 'dark'): void {
-	document.documentElement.setAttribute('data-ui-style', APP_UI_STYLE);
-	document.documentElement.setAttribute('data-color-scheme', effective);
+	applyDocumentColorScheme(effective);
 }
 
 function setThemeSwitching(active: boolean): void {
@@ -68,9 +67,7 @@ type Options = {
 	colorMode: AppColorMode;
 };
 
-export function useAppColorScheme({
-	colorMode,
-}: Options): {
+export function useAppColorScheme(_options: Options): {
 	effectiveScheme: 'light' | 'dark';
 	setTransitionOrigin: (origin?: ThemeTransitionOrigin) => void;
 } {
@@ -96,10 +93,7 @@ export function useAppColorScheme({
 		return () => mq.removeEventListener('change', onChange);
 	}, []);
 
-	const effectiveScheme = useMemo(
-		() => resolveEffectiveScheme(colorMode, prefersDark),
-		[colorMode, prefersDark]
-	);
+	const effectiveScheme = useMemo(() => resolveEffectiveScheme('system', prefersDark), [prefersDark]);
 
 	useEffect(() => {
 		if (firstDomApplyRef.current) {

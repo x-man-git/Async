@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { CDS_WINDOW_CHROME } from './appearanceSettings';
 import {
-	INITIAL_WINDOW_THEME_STORAGE_KEY,
-	readInitialWindowThemeSnapshot,
-	persistInitialWindowThemeSnapshot,
-	serializeInitialWindowThemePayload,
 	INITIAL_WINDOW_THEME_QUERY_PARAM,
+	INITIAL_WINDOW_THEME_STORAGE_KEY,
+	persistInitialWindowThemeSnapshot,
+	readInitialWindowThemeSnapshot,
+	serializeInitialWindowThemePayload,
 } from './initialWindowTheme';
 
 describe('initialWindowTheme', () => {
-	it('hydrates appearance settings from the serialized query payload', () => {
+	it('follows the system scheme and ignores saved theme colors', () => {
 		const payload = serializeInitialWindowThemePayload({
 			colorMode: 'light',
 			scheme: 'light',
@@ -25,14 +26,14 @@ describe('initialWindowTheme', () => {
 		);
 
 		expect(snapshot).not.toBeNull();
-		expect(snapshot?.colorMode).toBe('light');
-		expect(snapshot?.effectiveScheme).toBe('light');
-		expect(snapshot?.appearanceSettings.backgroundColor).toBe('#F6F7FB');
-		expect(snapshot?.appearanceSettings.foregroundColor).toBe('#162033');
+		expect(snapshot?.colorMode).toBe('system');
+		expect(snapshot?.effectiveScheme).toBe('dark');
+		expect(snapshot?.appearanceSettings.backgroundColor).toBe(CDS_WINDOW_CHROME.dark.backgroundColor.toUpperCase());
+		expect(snapshot?.appearanceSettings.foregroundColor).toBe(CDS_WINDOW_CHROME.dark.symbolColor.toUpperCase());
 		expect(snapshot?.appearanceSettings.uiFontPreset).toBe('segoe');
 	});
 
-	it('falls back to prefersDark when the serialized payload omits scheme', () => {
+	it('uses prefersDark when the payload omits an explicit scheme', () => {
 		const payload = serializeInitialWindowThemePayload({
 			colorMode: 'system',
 			ui: {
@@ -46,7 +47,25 @@ describe('initialWindowTheme', () => {
 
 		expect(snapshot).not.toBeNull();
 		expect(snapshot?.effectiveScheme).toBe('dark');
-		expect(snapshot?.appearanceSettings.backgroundColor).toBe('#131A23');
+		expect(snapshot?.appearanceSettings.backgroundColor).toBe(CDS_WINDOW_CHROME.dark.backgroundColor.toUpperCase());
+	});
+
+	it('uses the light CDS surface when the system preference is light', () => {
+		const payload = serializeInitialWindowThemePayload({
+			colorMode: 'dark',
+			scheme: 'dark',
+			ui: {
+				backgroundColor: '#101820',
+			},
+		});
+		const snapshot = readInitialWindowThemeSnapshot(
+			`?${INITIAL_WINDOW_THEME_QUERY_PARAM}=${encodeURIComponent(payload)}`,
+			{ prefersDark: false }
+		);
+
+		expect(snapshot?.colorMode).toBe('system');
+		expect(snapshot?.effectiveScheme).toBe('light');
+		expect(snapshot?.appearanceSettings.backgroundColor).toBe(CDS_WINDOW_CHROME.light.backgroundColor.toUpperCase());
 	});
 
 	it('returns null for malformed payloads', () => {
@@ -85,11 +104,11 @@ describe('initialWindowTheme', () => {
 		});
 
 		expect(snapshot).not.toBeNull();
-		expect(snapshot?.effectiveScheme).toBe('dark');
-		expect(snapshot?.appearanceSettings.backgroundColor).toBe('#101820');
+		expect(snapshot?.effectiveScheme).toBe('light');
+		expect(snapshot?.appearanceSettings.backgroundColor).toBe(CDS_WINDOW_CHROME.light.backgroundColor.toUpperCase());
 	});
 
-	it('persists snapshots in the shared storage format', () => {
+	it('keeps font preferences when a snapshot round-trips', () => {
 		const backing = new Map<string, string>();
 		const storage = {
 			getItem(key: string) {
@@ -126,7 +145,9 @@ describe('initialWindowTheme', () => {
 			storage,
 		});
 		expect(roundTrip).not.toBeNull();
-		expect(roundTrip?.colorMode).toBe('light');
+		expect(roundTrip?.colorMode).toBe('system');
 		expect(roundTrip?.appearanceSettings.codeFontPreset).toBe('jetbrains');
+		expect(roundTrip?.appearanceSettings.themePresetId).toBe('async');
+		expect(roundTrip?.appearanceSettings.backgroundColor).toBe(CDS_WINDOW_CHROME.dark.backgroundColor.toUpperCase());
 	});
 });

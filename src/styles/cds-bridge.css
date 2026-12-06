@@ -1,22 +1,22 @@
 /**
  * Bridge Async host tokens (--void-*) onto CDS surfaces.
- * Import after vendor/open-claude-ui/cds-theme.css.
+ * Import after vendor/open-claude-ui/cds-theme.css and after mac-codex sheets
+ * so this file wins the cascade.
  *
- * Brand accent is clay/terracotta (not neon / cold purple).
- * Accent *role* text remains blue per CDS AGENTS.md; Async brand actions
- * use --cds-clay / --brand.
+ * Brand accent is clay/terracotta. Accent-role text stays the CDS blue.
+ * Document colors live here and in cds-theme.css. Do not paint theme presets
+ * onto the document from JavaScript.
  */
 
-:root {
+:root.cds,
+:root.cds[data-ui-style='mac-codex'] {
 	--void-ease-out-expo: var(--cds-ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
 	--void-ease-spring: var(--cds-ease-overshoot, cubic-bezier(0.34, 1.3, 0.64, 1));
 	--void-radius-lg: var(--cds-radius, 8px);
 	--void-radius-xl: var(--cds-radius-composer, 20px);
 	--void-pill: var(--cds-radius-pill, 999px);
-}
 
-/* Light: warm gray surfaces from CDS */
-:root[data-color-scheme='light'] {
+	/* Surfaces follow CDS. cds-theme.css flips them with [data-mode="dark"] / .dark. */
 	--void-bg-0: var(--cds-surface-0, #f9f9f7);
 	--void-bg-1: var(--cds-surface-1, #fcfcfb);
 	--void-bg-2: var(--cds-surface-2, #ffffff);
@@ -29,50 +29,60 @@
 	--void-accent-contrast: #fffaf7;
 	--void-accent-glow: color-mix(in srgb, var(--cds-clay, #d97757) 28%, transparent);
 	--void-accent-soft: color-mix(in srgb, var(--cds-clay, #d97757) 12%, transparent);
+	--void-accent-cool: var(--cds-clay, #d97757);
+	--void-accent-warm: var(--cds-clay-hover, #cc5a36);
+	--void-accent-assist: var(--cds-text-accent, #184f95);
+	--void-accent-cool-soft: color-mix(in srgb, var(--cds-clay, #d97757) 16%, transparent);
+	--void-accent-warm-soft: color-mix(in srgb, var(--cds-clay, #d97757) 14%, transparent);
 	--void-border: var(--cds-border, rgba(0, 0, 0, 0.06));
 	--void-border-soft: var(--cds-border-subtle, rgba(0, 0, 0, 0.06));
 	--void-ring: var(--cds-clay, #d97757);
 	--ref-menubar-chrome-bg: var(--cds-surface-1, #fcfcfb);
 	--void-sidebar-fill: var(--cds-surface-1, #fcfcfb);
+	--void-settings-root-bg: var(--cds-surface-1, #fcfcfb);
+	--void-settings-sidebar-bg: var(--cds-surface-0, #f9f9f7);
+	--void-settings-main-bg: var(--cds-surface-1, #fcfcfb);
+	--void-settings-backdrop-bg: var(--cds-surface-0, #f9f9f7);
+	--color-accent: var(--cds-clay, #d97757);
+	--app-backdrop:
+		radial-gradient(circle at top center, color-mix(in srgb, var(--cds-clay, #d97757) 12%, transparent) 0%, transparent 34%),
+		radial-gradient(circle at 14% 20%, color-mix(in srgb, var(--brand, #c6613f) 8%, transparent) 0%, transparent 26%),
+		radial-gradient(circle at 86% 18%, color-mix(in srgb, var(--cds-clay, #d97757) 7%, transparent) 0%, transparent 24%);
 	--ws-about-hero-glow-bg: radial-gradient(
 		circle,
 		color-mix(in srgb, var(--cds-clay, #d97757) 18%, transparent) 0%,
 		transparent 70%
 	);
+	--surface-tint-soft: color-mix(in srgb, var(--cds-clay, #d97757) 8%, transparent);
+	--surface-tint-strong: color-mix(in srgb, var(--cds-clay, #d97757) 13%, transparent);
 }
 
-/* Dark: CDS warm near-blacks — never pure #000 canvas */
-:root:not([data-color-scheme]),
-:root[data-color-scheme='dark'] {
-	--void-bg-0: var(--cds-surface-0, #0b0b0b);
-	--void-bg-1: var(--cds-surface-1, #151515);
-	--void-bg-2: var(--cds-surface-2, #1a1a19);
-	--void-bg-3: var(--cds-surface-3, #20201f);
-	--void-fg-0: var(--cds-text-primary, #f0efec);
-	--void-fg-1: var(--cds-text-secondary, #c3c2b7);
-	--void-fg-2: var(--cds-text-muted, #898781);
-	--void-fg-3: var(--cds-text-muted, #898781);
-	--void-accent: var(--cds-clay, #cc6b49);
+:root.cds[data-color-scheme='light'] {
+	color-scheme: light;
+	--void-status-success: #15803d;
+	--void-status-success-soft: color-mix(in srgb, #22c55e 14%, transparent);
+	--void-status-warning: #a16207;
+	--void-status-warning-soft: color-mix(in srgb, #ca8a04 14%, transparent);
+	--void-status-warn: var(--void-status-warning);
+	--void-status-warn-soft: var(--void-status-warning-soft);
+	--void-status-error: #b91c1c;
+	--void-status-error-soft: color-mix(in srgb, #ef4444 14%, transparent);
+	--void-status-orange: #c2410c;
+	--void-status-orange-soft: color-mix(in srgb, #f97316 14%, transparent);
+}
+
+:root.cds:not([data-color-scheme]),
+:root.cds[data-color-scheme='dark'] {
+	color-scheme: dark;
 	--void-accent-contrast: #1a100c;
-	--void-accent-glow: color-mix(in srgb, var(--cds-clay, #cc6b49) 28%, transparent);
-	--void-accent-soft: color-mix(in srgb, var(--cds-clay, #cc6b49) 12%, transparent);
-	--void-border: var(--cds-border, rgba(255, 255, 255, 0.08));
-	--void-border-soft: var(--cds-border-subtle, rgba(255, 255, 255, 0.08));
-	--void-ring: var(--cds-clay, #cc6b49);
-	--ref-menubar-chrome-bg: var(--cds-surface-1, #151515);
-	--void-sidebar-fill: var(--cds-surface-1, #151515);
-	--ws-about-hero-glow-bg: radial-gradient(
-		circle,
-		color-mix(in srgb, var(--cds-clay, #cc6b49) 18%, transparent) 0%,
-		transparent 70%
-	);
-}
-
-/* mac-codex glass tokens: drop cold indigo/cyan/violet backdrop */
-:root[data-ui-style='mac-codex'] {
-	--color-accent: var(--void-accent);
-	--app-backdrop:
-		radial-gradient(circle at top center, color-mix(in srgb, var(--cds-clay, #d97757) 12%, transparent) 0%, transparent 34%),
-		radial-gradient(circle at 14% 20%, color-mix(in srgb, var(--brand, #c6613f) 8%, transparent) 0%, transparent 26%),
-		radial-gradient(circle at 86% 18%, color-mix(in srgb, var(--cds-clay, #d97757) 7%, transparent) 0%, transparent 24%);
+	--void-status-success: #4ade80;
+	--void-status-success-soft: color-mix(in srgb, #22c55e 12%, transparent);
+	--void-status-warning: #facc15;
+	--void-status-warning-soft: color-mix(in srgb, #eab308 12%, transparent);
+	--void-status-warn: var(--void-status-warning);
+	--void-status-warn-soft: var(--void-status-warning-soft);
+	--void-status-error: #f87171;
+	--void-status-error-soft: color-mix(in srgb, #ef4444 12%, transparent);
+	--void-status-orange: #fdba74;
+	--void-status-orange-soft: color-mix(in srgb, #f97316 12%, transparent);
 }

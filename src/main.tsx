@@ -2,8 +2,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { AppErrorBoundary } from './AppErrorBoundary';
-import { applyAppearanceSettingsToDom } from './appearanceSettings';
-import { APP_UI_STYLE, readPrefersDark, readStoredColorMode, resolveEffectiveScheme } from './colorMode';
+import { applyAppearanceSettingsToDom, defaultAppearanceSettings } from './appearanceSettings';
+import { applyDocumentColorScheme, readPrefersDark, resolveEffectiveScheme } from './colorMode';
 import { readInitialWindowThemeSnapshot } from './initialWindowTheme';
 import { I18nProvider } from './i18n';
 import '@fontsource/inter/400.css';
@@ -12,25 +12,23 @@ import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
 import './index.css';
 import '../vendor/open-claude-ui/cds-theme.css';
-import './styles/cds-bridge.css';
 import './styles/tokens.css';
-import './styles/theme-dark.css';
-import './styles/theme-light.css';
 import './styles/motion.css';
 import './styles/mac-codex.css';
+import './styles/cds-bridge.css';
 import './styles/terminal-window.css';
 import './cds/cds-components.css';
 
+const initialPrefersDark = readPrefersDark();
 const initialThemeSnapshot = readInitialWindowThemeSnapshot(window.location.search, {
-	prefersDark: readPrefersDark(),
+	prefersDark: initialPrefersDark,
 });
-const initialScheme =
-	initialThemeSnapshot?.effectiveScheme ?? resolveEffectiveScheme(readStoredColorMode(), readPrefersDark());
-document.documentElement.setAttribute('data-ui-style', APP_UI_STYLE);
-document.documentElement.setAttribute('data-color-scheme', initialScheme);
-if (initialThemeSnapshot) {
-	applyAppearanceSettingsToDom(initialThemeSnapshot.appearanceSettings, initialThemeSnapshot.effectiveScheme);
-}
+const initialScheme = resolveEffectiveScheme('system', initialPrefersDark);
+applyDocumentColorScheme(initialScheme);
+applyAppearanceSettingsToDom(
+	initialThemeSnapshot?.appearanceSettings ?? defaultAppearanceSettings(),
+	initialScheme
+);
 const userAgentData = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData;
 const platformRaw = userAgentData?.platform ?? navigator.platform ?? navigator.userAgent;
 const platform = /win/i.test(platformRaw) ? 'win32' : /mac/i.test(platformRaw) ? 'darwin' : 'linux';

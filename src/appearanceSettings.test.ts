@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
-	appearanceSettingsColorVars,
 	applyAppearanceSettingsToDom,
-	applyThemePresetToAppearance,
+	CDS_WINDOW_CHROME,
 	defaultAppearanceSettingsForScheme,
 	nativeWindowChromeFromAppearance,
+	normalizeAppearanceSettings,
 } from './appearanceSettings';
 
-function withFakeDocument(test: (style: Map<string, string>) => void): void {
+function withFakeDocument(test: (style: Map<string, string>, attributes: Map<string, string>) => void): void {
 	const previousDocument = globalThis.document;
 	const style = new Map<string, string>();
 	const fakeStyle = {
@@ -19,75 +19,77 @@ function withFakeDocument(test: (style: Map<string, string>) => void): void {
 		documentElement: {
 			style: fakeStyle,
 			setAttribute: (key: string, value: string) => attributes.set(key, value),
+			removeAttribute: (key: string) => attributes.delete(key),
 		},
 	} as unknown as Document;
 	try {
-		test(style);
+		test(style, attributes);
 	} finally {
 		globalThis.document = previousDocument;
 	}
 }
 
-describe('appearanceSettingsColorVars', () => {
-	it('keeps the Cursor dark appearance editor surfaces on the dark chat background', () => {
-		const cursorDark = applyThemePresetToAppearance(defaultAppearanceSettingsForScheme('dark'), 'cursor', 'dark');
-		const vars = appearanceSettingsColorVars(cursorDark);
-
-		expect(vars['--void-appearance-theme-editor-head-bg']).toBe('#111111');
-		expect(vars['--void-appearance-settings-seg-bg']).toBe('#111111');
+describe('appearance settings', () => {
+	it('ignores saved theme colors and presets', () => {
+		const normalized = normalizeAppearanceSettings(
+			{
+				themePresetId: 'forest',
+				accentColor: '#2255AA',
+				backgroundColor: '#101820',
+				foregroundColor: '#EEF3F8',
+				contrast: 90,
+				translucentSidebar: true,
+				uiFontPreset: 'segoe',
+				codeFontPreset: 'jetbrains',
+			},
+			'dark'
+		);
+		const defaults = defaultAppearanceSettingsForScheme('dark');
+		expect(normalized.themePresetId).toBe('async');
+		expect(normalized.accentColor).toBe(defaults.accentColor);
+		expect(normalized.backgroundColor).toBe(defaults.backgroundColor);
+		expect(normalized.foregroundColor).toBe(defaults.foregroundColor);
+		expect(normalized.contrast).toBe(defaults.contrast);
+		expect(normalized.translucentSidebar).toBe(false);
+		expect(normalized.uiFontPreset).toBe('segoe');
+		expect(normalized.codeFontPreset).toBe('jetbrains');
 	});
 
-	it('resets the Cursor light appearance editor surfaces back to white after a scheme switch', () => {
-		const cursorLight = applyThemePresetToAppearance(defaultAppearanceSettingsForScheme('light'), 'cursor', 'light');
-		const vars = appearanceSettingsColorVars(cursorLight);
-
-		expect(vars['--void-appearance-theme-editor-head-bg']).toBe('#FFFFFF');
-		expect(vars['--void-appearance-settings-seg-bg']).toBe('#FFFFFF');
+	it('uses CDS surface colors for native chrome in both schemes', () => {
+		const custom = normalizeAppearanceSettings(
+			{ backgroundColor: '#ABCDEF', accentColor: '#112233' },
+			'dark'
+		);
+		expect(nativeWindowChromeFromAppearance(custom, 'dark', { settingsPageOpen: true })).toEqual(
+			CDS_WINDOW_CHROME.dark
+		);
+		expect(nativeWindowChromeFromAppearance(custom, 'light')).toEqual(CDS_WINDOW_CHROME.light);
+		expect(CDS_WINDOW_CHROME.dark.backgroundColor).toBe('#0b0b0b');
+		expect(CDS_WINDOW_CHROME.light.backgroundColor).toBe('#f9f9f7');
+		expect(CDS_WINDOW_CHROME.light.symbolColor).toBe('#0b0b0b');
 	});
 
-	it('uses the settings surface for the native title bar when settings are open', () => {
-		const cursorDark = applyThemePresetToAppearance(defaultAppearanceSettingsForScheme('dark'), 'cursor', 'dark');
-		const cursorLight = applyThemePresetToAppearance(defaultAppearanceSettingsForScheme('light'), 'cursor', 'light');
-
-		expect(nativeWindowChromeFromAppearance(cursorDark, 'dark', { settingsPageOpen: true }).titleBarColor).toBe('#111111');
-		expect(nativeWindowChromeFromAppearance(cursorLight, 'light', { settingsPageOpen: true }).titleBarColor).toBe('#FFFFFF');
-	});
-
-	it('uses the Async settings root color for the native title bar when settings are open', () => {
-		const asyncDark = defaultAppearanceSettingsForScheme('dark');
-		const asyncLight = defaultAppearanceSettingsForScheme('light');
-
-		expect(nativeWindowChromeFromAppearance(asyncDark, 'dark', { settingsPageOpen: true }).titleBarColor).toBe('#151C22');
-		expect(nativeWindowChromeFromAppearance(asyncLight, 'light', { settingsPageOpen: true }).titleBarColor).toBe('#F5F7FA');
-	});
-
-	it('falls back to bg-1 for other presets when settings are open', () => {
-		const graphiteDark = applyThemePresetToAppearance(defaultAppearanceSettingsForScheme('dark'), 'graphite', 'dark');
-		const graphiteLight = applyThemePresetToAppearance(defaultAppearanceSettingsForScheme('light'), 'graphite', 'light');
-		const forestDark = applyThemePresetToAppearance(defaultAppearanceSettingsForScheme('dark'), 'forest', 'dark');
-		const forestLight = applyThemePresetToAppearance(defaultAppearanceSettingsForScheme('light'), 'forest', 'light');
-		const sunsetDark = applyThemePresetToAppearance(defaultAppearanceSettingsForScheme('dark'), 'sunset', 'dark');
-		const sunsetLight = applyThemePresetToAppearance(defaultAppearanceSettingsForScheme('light'), 'sunset', 'light');
-
-		expect(nativeWindowChromeFromAppearance(graphiteDark, 'dark', { settingsPageOpen: true }).titleBarColor).toBe('#2A2F39');
-		expect(nativeWindowChromeFromAppearance(graphiteLight, 'light', { settingsPageOpen: true }).titleBarColor).toBe('#E8EEF8');
-		expect(nativeWindowChromeFromAppearance(forestDark, 'dark', { settingsPageOpen: true }).titleBarColor).toBe('#233029');
-		expect(nativeWindowChromeFromAppearance(forestLight, 'light', { settingsPageOpen: true }).titleBarColor).toBe('#E6F4EA');
-		expect(nativeWindowChromeFromAppearance(sunsetDark, 'dark', { settingsPageOpen: true }).titleBarColor).toBe('#342B25');
-		expect(nativeWindowChromeFromAppearance(sunsetLight, 'light', { settingsPageOpen: true }).titleBarColor).toBe('#FEEDE2');
-	});
-
-	it('clears Cursor-only inline variables when switching to another preset', () => {
-		withFakeDocument((style) => {
-			const cursorDark = applyThemePresetToAppearance(defaultAppearanceSettingsForScheme('dark'), 'cursor', 'dark');
-			const graphiteDark = applyThemePresetToAppearance(defaultAppearanceSettingsForScheme('dark'), 'graphite', 'dark');
-
-			applyAppearanceSettingsToDom(cursorDark, 'dark');
-			expect(style.get('--void-agent-shell-bg')).toBe('#111111');
-
-			applyAppearanceSettingsToDom(graphiteDark, 'dark');
-			expect(style.has('--void-agent-shell-bg')).toBe(false);
-			expect(style.get('--void-bg-0')).toBe('#161A20');
+	it('clears inline color variables and does not write theme colors', () => {
+		withFakeDocument((style, attributes) => {
+			style.set('--void-bg-0', '#161A20');
+			style.set('--void-accent', '#37d6d4');
+			style.set('--color-accent', '#418eff');
+			const settings = normalizeAppearanceSettings(
+				{
+					backgroundColor: '#111111',
+					accentColor: '#37d6d4',
+					uiFontPreset: 'inter',
+					usePointerCursors: true,
+				},
+				'dark'
+			);
+			applyAppearanceSettingsToDom(settings, 'dark');
+			expect(style.has('--void-bg-0')).toBe(false);
+			expect(style.has('--void-accent')).toBe(false);
+			expect(style.has('--color-accent')).toBe(false);
+			expect(style.get('--void-ui-font-family')).toContain('Inter');
+			expect(attributes.get('data-pointer-cursors')).toBe('true');
+			expect(attributes.has('data-translucent-sidebar')).toBe(false);
 		});
 	});
 });

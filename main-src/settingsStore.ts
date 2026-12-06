@@ -669,6 +669,23 @@ export function resolveUserPluginsRoot(settings: ShellSettings = cached): string
 	return getDefaultUserPluginsRoot();
 }
 
+/** Drop theme-product fields and pin color mode to the OS. Fonts and layout are kept. */
+function stripThemeCustomization(ui: ShellUiSettings | undefined): ShellUiSettings | undefined {
+	if (!ui) {
+		return ui;
+	}
+	const {
+		themePresetId: _themePresetId,
+		accentColor: _accentColor,
+		backgroundColor: _backgroundColor,
+		foregroundColor: _foregroundColor,
+		translucentSidebar: _translucentSidebar,
+		contrast: _contrast,
+		...rest
+	} = ui;
+	return { ...rest, colorMode: 'system' };
+}
+
 /** 已开启且配置了目录时返回解析后的绝对路径，否则 null（不写统计）。 */
 export function resolveUsageStatsDataDir(settings: ShellSettings): string | null {
 	const u = settings.usageStats;
@@ -759,8 +776,9 @@ export function patchSettings(partial: Partial<ShellSettings>): ShellSettings {
 				}
 			: cached.agent;
 
-	const mergedUi =
-		partialUi !== undefined ? { ...(cached.ui ?? {}), ...partialUi } : cached.ui;
+	const mergedUi = stripThemeCustomization(
+		partialUi !== undefined ? { ...(cached.ui ?? {}), ...partialUi } : cached.ui
+	);
 
 	const mergedMcp =
 		partial.mcp !== undefined && Array.isArray(partial.mcp.servers)
