@@ -18,6 +18,7 @@ import './styles/mac-codex.css';
 import './styles/cds-bridge.css';
 import './styles/terminal-window.css';
 import './cds/cds-components.css';
+import './cds/chat/cds-chat.css';
 
 const initialPrefersDark = readPrefersDark();
 const initialThemeSnapshot = readInitialWindowThemeSnapshot(window.location.search, {

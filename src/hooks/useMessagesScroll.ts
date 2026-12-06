@@ -209,6 +209,8 @@ export function useMessagesScroll(params: UseMessagesScrollParams): UseMessagesS
 	);
 	const pendingMessagesScrollRestoreRef = useRef<string | null>(null);
 	const pinMessagesToBottomRef = useRef(true);
+	/** CDS AGENTS.md: 150ms cooldown latch so streaming cannot hijack a fresh user scroll. */
+	const lastUserScrollAtRef = useRef(0);
 	const [showScrollToBottomButton, setShowScrollToBottomButton] = useState(false);
 	const suppressScrollToBottomButtonRef = useRef(false);
 	const suppressScrollToBottomButtonTimerRef = useRef<number | null>(null);
@@ -344,6 +346,9 @@ export function useMessagesScroll(params: UseMessagesScrollParams): UseMessagesS
 	);
 
 	const onMessagesScroll = useCallback(() => {
+		if (!programmaticBottomScrollRef.current) {
+			lastUserScrollAtRef.current = Date.now();
+		}
 		syncMessagesScrollState('user');
 	}, [syncMessagesScrollState]);
 
@@ -384,12 +389,18 @@ export function useMessagesScroll(params: UseMessagesScrollParams): UseMessagesS
 		if (!pinMessagesToBottomRef.current) {
 			return;
 		}
+		if (Date.now() - lastUserScrollAtRef.current < 150) {
+			return;
+		}
 		if (messagesScrollToBottomRafRef.current !== null) {
 			return;
 		}
 		messagesScrollToBottomRafRef.current = requestAnimationFrame(() => {
 			messagesScrollToBottomRafRef.current = null;
 			if (!pinMessagesToBottomRef.current) {
+				return;
+			}
+			if (Date.now() - lastUserScrollAtRef.current < 150) {
 				return;
 			}
 			applyResolvedBottomScroll('auto');

@@ -1,0 +1,683 @@
+/**
+ * CDS conversation stream — real module styles, not token overlays on IDE chrome.
+ * Source of truth: open-claude-ui AGENTS.md + ChatMessageBubbles / CodeBlock / ThinkingAccordion.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Assistant / User message structure                                           */
+/* -------------------------------------------------------------------------- */
+
+[data-cds='AssistantMessage'],
+.cds-assistant-message {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	width: 100%;
+	max-width: 100%;
+	background: transparent;
+	border: none;
+	box-shadow: none;
+	color: var(--cds-text-primary);
+	animation: cds-message-fade-up 0.45s cubic-bezier(0.34, 1.3, 0.64, 1) both;
+}
+
+.cds-assistant-message-body,
+[data-cds='AssistantMessage'] .ref-msg-assistant-body {
+	padding: 2px var(--cds-assistant-message-text-inset, 4px) !important;
+	padding-right: max(
+		var(--cds-assistant-message-text-inset, 4px),
+		var(--cds-assistant-message-text-stop, clamp(0px, (100% - 384px) * 0.175, 56px))
+	) !important;
+	background: transparent;
+	border: none;
+	box-shadow: none;
+	color: var(--cds-text-primary);
+}
+
+[data-cds='UserMessage'],
+.ref-msg-user[data-cds='UserMessage'] {
+	width: fit-content;
+	max-width: min(var(--cds-message-bubble-measure, 85%), 640px);
+	margin-left: auto;
+	padding: var(--cds-message-bubble-pad-y, 12px) var(--cds-message-bubble-pad-x, 16px);
+	border: none;
+	border-radius: var(--cds-message-bubble-radius, 18px);
+	background: var(--cds-bg-user-message);
+	color: var(--cds-text-primary);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+	animation: cds-message-fade-up 0.4s cubic-bezier(0.34, 1.3, 0.64, 1) both;
+}
+
+@keyframes cds-message-fade-up {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+.cds-assistant-header {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 10px;
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--cds-text-muted);
+	user-select: none;
+}
+
+.cds-assistant-header-mark {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	border-radius: 6px;
+	background: var(--cds-clay, #d97757);
+	color: #fffaf7;
+	font-size: 10px;
+	font-weight: 700;
+	font-family: ui-serif, Georgia, 'Times New Roman', serif;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.cds-assistant-header-product {
+	font-weight: 600;
+	color: var(--cds-text-primary);
+}
+
+.cds-assistant-header-model {
+	font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+	font-size: 10px;
+	padding: 2px 6px;
+	border-radius: 4px;
+	background: var(--cds-fill-ghost-selected, rgba(0, 0, 0, 0.06));
+	color: var(--cds-text-secondary);
+}
+
+.cds-assistant-header-sep {
+	opacity: 0.55;
+}
+
+.cds-assistant-header-time {
+	font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+	font-size: 11px;
+}
+
+.cds-message-actions {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding-top: 8px;
+	font-size: 12px;
+	color: var(--cds-text-muted);
+	user-select: none;
+	opacity: 0;
+	transition: opacity 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-cds='AssistantMessage']:hover .cds-message-actions,
+[data-cds='AssistantMessage']:focus-within .cds-message-actions,
+.cds-message-actions:focus-within {
+	opacity: 1;
+}
+
+.cds-message-action {
+	appearance: none;
+	border: none;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	padding: 4px 6px;
+	border-radius: 6px;
+	cursor: pointer;
+	transition:
+		color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+		background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cds-message-action:hover {
+	color: var(--cds-text-primary);
+	background: var(--cds-fill-ghost-hover, rgba(0, 0, 0, 0.04));
+}
+
+/* -------------------------------------------------------------------------- */
+/* Editorial prose (replaces IDE .ref-md-* look for the reply stream)           */
+/* -------------------------------------------------------------------------- */
+
+.cds-prose {
+	font-size: 15px;
+	line-height: 1.625;
+	color: var(--cds-text-primary);
+	min-width: 0;
+	max-width: 100%;
+	overflow-wrap: anywhere;
+	word-break: break-word;
+	font-family: var(
+		--cds-font-sans,
+		ui-sans-serif,
+		system-ui,
+		-apple-system,
+		'Segoe UI',
+		Roboto,
+		'Helvetica Neue',
+		Arial,
+		sans-serif
+	);
+}
+
+.cds-prose.ref-md-root,
+.cds-prose.ref-md-root--agent-chat {
+	font-size: 15px;
+	line-height: 1.625;
+	color: var(--cds-text-primary);
+}
+
+.cds-prose > :first-child {
+	margin-top: 0;
+}
+
+.cds-prose > :last-child {
+	margin-bottom: 0;
+}
+
+.cds-prose p {
+	margin: 0.55em 0;
+}
+
+.cds-prose h1,
+.cds-prose h2,
+.cds-prose h3,
+.cds-prose h4 {
+	margin: 0.9em 0 0.4em;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	color: var(--cds-text-primary);
+	line-height: 1.35;
+}
+
+.cds-prose h1 {
+	font-size: 1.25em;
+}
+.cds-prose h2 {
+	font-size: 1.12em;
+}
+.cds-prose h3,
+.cds-prose h4 {
+	font-size: 1.05em;
+}
+
+.cds-prose ul,
+.cds-prose ol {
+	margin: 0.55em 0;
+	padding-left: 1.4em;
+}
+
+.cds-prose li {
+	margin: 0.28em 0;
+}
+
+.cds-prose li::marker {
+	color: var(--cds-text-muted);
+}
+
+.cds-prose-hr,
+.cds-prose hr {
+	height: 1px;
+	margin: 1em 0;
+	border: 0;
+	background: var(--cds-border-subtle, rgba(0, 0, 0, 0.06));
+}
+
+.cds-prose-link,
+.cds-prose a {
+	/* Accent role is blue per AGENTS.md — not clay */
+	color: var(--cds-text-accent, #184f95);
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 2px;
+}
+
+.cds-prose-link:hover,
+.cds-prose a:hover {
+	color: var(--cds-text-accent, #184f95);
+	opacity: 0.88;
+}
+
+.cds-prose-blockquote,
+.cds-prose blockquote {
+	margin: 0.7em 0;
+	padding: 0.15em 0 0.15em 0.9em;
+	border-left: 2px solid color-mix(in srgb, var(--cds-clay, #d97757) 55%, transparent);
+	color: var(--cds-text-secondary);
+}
+
+.cds-prose table {
+	width: 100%;
+	border-collapse: collapse;
+	margin: 0.75em 0;
+	font-size: 0.92em;
+}
+
+.cds-prose th,
+.cds-prose td {
+	border: 1px solid var(--cds-border-subtle, rgba(0, 0, 0, 0.06));
+	padding: 6px 10px;
+	text-align: left;
+}
+
+.cds-prose th {
+	background: var(--cds-surface-1);
+	font-weight: 600;
+}
+
+.cds-prose tbody tr:hover td {
+	background: var(--cds-fill-ghost-hover, rgba(0, 0, 0, 0.03));
+}
+
+.cds-inline-code,
+.cds-prose :not(pre) > code.cds-inline-code,
+.cds-prose :not(pre) > code {
+	font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+	font-size: 0.88em;
+	padding: 0.12em 0.4em;
+	border-radius: var(--radius-sm, 4px);
+	background: var(--cds-fill-ghost-selected, rgba(0, 0, 0, 0.06));
+	color: var(--cds-text-primary);
+	border: none;
+}
+
+/* Neutralize leftover IDE markdown chrome when CDS prose owns the stream */
+.cds-prose.ref-md-root pre:not(.cds-code-block-plain):not(.ref-agent-streaming-fence-pre),
+.cds-prose.ref-md-root pre:not(.cds-code-block *) {
+	/* Fences go through CdsCodeBlock; suppress legacy pre chrome if any leak */
+	all: unset;
+	display: block;
+}
+
+.cds-prose.ref-md-root a {
+	color: var(--cds-text-accent, #184f95);
+}
+
+/* -------------------------------------------------------------------------- */
+/* CodeBlock                                                                    */
+/* -------------------------------------------------------------------------- */
+
+.cds-code-block {
+	margin: 0.75em 0;
+	border-radius: 12px;
+	overflow: hidden;
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	background: #0d0d0c;
+	color: #e8e4dc;
+	font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+	font-size: 12px;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+	user-select: text;
+}
+
+.cds-code-block-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 36px;
+	padding: 0 14px;
+	background: rgba(10, 10, 9, 0.85);
+	border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+	color: #9a958a;
+	font-size: 11px;
+	user-select: none;
+}
+
+.cds-code-block-header-left {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.cds-code-block-glyph {
+	color: #6a655c;
+	font-size: 12px;
+	vertical-align: -0.125em;
+}
+
+.cds-code-block-lang {
+	font-weight: 500;
+	color: #cfc9bc;
+	text-transform: lowercase;
+}
+
+.cds-code-block-sep {
+	color: #6a655c;
+}
+
+.cds-code-block-filename {
+	color: #9a958a;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.cds-code-block-copy {
+	appearance: none;
+	border: none;
+	background: transparent;
+	color: #9a958a;
+	font: inherit;
+	cursor: pointer;
+	padding: 4px 6px;
+	border-radius: 6px;
+	transition: color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cds-code-block-copy:hover {
+	color: #f0efec;
+}
+
+.cds-code-block-copy-idle,
+.cds-code-block-copied {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.cds-code-block-copied {
+	color: #6ee7a8;
+	font-family: ui-sans-serif, system-ui, sans-serif;
+	font-weight: 500;
+	animation: cds-saved-check-decay 0.35s cubic-bezier(0.165, 0.84, 0.44, 1) 2.2s forwards;
+}
+
+@keyframes cds-saved-check-decay {
+	to {
+		opacity: 0;
+	}
+}
+
+.cds-code-block-body {
+	padding: 14px;
+	overflow-x: auto;
+	line-height: 1.55;
+	font-size: 13px;
+	color: #d8d2c6;
+}
+
+.cds-code-block-plain,
+.cds-code-block-plain code,
+.cds-code-block-shiki pre,
+.cds-code-block-shiki code {
+	margin: 0;
+	padding: 0;
+	background: transparent !important;
+	border: none;
+	font: inherit;
+	color: inherit;
+	white-space: pre;
+}
+
+.cds-code-block-shiki pre {
+	overflow: visible;
+}
+
+.cds-code-block-lines {
+	border-collapse: collapse;
+	width: 100%;
+}
+
+.cds-code-block-line-num {
+	padding-right: 16px;
+	text-align: right;
+	color: #6a655c;
+	user-select: none;
+	width: 2rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.cds-code-block-line-text pre {
+	margin: 0;
+	white-space: pre;
+}
+
+.cds-code-block.is-streaming {
+	border-color: color-mix(in srgb, var(--cds-clay, #d97757) 35%, rgba(255, 255, 255, 0.08));
+}
+
+/* -------------------------------------------------------------------------- */
+/* ThinkingAccordion                                                            */
+/* -------------------------------------------------------------------------- */
+
+.cds-thinking {
+	margin: 8px 0;
+	border-radius: 12px;
+	border: 1px solid var(--cds-border-subtle, rgba(0, 0, 0, 0.06));
+	background: var(--cds-surface-1);
+	transition:
+		border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+		background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cds-thinking--inline {
+	margin: 4px 0;
+	border: none;
+	background: transparent;
+	border-radius: 0;
+}
+
+.cds-thinking-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	appearance: none;
+	border: none;
+	background: transparent;
+	padding: 8px 14px;
+	margin: 0;
+	text-align: left;
+	cursor: pointer;
+	color: var(--cds-text-secondary);
+	font-size: 12px;
+	font-weight: 600;
+	user-select: none;
+	border-radius: inherit;
+	transition: color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cds-thinking--inline .cds-thinking-toggle {
+	padding: 4px 0;
+	width: auto;
+}
+
+.cds-thinking-toggle:disabled {
+	cursor: default;
+}
+
+.cds-thinking-toggle:not(:disabled):hover {
+	color: var(--cds-text-primary);
+}
+
+.cds-thinking-dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--cds-clay, #d97757);
+	flex-shrink: 0;
+}
+
+.cds-thinking-label {
+	color: var(--cds-text-primary);
+}
+
+.cds-thinking.is-live .cds-thinking-label {
+	color: var(--cds-text-secondary);
+}
+
+.cds-thinking-chevron {
+	font-size: 10px;
+	color: var(--cds-text-muted);
+	transition: transform 200ms cubic-bezier(0.19, 1, 0.22, 1);
+	margin-left: 2px;
+}
+
+.cds-thinking-chevron.is-open {
+	transform: rotate(180deg);
+}
+
+.cds-thinking-grid {
+	display: grid;
+	transition: grid-template-rows 200ms cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.cds-thinking-grid-inner {
+	min-height: 0;
+	overflow: hidden;
+}
+
+.cds-thinking-body {
+	margin: 0 14px 12px;
+	padding: 0 0 0 12px;
+	border-left: 2px solid color-mix(in srgb, var(--cds-clay, #d97757) 40%, transparent);
+	font-size: 12px;
+	line-height: 1.55;
+	color: var(--cds-text-secondary);
+	font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+.cds-thinking--inline .cds-thinking-body {
+	margin: 4px 0 4px 6px;
+	padding-left: 12px;
+}
+
+.cds-thinking-plain {
+	margin: 0;
+	white-space: pre-wrap;
+	word-break: break-word;
+	font: inherit;
+	color: inherit;
+}
+
+.cds-thinking-usage {
+	margin-top: 8px;
+	font-size: 11px;
+	color: var(--cds-text-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.cds-thinking-body .ref-md-root,
+.cds-thinking-body .ref-thought-md-root,
+.cds-thinking-body .cds-prose {
+	font-size: 12px;
+	line-height: 1.55;
+	color: var(--cds-text-secondary);
+}
+
+/* Live thinking status (stream tail) uses the same accordion chrome */
+.cds-thinking.is-live.cds-thinking--live-tail {
+	border-style: dashed;
+}
+
+/* -------------------------------------------------------------------------- */
+/* In-stream tool / activity / artifact cards                                   */
+/* -------------------------------------------------------------------------- */
+
+.cds-prose .ref-agent-activity,
+.cds-assistant-stream .ref-agent-activity,
+[data-cds='AssistantMessage'] .ref-agent-activity {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin: 8px 0;
+	padding: 10px 12px;
+	border-radius: var(--cds-panel-radius, 10px);
+	border: 1px solid var(--cds-border-subtle, rgba(0, 0, 0, 0.06));
+	background: var(--cds-surface-1);
+	box-shadow: none;
+	animation: none;
+	color: var(--cds-text-secondary);
+	font-size: 12.5px;
+}
+
+.cds-prose .ref-agent-activity--pending,
+.cds-assistant-stream .ref-agent-activity--pending {
+	border-color: color-mix(in srgb, var(--cds-clay, #d97757) 40%, transparent);
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--cds-clay, #d97757) 12%, transparent);
+}
+
+.cds-prose .ref-agent-activity-dot,
+.cds-assistant-stream .ref-agent-activity-dot {
+	background: var(--cds-clay, #d97757) !important;
+	box-shadow: none !important;
+	animation: 2.4s ease-in-out infinite dframe-clay-breathe;
+}
+
+.cds-prose .ref-agent-command-card,
+.cds-prose .ref-agent-diff-card,
+.cds-prose .ref-edit-card,
+.cds-prose .ref-result-card,
+.cds-prose .ref-activity-group,
+.cds-assistant-stream .ref-agent-command-card,
+.cds-assistant-stream .ref-agent-diff-card,
+.cds-assistant-stream .ref-edit-card,
+.cds-assistant-stream .ref-result-card,
+.cds-assistant-stream .ref-activity-group,
+[data-cds='AssistantMessage'] .ref-tool-approval-inline {
+	border-radius: var(--cds-panel-radius, 10px);
+	border: 1px solid var(--cds-border-subtle, rgba(0, 0, 0, 0.06));
+	background: var(--cds-surface-1);
+	box-shadow: none;
+}
+
+.cds-prose .ref-agent-command-run,
+.cds-assistant-stream .ref-agent-command-run {
+	background: var(--cds-clay, #d97757);
+	color: #fffaf7;
+	border: none;
+	border-radius: 8px;
+}
+
+.cds-prose .ref-agent-streaming-fence,
+.cds-assistant-stream .ref-agent-streaming-fence {
+	/* Replaced by CdsCodeBlock; keep fallback shell aligned */
+	border-radius: 12px;
+	overflow: hidden;
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	background: #0d0d0c;
+}
+
+/* Pending empty assistant: clay quiet dots */
+.cds-assistant-message .ref-bubble-pending,
+[data-cds='AssistantMessage'] .ref-bubble-pending {
+	display: inline-flex;
+	align-items: center;
+	gap: 3.5px;
+	padding: 8px 0;
+}
+
+.cds-assistant-message .ref-bubble-pending-dot,
+[data-cds='AssistantMessage'] .ref-bubble-pending-dot {
+	width: 3px;
+	height: 3px;
+	border-radius: 50%;
+	background: var(--cds-clay, #d97757);
+	animation: 1.9s cubic-bezier(0.4, 0, 0.2, 1) infinite timeline-quiet-dot;
+}
+
+.cds-assistant-message .ref-bubble-pending-dot:nth-child(2) {
+	animation-delay: 0.15s;
+}
+.cds-assistant-message .ref-bubble-pending-dot:nth-child(3) {
+	animation-delay: 0.3s;
+}
+
+/* Dark scheme accent link */
+:root[data-color-scheme='dark'] .cds-prose-link,
+:root[data-color-scheme='dark'] .cds-prose a,
+.dark .cds-prose-link,
+.dark .cds-prose a {
+	color: var(--cds-text-accent, #6da7ec);
+}

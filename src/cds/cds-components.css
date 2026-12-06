@@ -638,6 +638,7 @@
 }
 
 :root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-msg-user,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] [data-cds='UserMessage'],
 :root.cds[data-ui-style='mac-codex'][data-color-scheme] [data-cds='user-message'] {
 	width: fit-content;
 	max-width: min(85%, 640px);
@@ -652,12 +653,14 @@
 }
 
 :root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-msg-user:hover:not(:disabled),
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] [data-cds='UserMessage']:hover:not(:disabled),
 :root.cds[data-ui-style='mac-codex'][data-color-scheme] [data-cds='user-message']:hover:not(:disabled) {
 	background: var(--cds-bg-neutral-hover);
 	border-color: transparent;
 }
 
 :root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-msg-slot--assistant,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] [data-cds='AssistantMessage'],
 :root.cds[data-ui-style='mac-codex'][data-color-scheme] [data-cds='assistant'] {
 	background: transparent;
 	border: none;

@@ -1,14 +1,10 @@
 import {
-	Children,
 	Fragment,
-	isValidElement,
 	memo,
 	useCallback,
 	useMemo,
 	useState,
-	type ComponentProps,
 	type KeyboardEvent,
-	type ReactElement,
 	type ReactNode,
 } from 'react';
 import ReactMarkdown from 'react-markdown';
@@ -23,6 +19,8 @@ import { AgentStreamingFenceCard } from './AgentStreamingFenceCard';
 import { AgentEditCard } from './AgentEditCard';
 import { AgentResultCard } from './AgentResultCard';
 import { ComposerThoughtBlock } from './ComposerThoughtBlock';
+import { ThinkingAccordion } from './cds/chat/ThinkingAccordion';
+import { cdsMarkdownComponents } from './cds/chat/cdsMarkdownComponents';
 import {
 	buildStreamingToolSegments,
 	fileEditChangeKey,
@@ -39,58 +37,6 @@ type ThinkingSegment = Extract<AssistantSegment, { type: 'thinking' }>;
 type RenderUnit =
 	| Exclude<AssistantSegment, { type: 'thinking' }>
 	| { type: 'thinking_group'; chunks: ThinkingSegment[] };
-type MarkdownComponents = ComponentProps<typeof ReactMarkdown>['components'];
-
-function hasVisibleMarkdownNode(node: ReactNode): boolean {
-	if (node == null || typeof node === 'boolean') {
-		return false;
-	}
-	if (typeof node === 'string') {
-		return node.trim().length > 0;
-	}
-	if (typeof node === 'number') {
-		return true;
-	}
-	if (Array.isArray(node)) {
-		return node.some((item) => hasVisibleMarkdownNode(item));
-	}
-	if (!isValidElement(node)) {
-		return false;
-	}
-	const element = node as ReactElement<{ children?: ReactNode }>;
-	if (typeof node.type === 'string' && ['img', 'video', 'audio', 'svg', 'hr'].includes(node.type)) {
-		return true;
-	}
-	return hasVisibleMarkdownNode(element.props.children);
-}
-
-function visibleMarkdownChildren(children: ReactNode): ReactNode[] {
-	return Children.toArray(children).filter((child) => hasVisibleMarkdownNode(child));
-}
-
-const markdownComponents: MarkdownComponents = {
-	ul: ({ children, ...props }) => {
-		const items = visibleMarkdownChildren(children);
-		if (items.length === 0) {
-			return null;
-		}
-		return <ul {...props}>{items}</ul>;
-	},
-	ol: ({ children, ...props }) => {
-		const items = visibleMarkdownChildren(children);
-		if (items.length === 0) {
-			return null;
-		}
-		return <ol {...props}>{items}</ol>;
-	},
-	li: ({ children, ...props }) => {
-		if (!hasVisibleMarkdownNode(children)) {
-			return null;
-		}
-		return <li {...props}>{children}</li>;
-	},
-	hr: ({ ...props }) => <hr {...props} className="ref-md-hr" />,
-};
 
 function thinkingGroupRenderMeta(
 	chunks: ThinkingSegment[],
@@ -271,7 +217,8 @@ function ActivityLine({
 
 	return (
 		<div
-			className={`ref-agent-activity ref-agent-activity--${seg.status}${seg.nestParent ? ' ref-agent-activity--nested' : ''}`}
+			data-cds="AttachmentCard"
+			className={`ref-agent-activity ref-agent-activity--${seg.status}${seg.nestParent ? ' ref-agent-activity--nested' : ''} cds-artifact-card`}
 			style={
 				seg.nestParent
 					? { marginLeft: Math.min(12 + ((seg.nestDepth ?? 1) - 1) * 10, 40) }
@@ -372,15 +319,21 @@ function ActivityLine({
 	);
 }
 
-function LiveThinkingStatus() {
-	const { t } = useI18n();
-	const label = t('agent.preflight.liveThinking');
+function LiveThinkingStatus({
+	elapsedSeconds = 0,
+	streamingThinking = '',
+}: {
+	elapsedSeconds?: number;
+	streamingThinking?: string;
+}) {
 	return (
-		<div className="ref-live-thinking-status" aria-live="polite">
-			<span className="ref-live-thinking-status-text" data-text={label}>
-				{label}
-			</span>
-		</div>
+		<ThinkingAccordion
+			variant="inline"
+			className="cds-thinking--live-tail"
+			isThinkingLive
+			elapsedSeconds={elapsedSeconds}
+			thoughtText={streamingThinking}
+		/>
 	);
 }
 
@@ -393,7 +346,7 @@ const TypewriterMd = memo(function TypewriterMd({
 }) {
 	const display = useTypewriter(text, enabled);
 	return (
-		<ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+		<ReactMarkdown remarkPlugins={[remarkGfm]} components={cdsMarkdownComponents}>
 			{display}
 		</ReactMarkdown>
 	);
@@ -556,8 +509,8 @@ export const ChatMarkdown = memo(function ChatMarkdown({
 	if (!agentMarkdown) {
 		const plainClass =
 			assistantBubbleVariant === 'error'
-				? `ref-md-root ref-md-root--chat-error${agentUi ? ' ref-md-root--agent-chat' : ''}`
-				: 'ref-md-root';
+				? `cds-prose ref-md-root ref-md-root--chat-error${agentUi ? ' ref-md-root--agent-chat cds-assistant-stream' : ''}`
+				: 'cds-prose ref-md-root';
 		return (
 			<div
 				className={plainClass}
@@ -569,7 +522,14 @@ export const ChatMarkdown = memo(function ChatMarkdown({
 		);
 	}
 
-	const agentRootClass = 'ref-md-root ref-md-root--agent-chat';
+	const agentRootClass = 'cds-prose cds-assistant-stream ref-md-root ref-md-root--agent-chat';
+	const liveThinkingNode = (
+		<LiveThinkingStatus
+			key="live-thinking-tail"
+			elapsedSeconds={liveThoughtMeta?.elapsedSeconds ?? 0}
+			streamingThinking={liveThoughtMeta?.streamingThinking ?? ''}
+		/>
+	);
 
 	const renderUnitNode = (seg: RenderUnit, i: number, opts?: { insideShell?: boolean }): ReactNode => {
 		const insideShell = opts?.insideShell === true;
@@ -690,9 +650,16 @@ export const ChatMarkdown = memo(function ChatMarkdown({
 					return null;
 				}
 				return (
-					<p key={`u-${i}`} className="ref-agent-activity">
-						{t('agent.toolPending', { name: seg.name })}
-					</p>
+					<div
+						key={`u-${i}`}
+						data-cds="McpToolDecisionCard"
+						className="ref-agent-activity ref-agent-activity--pending cds-tool-card"
+					>
+						<span className="ref-agent-activity-dot" aria-hidden />
+						<span className="ref-agent-activity-text">
+							{t('agent.toolPending', { name: seg.name })}
+						</span>
+					</div>
 				);
 			case 'plan_todo':
 				if (skipPlanTodo) return null;
@@ -792,7 +759,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
 						{preflight.map((seg, i) => renderUnitNode(seg, i, { insideShell: true }))}
 					</AgentPreflightShell>
 				) : null}
-				{showLiveThinkingTailAfterPreflight ? <LiveThinkingStatus key="live-thinking-tail" /> : null}
+				{showLiveThinkingTailAfterPreflight ? liveThinkingNode : null}
 			</div>
 		);
 	}
@@ -815,7 +782,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
 					style={rootTurnFocusFillStyle}
 				>
 					<TypewriterMd text={outcome[0]!.text} enabled={typewriter} />
-					{showLiveThinkingTailInOutcome ? <LiveThinkingStatus key="live-thinking-tail" /> : null}
+					{showLiveThinkingTailInOutcome ? liveThinkingNode : null}
 				</div>
 			);
 		}
@@ -826,7 +793,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
 				style={rootTurnFocusFillStyle}
 			>
 				{outcome.map((seg, i) => renderUnitNode(seg, i))}
-				{showLiveThinkingTailInOutcome ? <LiveThinkingStatus key="live-thinking-tail" /> : null}
+				{showLiveThinkingTailInOutcome ? liveThinkingNode : null}
 			</div>
 		);
 	}
@@ -870,7 +837,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
 			style={rootTurnFocusFillStyle}
 		>
 			{renderUnits.map((seg, i) => renderUnitNode(seg, i))}
-			{showLiveThinkingTail ? <LiveThinkingStatus key="live-thinking-tail" /> : null}
+			{showLiveThinkingTail ? liveThinkingNode : null}
 		</div>
 	);
 });
