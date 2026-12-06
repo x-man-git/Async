@@ -41,8 +41,5 @@
 	--surface-bubble-user: linear-gradient(180deg, color-mix(in srgb, var(--surface-panel-bg-soft) 88%, var(--surface-tint-soft)) 0%, color-mix(in srgb, var(--surface-panel-bg-strong) 94%, transparent) 100%);
 	--surface-card-bg: linear-gradient(180deg, color-mix(in srgb, var(--surface-panel-bg-strong) 94%, transparent) 0%, color-mix(in srgb, var(--surface-panel-bg) 88%, transparent) 100%);
 	--surface-card-bg-soft: linear-gradient(180deg, color-mix(in srgb, var(--surface-panel-bg-soft) 92%, transparent) 0%, color-mix(in srgb, var(--surface-panel-bg) 84%, transparent) 100%);
-	--app-backdrop:
-		radial-gradient(circle at top center, rgba(99, 102, 241, 0.1) 0%, transparent 32%),
-		radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.08) 0%, transparent 24%),
-		radial-gradient(circle at 88% 18%, rgba(167, 139, 250, 0.08) 0%, transparent 26%);
+	--app-backdrop: var(--cds-surface-0, #f9f9f7);
 }
