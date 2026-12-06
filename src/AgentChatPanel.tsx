@@ -60,6 +60,7 @@ import {
 	findStickyUserIndexForViewport,
 	resolveStickyUserIndex,
 	shouldEnableLatestTurnSpacer,
+	shouldEnableStickyUserForViewport,
 	type MeasuredTurnFocusRow,
 	type TurnFocusRow,
 } from './agentTurnFocus';
@@ -1135,12 +1136,27 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 			distFromBottom <= 16 || viewport.scrollHeight <= viewport.clientHeight + 16;
 		bottomTodoAtBottomRef.current = isAtBottom;
 		pinnedToBottomRef.current = isAtBottom;
+		/**
+		 * Short CDS threads (hi + short reply) fit the viewport. findStickyUserIndex
+		 * still latches because the first user row sits at top<=snap — and the sticky
+		 * wrap has been observed painting the user chip at window-right outside the
+		 * 760px column. Disable sticky until content actually overflows.
+		 */
+		const stickyEnabled = shouldEnableStickyUserForViewport({
+			scrollHeight: viewport.scrollHeight,
+			clientHeight: viewport.clientHeight,
+		});
+		if (!stickyEnabled) {
+			setStickyUserIndex((prev) => (prev == null ? prev : null));
+			return;
+		}
 		const renderedRows = collectMeasuredTurnRows();
 		const nextStickyIndex = findStickyUserIndexForViewport({
 			renderedRows,
 			stickyTopPx: stickyUserTopPx,
 			latestTurnStartUserIndex,
 			latestTurnSpacerPx: effectiveActiveTurnSpacerPx,
+			stickyEnabled,
 		});
 		const shouldSuppressPinnedTeamSticky =
 			composerMode === 'team' &&

@@ -50,7 +50,7 @@ Compared against open-claude-ui `useClaudeScrollPinning` / `ChatMessageBubbles` 
 | Jump control | shown past 120px from bottom |
 | User bubble | 300px collapse mask + Show more/less; MessageActions Copy/Edit (not a wrapping `<button>`) |
 | Thinking | live lock-open + Copy as quote; preflight done starts collapsed |
-| Scroll fade sticky | top fade zeros when `.ref-msg-sticky-user-wrap` is present |
+| Scroll fade sticky | top fade zeros when `.ref-msg-sticky-user-wrap` is present; sticky latch disabled while thread fits the viewport |
 | Thread layout | CDS top-aligned column; **latest-turn spacer disabled** (no first-send empty canvas) |
 | User bubble tint | soft tint (`rgba(255,255,255,0.1)` dark / warm personal light), not 5% alpha chip |
 | Reading column | **760px** track + slots (belt-and-suspenders; do not set slots to width:100% alone) |

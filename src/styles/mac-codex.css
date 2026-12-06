@@ -3720,10 +3720,15 @@
 }
 
 :root[data-ui-style='mac-codex'] .ref-center--agent-layout .ref-command-stack,
-:root[data-ui-style='mac-codex'] .ref-center--agent-layout .ref-msg-slot,
-:root[data-ui-style='mac-codex'] .ref-center--agent-layout .ref-msg-sticky-user-wrap {
+:root[data-ui-style='mac-codex'] .ref-center--agent-layout .ref-msg-slot {
 	max-width: min(100%, 760px);
 	width: min(100%, 760px);
+}
+
+/* Sticky wrap fills the 760px track/turn column (see cds-chat.css). */
+:root[data-ui-style='mac-codex'] .ref-center--agent-layout .ref-msg-sticky-user-wrap {
+	max-width: 100%;
+	width: 100%;
 }
 
 :root[data-ui-style='mac-codex'] .ref-right--agent-layout .ref-agent-review-head {

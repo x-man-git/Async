@@ -3786,9 +3786,10 @@ html[data-theme-switching='true'] .ref-editor-welcome-panel {
 	position: sticky;
 	top: var(--ref-sticky-user-top, 0px);
 	z-index: 8;
-	align-self: center;
-	width: min(100%, 720px);
-	max-width: min(100%, 720px);
+	/* Fill the turn/track column; do not independently center (avoids full-bleed CB). */
+	align-self: stretch;
+	width: 100%;
+	max-width: 100%;
 	min-width: 0;
 	box-sizing: border-box;
 	overflow: visible;

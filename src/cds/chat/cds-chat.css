@@ -81,15 +81,29 @@
 }
 
 :root.cds .ref-center--agent-layout [data-cds='chat-stream'] .ref-msg-slot,
-:root.cds .ref-center--agent-layout [data-cds='chat-stream'] .ref-msg-sticky-user-wrap,
 :root.cds .ref-center--agent-layout [data-cds='chat-stream'] .ref-msg-row-measure,
 :root.cds[data-ui-style='mac-codex'] .ref-center--agent-layout [data-cds='chat-stream'] .ref-msg-slot,
-:root.cds[data-ui-style='mac-codex'] .ref-center--agent-layout [data-cds='chat-stream'] .ref-msg-sticky-user-wrap,
 :root.cds[data-ui-style='mac-codex'] .ref-center--agent-layout [data-cds='chat-stream'] .ref-msg-row-measure {
 	/* Cap at 760 even if an ancestor somehow goes full-bleed (beats mac-codex) */
 	align-self: center;
 	width: min(100%, 760px);
 	max-width: min(100%, 760px);
+	min-width: 0;
+	box-sizing: border-box;
+}
+
+/*
+ * Sticky user wrap must share the track’s containing block — fill the 760px
+ * turn column (width:100%), never independently center against the full-bleed
+ * scrollport. Independent align-self:center + min(100%,760) on sticky has been
+ * observed placing the short “hi” chip at window-right while assistant stayed
+ * on the column’s left edge.
+ */
+:root.cds .ref-center--agent-layout [data-cds='chat-stream'] .ref-msg-sticky-user-wrap,
+:root.cds[data-ui-style='mac-codex'] .ref-center--agent-layout [data-cds='chat-stream'] .ref-msg-sticky-user-wrap {
+	align-self: stretch;
+	width: 100%;
+	max-width: 100%;
 	min-width: 0;
 	box-sizing: border-box;
 }
