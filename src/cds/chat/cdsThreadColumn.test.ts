@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 describe('CDS thread column contracts', () => {
 	const cssPath = fileURLToPath(new URL('./cds-chat.css', import.meta.url));
 	const css = readFileSync(cssPath, 'utf8');
+	const componentsPath = fileURLToPath(new URL('../cds-components.css', import.meta.url));
+	const components = readFileSync(componentsPath, 'utf8');
 	const panelPath = fileURLToPath(new URL('../../AgentChatPanel.tsx', import.meta.url));
 	const panel = readFileSync(panelPath, 'utf8');
 
@@ -14,8 +16,51 @@ describe('CDS thread column contracts', () => {
 		);
 		expect(css).toContain('width: min(100%, 760px)');
 		expect(css).toContain('max-width: min(100%, 760px)');
+		expect(css).toContain('min-width: min(100%, 760px)');
 		expect(css).toContain('margin-inline: auto');
 		expect(css).toContain('justify-content: flex-start');
+	});
+
+	it('keeps slots capped at 760px (does not defeat mac-codex with width:100% only)', () => {
+		expect(css).toContain(
+			":root.cds[data-ui-style='mac-codex'] .ref-center--agent-layout [data-cds='chat-stream'] .ref-msg-slot"
+		);
+		// Slot rules must retain the 760px cap (belt-and-suspenders with the track).
+		const slotIdx = css.indexOf(
+			":root.cds[data-ui-style='mac-codex'] .ref-center--agent-layout [data-cds='chat-stream'] .ref-msg-slot"
+		);
+		const slotBlock = css.slice(slotIdx, slotIdx + 900);
+		expect(slotBlock).toMatch(/width:\s*min\(100%,\s*760px\)/);
+		expect(slotBlock).toMatch(/max-width:\s*min\(100%,\s*760px\)/);
+	});
+
+	it('keeps UserMessage row at full width — bubble chrome must not paint onto the row wrapper', () => {
+		expect(css).toContain("[data-cds='UserMessage']");
+		expect(css).toMatch(
+			/\[data-cds='UserMessage'\][\s\S]*?width:\s*100%[\s\S]*?max-width:\s*100%/
+		);
+		// cds-components must not apply fit-content bubble chrome to the row
+		expect(components).not.toMatch(
+			/:root\.cds\[data-ui-style='mac-codex'\]\[data-color-scheme\]\s+\[data-cds='UserMessage'\]/
+		);
+		expect(components).toContain(
+			":root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-msg-user {"
+		);
+	});
+
+	it('cancels pre-wrap + anywhere on the bubble chrome so short text cannot become a 1ch tall chip', () => {
+		expect(css).toMatch(
+			/\.cds-user-message-row \.ref-msg-user\s*\{[^}]*white-space:\s*normal/s
+		);
+		expect(css).toMatch(
+			/\.cds-user-message-row \.ref-msg-user\s*\{[^}]*width:\s*max-content/s
+		);
+		expect(css).toMatch(
+			/\.cds-user-message-row \.ref-msg-user-rich\s*\{[^}]*overflow-wrap:\s*break-word/s
+		);
+		expect(css).not.toMatch(
+			/\.cds-user-message-row \.ref-msg-user-rich\s*\{[^}]*overflow-wrap:\s*anywhere/s
+		);
 	});
 
 	it('hides hollow preflight rows when ChatMarkdown returns null', () => {
@@ -31,10 +76,20 @@ describe('CDS thread column contracts', () => {
 		);
 	});
 
-	it('skips mounting prose-only finished agent preflight rows in AgentChatPanel', () => {
+	it('skips mounting prose-only finished agent/plan preflight rows in AgentChatPanel', () => {
 		expect(panel).toContain('!assistantMessageUsesAgentToolProtocol(m.content)');
-		expect(panel).toContain("composerMode === 'agent'");
-		expect(panel).toContain('return null;');
+		expect(panel).toContain("liveThoughtMeta.phase !== 'done'");
+		expect(panel).toContain('hasLiveThought');
 		expect(panel).toContain('hollow preflight row');
+		// Must not require composerMode === 'agent' only — plan prose-only turns
+		// hit the same hollow-row gap.
+		expect(panel).not.toMatch(
+			/!assistantMessageUsesAgentToolProtocol\(m\.content\)\s*&&\s*composerMode === 'agent'/
+		);
+	});
+
+	it('overrides .ref-center--chat tall tail space so CDS 28px wins', () => {
+		expect(css).toContain(":root.cds .ref-center--chat");
+		expect(css).toContain('--ref-chat-tail-space: 28px');
 	});
 });

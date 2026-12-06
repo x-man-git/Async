@@ -1501,16 +1501,20 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 
 		const { agentOrPlanStreaming, liveThoughtMeta } = computeAssistantRuntime(assistantIdx);
 		/**
-		 * Finished prose-only agent turns: ChatMarkdown(preflight) returns null.
+		 * Finished prose-only agent/plan turns: ChatMarkdown(preflight) returns null.
 		 * Do not mount a hollow preflight row — flex gap would separate the user
 		 * bubble from the assistant outcome (the post-#88 “floating greeting” look).
+		 *
+		 * `liveThoughtMeta` with phase:'done' (frozen thoughtSecondsByThread) must NOT
+		 * keep the hollow row alive — only live/streaming thought does.
 		 * Streaming / live thought / tool-protocol turns still mount preflight.
 		 */
+		const hasLiveThought =
+			liveThoughtMeta != null && liveThoughtMeta.phase !== 'done';
 		if (
 			!agentOrPlanStreaming &&
-			!liveThoughtMeta &&
-			!assistantMessageUsesAgentToolProtocol(m.content) &&
-			composerMode === 'agent'
+			!hasLiveThought &&
+			!assistantMessageUsesAgentToolProtocol(m.content)
 		) {
 			return null;
 		}

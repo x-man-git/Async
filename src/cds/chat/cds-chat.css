@@ -18,6 +18,16 @@
 	--cds-bg-user-message-personal: #ebe8e1;
 }
 
+/*
+ * `.ref-center--chat` in index.css sets --ref-chat-tail-space: clamp(72px, 8vh, 108px),
+ * which overrides :root and re-inflates messages padding-bottom after #88. Keep CDS
+ * breathing room short so empty space sits only under the last turn above the composer.
+ */
+:root.cds .ref-center--chat,
+:root.cds[data-ui-style='mac-codex'] .ref-center--chat {
+	--ref-chat-tail-space: 28px;
+}
+
 :root.cds[data-color-scheme='light'] {
 	--cds-bg-user-message: var(--cds-bg-user-message-personal, #ebe8e1);
 }
@@ -28,9 +38,10 @@
 
 /*
  * Reading column must beat mac-codex `.ref-center--agent-layout .ref-msg-slot`
- * (760px on full-bleed rows). #88 set max-width:100% on slots while the track
- * constraint lost the specificity war — user chip hugged the window’s right
- * edge and assistant prose sat on the left of a huge empty canvas.
+ * (760px on full-bleed rows). #88/#90 set slots to width:100%, which defeats
+ * mac-codex’s per-slot 760px safety net — if the track pin ever misses, the
+ * user chip hugs the window’s right edge. Keep BOTH track and slots capped at
+ * 760px (belt-and-suspenders) and center them in the agent canvas.
  */
 :root.cds .ref-center--agent-layout [data-cds='chat-stream'].ref-messages,
 :root.cds[data-ui-style='mac-codex'] .ref-center--agent-layout [data-cds='chat-stream'].ref-messages {
@@ -46,8 +57,11 @@
 	flex-direction: column;
 	justify-content: flex-start;
 	align-items: stretch;
+	align-self: center;
 	width: min(100%, 760px);
 	max-width: min(100%, 760px);
+	/* Prevent shrink-to-content when a fit-content bubble is the only child */
+	min-width: min(100%, 760px);
 	margin-inline: auto;
 	gap: var(--chat-turn-gap, 16px);
 	min-height: 0;
@@ -72,9 +86,36 @@
 :root.cds[data-ui-style='mac-codex'] .ref-center--agent-layout [data-cds='chat-stream'] .ref-msg-slot,
 :root.cds[data-ui-style='mac-codex'] .ref-center--agent-layout [data-cds='chat-stream'] .ref-msg-sticky-user-wrap,
 :root.cds[data-ui-style='mac-codex'] .ref-center--agent-layout [data-cds='chat-stream'] .ref-msg-row-measure {
+	/* Cap at 760 even if an ancestor somehow goes full-bleed (beats mac-codex) */
+	align-self: center;
+	width: min(100%, 760px);
+	max-width: min(100%, 760px);
+	min-width: 0;
+	box-sizing: border-box;
+}
+
+/*
+ * UserMessage row must stay a full-width flex host. cds-components previously
+ * painted bubble chrome onto [data-cds='UserMessage'] (fit-content + 85% max),
+ * which nested inside another fit-content bubble and collapsed short text to
+ * ~1ch under overflow-wrap:anywhere (h-over-i tall chip).
+ */
+:root.cds .ref-center--agent-layout [data-cds='chat-stream'] [data-cds='UserMessage'],
+:root.cds .ref-center--agent-layout [data-cds='chat-stream'] .cds-user-message-row,
+:root.cds[data-ui-style='mac-codex'] .ref-center--agent-layout [data-cds='chat-stream'] [data-cds='UserMessage'],
+:root.cds[data-ui-style='mac-codex'] .ref-center--agent-layout [data-cds='chat-stream'] .cds-user-message-row {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
 	align-self: stretch;
 	width: 100%;
 	max-width: 100%;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	background: transparent;
+	border: none;
+	box-shadow: none;
 	box-sizing: border-box;
 }
 
@@ -136,8 +177,10 @@
 
 .cds-user-message-row .cds-user-bubble,
 .cds-user-message-row .ref-msg-user {
-	width: fit-content;
+	/* max-content avoids fit-content+anywhere min-content ≈ 1ch collapse */
+	width: max-content;
 	max-width: min(var(--cds-message-bubble-measure, 85%), 640px);
+	min-width: 0;
 	margin-left: auto;
 	padding: var(--cds-message-bubble-pad-y, 12px) var(--cds-message-bubble-pad-x, 16px);
 	border: none;
@@ -150,10 +193,17 @@
 	/* Cancel IDE 1-line clamp — CDS uses 300px collapse mask instead */
 	--ref-user-bubble-clamp-lines: unset;
 	overflow: visible;
+	/*
+	 * index.css sets white-space:pre-wrap on .ref-msg-user. That paints JSX
+	 * indentation text nodes as tall empty line boxes (skinny tall chip).
+	 * Keep pre-wrap on the rich text span only.
+	 */
+	white-space: normal;
 	/* Short messages still read as bubbles, not micro chips */
 	min-height: calc(var(--cds-message-bubble-pad-y, 12px) * 2 + 1.45em);
 	font-size: 14.5px;
 	line-height: 1.45;
+	box-sizing: border-box;
 }
 
 .cds-user-message-row .ref-msg-user-rich {
@@ -162,6 +212,16 @@
 	line-clamp: unset;
 	overflow: visible;
 	text-overflow: clip;
+	/* anywhere → min-content 1ch; break-word is enough for bubble prose */
+	overflow-wrap: break-word;
+	word-break: break-word;
+	white-space: pre-wrap;
+}
+
+.cds-user-message-row .ref-msg-user-rich-text {
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+	word-break: break-word;
 }
 
 .cds-user-bubble-body.is-collapsed {

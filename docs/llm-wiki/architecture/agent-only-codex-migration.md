@@ -53,9 +53,12 @@ Compared against open-claude-ui `useClaudeScrollPinning` / `ChatMessageBubbles` 
 | Scroll fade sticky | top fade zeros when `.ref-msg-sticky-user-wrap` is present |
 | Thread layout | CDS top-aligned column; **latest-turn spacer disabled** (no first-send empty canvas) |
 | User bubble tint | soft tint (`rgba(255,255,255,0.1)` dark / warm personal light), not 5% alpha chip |
-| Reading column | **760px** track centered in agent center (beats mac-codex full-bleed slot width) |
+| Reading column | **760px** track + slots (belt-and-suspenders; do not set slots to width:100% alone) |
+| UserMessage row | full-width host only — bubble chrome stays on `.ref-msg-user` (never on `[data-cds=UserMessage]`) |
+| Short bubble text | `width: max-content` + `overflow-wrap: break-word` (not `anywhere`) + no `pre-wrap` on chrome |
 | Hollow preflight | skipped for finished prose-only agent turns + CSS `:not(:has(.ref-md-root))` |
 | User MessageActions | `position: absolute` so opacity:0 Copy/Edit cannot invent a vertical gap |
+| Electron spawn | `scripts/start-electron.mjs` must not set `windowsHide` (hides BrowserWindow on Windows) |
 
 ## Known leftovers vs AGENTS.md
 

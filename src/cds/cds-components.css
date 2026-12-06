@@ -637,9 +637,13 @@
 	animation: ref-msg-user-enter 0.28s var(--cds-shell-ease-enter) both;
 }
 
-:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-msg-user,
-:root.cds[data-ui-style='mac-codex'][data-color-scheme] [data-cds='UserMessage'],
-:root.cds[data-ui-style='mac-codex'][data-color-scheme] [data-cds='user-message'] {
+/*
+ * Bubble chrome belongs on `.ref-msg-user` only.
+ * `[data-cds='UserMessage']` is the full-width row wrapper (cds-user-message-row).
+ * Painting fit-content / padding / margin-left on the row collapses the bubble’s
+ * percentage max-width CB and, with overflow-wrap:anywhere, yields a ~1ch chip.
+ */
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-msg-user {
 	width: fit-content;
 	max-width: min(85%, 640px);
 	margin-left: auto;
@@ -652,9 +656,7 @@
 	transition: background-color 160ms var(--cds-shell-ease);
 }
 
-:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-msg-user:hover:not(:disabled),
-:root.cds[data-ui-style='mac-codex'][data-color-scheme] [data-cds='UserMessage']:hover:not(:disabled),
-:root.cds[data-ui-style='mac-codex'][data-color-scheme] [data-cds='user-message']:hover:not(:disabled) {
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-msg-user:hover:not(:disabled) {
 	background: var(--cds-bg-neutral-hover);
 	border-color: transparent;
 }
