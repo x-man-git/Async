@@ -247,14 +247,17 @@ export function mapCodexServerRequestToChatEvents(
 export function buildCodexApprovalResponse(
 	method: string,
 	params: unknown,
-	decision: 'accept' | 'decline' | 'cancel'
+	decision: 'accept' | 'acceptForSession' | 'decline' | 'cancel'
 ): Record<string, unknown> {
 	if (method.includes('permissions/requestApproval')) {
-		if (decision !== 'accept') {
+		if (decision === 'decline' || decision === 'cancel') {
 			return { permissions: {} };
 		}
 		const requested = asRecord(asRecord(params)?.permissions) ?? {};
-		return { permissions: requested };
+		return {
+			permissions: requested,
+			...(decision === 'acceptForSession' ? { scope: 'session' } : {}),
+		};
 	}
 	return { decision };
 }

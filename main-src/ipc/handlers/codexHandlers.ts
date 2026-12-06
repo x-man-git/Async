@@ -3,6 +3,7 @@ import { ipcMain } from 'electron';
 import {
 	ensureCodexAppServer,
 	getCodexHostStatus,
+	cancelCodexLogin,
 	loginCodexWithApiKey,
 	loginCodexWithChatGpt,
 	loginCodexWithDeviceCode,
@@ -62,6 +63,25 @@ export function registerCodexHandlers(): void {
 		try {
 			const started = await loginCodexWithDeviceCode();
 			return { ok: true as const, ...started };
+		} catch (err) {
+			return {
+				ok: false as const,
+				error: err instanceof Error ? err.message : String(err),
+				status: getCodexHostStatus(),
+			};
+		}
+	});
+
+	ipcMain.handle('codex:loginCancel', async (_event, raw: unknown) => {
+		try {
+			const loginId =
+				typeof raw === 'string'
+					? raw
+					: raw && typeof raw === 'object' && typeof (raw as { loginId?: unknown }).loginId === 'string'
+						? (raw as { loginId: string }).loginId
+						: undefined;
+			const status = await cancelCodexLogin(loginId);
+			return { ok: true as const, status };
 		} catch (err) {
 			return {
 				ok: false as const,

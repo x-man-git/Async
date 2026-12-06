@@ -123,6 +123,7 @@ const INVOKE_CHANNELS = new Set([
 	'codex:loginApiKey',
 	'codex:loginChatGpt',
 	'codex:loginDeviceCode',
+	'codex:loginCancel',
 	'codex:threadStart',
 	'codex:turnStart',
 	'codex:respondServerRequest',

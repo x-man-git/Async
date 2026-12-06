@@ -48,15 +48,6 @@ export type CodexServerRequest = {
 	params?: unknown;
 };
 
-export type CodexLoginChallenge = {
-	type: 'chatgpt' | 'chatgptDeviceCode';
-	loginId: string | null;
-	/** Browser URL, or the device-code verification URL when that is all the server returned. */
-	authUrl: string | null;
-	userCode: string | null;
-	verificationUrl: string | null;
-};
-
 function resetCodexSessionBindings(): void {
 	asyncThreadBindings.clear();
 	activeTurnByCodexThread.clear();
@@ -90,35 +81,6 @@ function coerceAccountSnapshot(result: unknown): CodexAccountSnapshot | null {
 	};
 }
 
-async function readAccountIntoState(client: CodexAppServerClient): Promise<void> {
-	try {
-		const result = await client.request('account/read', { refreshToken: false });
-		state.account = coerceAccountSnapshot(result);
-	} catch {
-		/* leave the previous snapshot */
-	}
-}
-
-function rememberLoginChallenge(result: unknown, fallbackType: CodexLoginChallenge['type']): CodexLoginChallenge {
-	const rec = asRecord(result) ?? {};
-	const loginId = typeof rec.loginId === 'string' ? rec.loginId : null;
-	const authUrl = typeof rec.authUrl === 'string' ? rec.authUrl : null;
-	const verificationUrl = typeof rec.verificationUrl === 'string' ? rec.verificationUrl : null;
-	const userCode = typeof rec.userCode === 'string' ? rec.userCode : null;
-	const type =
-		rec.type === 'chatgpt' || rec.type === 'chatgptDeviceCode' ? rec.type : fallbackType;
-	if (loginId) {
-		state.pendingLoginId = loginId;
-	}
-	return {
-		type,
-		loginId,
-		authUrl: authUrl ?? verificationUrl,
-		userCode,
-		verificationUrl,
-	};
-}
-
 function observeAccountNotification(msg: JsonRpcNotification): void {
 	if (msg.method === 'account/updated') {
 		const params = asRecord(msg.params);
@@ -136,14 +98,6 @@ function observeAccountNotification(msg: JsonRpcNotification): void {
 	}
 	if (msg.method === 'account/login/completed') {
 		state.pendingLoginId = null;
-		const client = state.client;
-		if (client) {
-			void readAccountIntoState(client)
-				.then(() => {
-					broadcast('codex:status', getCodexHostStatus());
-				})
-				.catch(() => undefined);
-		}
 	}
 }
 
@@ -165,6 +119,14 @@ function attachClientListeners(client: CodexAppServerClient): void {
 			const params = asRecord(msg.params);
 			if (params?.success === true) {
 				state.lastError = null;
+				void readAccountSnapshot(client)
+					.then((account) => {
+						if (account) {
+							state.account = account;
+						}
+						broadcast('codex:status', getCodexHostStatus());
+					})
+					.catch(() => undefined);
 			} else if (typeof params?.error === 'string' && params.error.trim()) {
 				state.lastError = params.error;
 			}
@@ -294,16 +256,17 @@ export async function loginCodexWithApiKey(apiKey?: string | null): Promise<Code
 	} catch {
 		state.account = { authMode: 'apikey' };
 	}
+	if (!state.account) {
+		state.account = { authMode: 'apikey' };
+	}
 	state.lastError = null;
 	broadcast('codex:status', getCodexHostStatus());
 	return getCodexHostStatus();
 }
 
 async function readAccountSnapshot(client: CodexAppServerClient): Promise<CodexAccountSnapshot | null> {
-	const account = (await client.request('account/read', { refreshToken: false })) as {
-		account?: CodexAccountSnapshot | null;
-	};
-	return account?.account ?? (account as CodexAccountSnapshot) ?? null;
+	const result = await client.request('account/read', { refreshToken: false });
+	return coerceAccountSnapshot(result);
 }
 
 async function startCodexLogin(params: Record<string, unknown>): Promise<CodexLoginStartResult> {
@@ -314,16 +277,25 @@ async function startCodexLogin(params: Record<string, unknown>): Promise<CodexLo
 	}
 	const raw = await client.request('account/login/start', params);
 	const fallbackType = params.type === 'chatgptDeviceCode' ? 'chatgptDeviceCode' : 'chatgpt';
-	const challenge = rememberLoginChallenge(raw, fallbackType);
+	const rec = asRecord(raw) ?? {};
+	const loginId = typeof rec.loginId === 'string' ? rec.loginId : undefined;
+	const verificationUrl = typeof rec.verificationUrl === 'string' ? rec.verificationUrl : undefined;
+	const authUrl =
+		(typeof rec.authUrl === 'string' ? rec.authUrl : undefined) ?? verificationUrl;
+	const userCode = typeof rec.userCode === 'string' ? rec.userCode : undefined;
+	const type = rec.type === 'chatgpt' || rec.type === 'chatgptDeviceCode' ? rec.type : fallbackType;
+	if (loginId) {
+		state.pendingLoginId = loginId;
+	}
 	state.lastError = null;
 	broadcast('codex:status', getCodexHostStatus());
 	return {
 		status: getCodexHostStatus(),
-		type: challenge.type,
-		loginId: challenge.loginId ?? undefined,
-		authUrl: challenge.authUrl ?? undefined,
-		userCode: challenge.userCode ?? undefined,
-		verificationUrl: challenge.verificationUrl ?? undefined,
+		type,
+		loginId,
+		authUrl,
+		userCode,
+		verificationUrl,
 	};
 }
 
@@ -419,4 +391,103 @@ export async function stopCodexAppServer(): Promise<CodexHostStatus> {
 
 export async function disposeCodexAppServer(): Promise<void> {
 	await stopCodexAppServer();
+}
+
+/** Names requested by the chat-turn slice; the With* variants stay for existing IPC. */
+export function loginCodexChatGpt(): Promise<CodexLoginStartResult> {
+	return loginCodexWithChatGpt();
+}
+
+export function loginCodexDeviceCode(): Promise<CodexLoginStartResult> {
+	return loginCodexWithDeviceCode();
+}
+
+export function getCodexClient(): CodexAppServerClient | null {
+	return state.client;
+}
+
+export function bindAsyncThread(asyncThreadId: string, codexThreadId: string): void {
+	if (!asyncThreadId || !codexThreadId) {
+		return;
+	}
+	asyncThreadBindings.set(asyncThreadId, codexThreadId);
+	state.activeThreadId = codexThreadId;
+}
+
+export function getCodexThreadId(asyncThreadId: string): string | undefined {
+	return asyncThreadBindings.get(asyncThreadId);
+}
+
+export function unbindAsyncThread(asyncThreadId: string): void {
+	asyncThreadBindings.delete(asyncThreadId);
+}
+
+export function noteCodexActiveTurn(codexThreadId: string, turnId: string): void {
+	if (!codexThreadId || !turnId) {
+		return;
+	}
+	activeTurnByCodexThread.set(codexThreadId, turnId);
+}
+
+export async function cancelCodexLogin(loginId?: string | null): Promise<CodexHostStatus> {
+	const client = state.client;
+	if (!client?.isRunning) {
+		throw new Error('codex app-server is not running');
+	}
+	const id = (typeof loginId === 'string' && loginId.trim() ? loginId.trim() : state.pendingLoginId)?.trim();
+	if (!id) {
+		throw new Error('No Codex login in progress to cancel');
+	}
+	await client.request('account/login/cancel', { loginId: id });
+	if (state.pendingLoginId === id) {
+		state.pendingLoginId = null;
+	}
+	broadcast('codex:status', getCodexHostStatus());
+	return getCodexHostStatus();
+}
+
+export async function interruptCodexTurn(threadId: string, turnId?: string | null): Promise<void> {
+	const client = state.client;
+	if (!client?.isRunning) {
+		throw new Error('codex app-server is not running');
+	}
+	const resolved = (typeof turnId === 'string' && turnId.trim() ? turnId.trim() : activeTurnByCodexThread.get(threadId)) ?? '';
+	if (!resolved) {
+		throw new Error('No active Codex turn to interrupt');
+	}
+	await client.request('turn/interrupt', { threadId, turnId: resolved });
+}
+
+export function subscribeCodexClient(listener: {
+	onNotification?: (msg: JsonRpcNotification) => void;
+	onServerRequest?: (req: CodexServerRequest) => void;
+	onExit?: (info: { code: number | null; signal: NodeJS.Signals | null }) => void;
+	onError?: (err: Error) => void;
+}): () => void {
+	const client = state.client;
+	if (!client) {
+		throw new Error('codex app-server is not running');
+	}
+	const onNotification = (msg: JsonRpcNotification) => {
+		listener.onNotification?.(msg);
+	};
+	const onServerRequest = (req: CodexServerRequest) => {
+		listener.onServerRequest?.(req);
+	};
+	const onExit = (info: { code: number | null; signal: NodeJS.Signals | null }) => {
+		listener.onExit?.(info);
+	};
+	const onError = (err: Error) => {
+		listener.onError?.(err);
+	};
+	client.on('notification', onNotification);
+	client.on('serverRequest', onServerRequest);
+	client.on('exit', onExit);
+	client.on('error', onError);
+	return () => {
+		client.off('notification', onNotification);
+		client.off('serverRequest', onServerRequest);
+		client.off('exit', onExit);
+		client.off('error', onError);
+	};
 }
