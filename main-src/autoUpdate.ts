@@ -61,7 +61,7 @@ function configureUpdater(): void {
 	// 设置 GitHub 仓库（从 package.json 的 repository 或硬编码）
 	autoUpdater.setFeedURL({
 		provider: 'github',
-		owner: 'ZYKJShadow',
+		owner: 'x-man-git',
 		repo: 'Async',
 	});
 
