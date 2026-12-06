@@ -11,7 +11,6 @@ import {
 import { useAppColorScheme } from '../useAppColorScheme';
 import {
 	type AppColorMode,
-	getVoidMonacoTheme,
 	readStoredColorMode,
 } from '../colorMode';
 import {
@@ -94,7 +93,6 @@ export function useAppShellSlices(params: UseAppShellSlicesParams): UseAppShellS
 		() => initialThemeSnapshot?.appearanceSettings ?? defaultAppearanceSettings()
 	);
 	const { effectiveScheme, setTransitionOrigin } = useAppColorScheme({ colorMode });
-	const monacoChromeTheme = getVoidMonacoTheme(effectiveScheme);
 
 	const effectiveSchemePrevRef = useRef(effectiveScheme);
 	const shellRef = useRef(shell);
@@ -208,8 +206,6 @@ export function useAppShellSlices(params: UseAppShellSlicesParams): UseAppShellS
 		refreshWorkspaceDiskSkills,
 		mergedAgentCustomization,
 		onChangeMergedAgentCustomization,
-		editorSettings,
-		setEditorSettings,
 		mcpServers,
 		setMcpServers,
 		mcpStatuses,
@@ -265,7 +261,6 @@ export function useAppShellSlices(params: UseAppShellSlicesParams): UseAppShellS
 			setAppearanceSettings,
 			effectiveScheme,
 			setTransitionOrigin,
-			monacoChromeTheme,
 		}),
 		[
 			colorMode,
@@ -274,7 +269,6 @@ export function useAppShellSlices(params: UseAppShellSlicesParams): UseAppShellS
 			setAppearanceSettings,
 			effectiveScheme,
 			setTransitionOrigin,
-			monacoChromeTheme,
 		]
 	);
 
@@ -339,8 +333,6 @@ export function useAppShellSlices(params: UseAppShellSlicesParams): UseAppShellS
 			setTeamSettings,
 			botIntegrations,
 			setBotIntegrations,
-			editorSettings,
-			setEditorSettings,
 			mcpServers,
 			setMcpServers,
 			mcpStatuses,
@@ -378,8 +370,6 @@ export function useAppShellSlices(params: UseAppShellSlicesParams): UseAppShellS
 			onChangeMergedAgentCustomization,
 			botIntegrations,
 			setBotIntegrations,
-			editorSettings,
-			setEditorSettings,
 			mcpServers,
 			setMcpServers,
 			mcpStatuses,

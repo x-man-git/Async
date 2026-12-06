@@ -1603,10 +1603,9 @@ export function registerIpc(): void {
 		abortByThread.delete(threadId);
 		closeManagedAgentsForThread({ threadId, suppressCompletionEmit: true });
 		const prefix = `ta-${threadId}-`;
-		for (const [id, fn] of [...toolApprovalWaiters.entries()]) {
+		for (const id of [...toolApprovalWaiters.keys()]) {
 			if (id.startsWith(prefix)) {
-				toolApprovalWaiters.delete(id);
-				fn(false);
+				resolveToolApproval(toolApprovalWaiters, id, false);
 			}
 		}
 		const prefixMl = `ml-${threadId}-`;
@@ -1753,10 +1752,15 @@ export function registerIpc(): void {
 
 	ipcMain.handle(
 		'agent:toolApprovalRespond',
-		(_e, payload: { approvalId: string; approved: boolean }) => {
+		(_e, payload: { approvalId: string; approved: boolean; acceptForSession?: boolean }) => {
 			const id = String(payload?.approvalId ?? '');
 			if (!id) return { ok: false as const, error: 'missing id' };
-			resolveToolApproval(toolApprovalWaiters, id, Boolean(payload.approved));
+			resolveToolApproval(
+				toolApprovalWaiters,
+				id,
+				Boolean(payload.approved),
+				Boolean(payload.acceptForSession)
+			);
 			return { ok: true as const };
 		}
 	);

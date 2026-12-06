@@ -46,6 +46,9 @@ export interface AsyncShellAPI {
 	subscribeTrayCommand?(callback: (payload: { command?: string }) => void): () => void;
 	/** 閼奉亜濮╅弴瀛樻煀閻樿埖鈧焦甯归柅渚婄礄checking / available / downloading / downloaded / error 缁涘绱?*/
 	subscribeAutoUpdateStatus?(callback: (payload: { state: string } & Record<string, unknown>) => void): () => void;
+	/** Codex app-server notifications and server→client requests (approvals). */
+	subscribeCodexEvent?(callback: (payload: unknown) => void): () => void;
+	subscribeCodexStatus?(callback: (payload: unknown) => void): () => void;
 }
 declare global {
 interface AsyncShellWebviewElement extends HTMLElement {

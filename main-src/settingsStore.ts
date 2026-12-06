@@ -170,6 +170,25 @@ export type TeamRoleType = 'team_lead' | 'frontend' | 'backend' | 'qa' | 'review
 export type TeamSource = 'builtin' | 'custom';
 export type TeamPresetId = 'engineering' | 'planning' | 'design';
 
+/** How Codex App Server should authenticate before an agent turn. */
+export type CodexAuthMethod = 'apikey' | 'chatgpt' | 'chatgptDeviceCode';
+
+export type CodexIntegrationSettings = {
+	/** Prefer Codex App Server for agent/plan turns; default true */
+	enabled?: boolean;
+	/** Auth preference: apikey (BYOK) | chatgpt | chatgptDeviceCode */
+	authMethod?: CodexAuthMethod;
+	/** Optional dedicated API key; falls back to openAI.apiKey / OPENAI_API_KEY */
+	apiKey?: string;
+	/** Optional preferred Codex model id */
+	model?: string;
+	/**
+	 * When true, a missing Codex CLI falls back to the legacy agent loop.
+	 * Default is to surface an install/configure error instead.
+	 */
+	fallbackToLegacy?: boolean;
+};
+
 export type TeamExpertConfig = {
 	id: string;
 	name: string;
@@ -299,6 +318,8 @@ export type ShellSettings = {
 		/** 用户级插件目录；为空时回退到 `<asyncData>/plugins` */
 		userPluginsDir?: string | null;
 	};
+	/** Codex App Server (agent/plan turns). `enabled` defaults to true when omitted. */
+	codex?: CodexIntegrationSettings;
 };
 
 const defaultSettings: ShellSettings = {
@@ -607,8 +628,22 @@ export function initSettingsStore(userData: string): void {
 	}
 }
 
+/** Treat a missing `codex.enabled` as on, without writing it back to disk. */
+function withCodexDefaults(settings: ShellSettings): ShellSettings {
+	if (settings.codex?.enabled !== undefined) {
+		return settings;
+	}
+	return {
+		...settings,
+		codex: {
+			...(settings.codex ?? {}),
+			enabled: true,
+		},
+	};
+}
+
 export function getSettings(): ShellSettings {
-	return { ...cached };
+	return withCodexDefaults({ ...cached });
 }
 
 export function getDefaultUserPluginsRoot(): string {
@@ -658,6 +693,7 @@ export function patchSettings(partial: Partial<ShellSettings>): ShellSettings {
 		autoUpdate: partialAutoUpdate,
 		providerIdentity: partialProviderIdentity,
 		plugins: partialPlugins,
+		codex: partialCodex,
 		...partialRest
 	} = partial;
 
@@ -751,6 +787,11 @@ export function patchSettings(partial: Partial<ShellSettings>): ShellSettings {
 			? { ...(cached.plugins ?? {}), ...partialPlugins }
 			: cached.plugins;
 
+	const mergedCodex =
+		partialCodex !== undefined
+			? { ...(cached.codex ?? {}), ...partialCodex }
+			: cached.codex;
+
 	const partialBotsRaw = (partial as Partial<ShellSettings> & { bots?: { integrations?: BotIntegrationConfig[] } }).bots;
 	const mergedBots =
 		partialBotsRaw !== undefined
@@ -780,6 +821,7 @@ export function patchSettings(partial: Partial<ShellSettings>): ShellSettings {
 		providerIdentity: mergedProviderIdentity,
 		bots: mergedBots,
 		plugins: mergedPlugins,
+		codex: mergedCodex,
 	};
 	cached = migrateDefaultModelRemoveAuto(cached).next;
 	cached = migrateProviderModelLayout(cached).next;

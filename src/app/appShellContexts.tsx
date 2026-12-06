@@ -42,7 +42,6 @@ export type AppShellChromeThemeValue = {
 	setAppearanceSettings: Dispatch<SetStateAction<AppAppearanceSettings>>;
 	effectiveScheme: 'light' | 'dark';
 	setTransitionOrigin: (origin?: ThemeTransitionOrigin) => void;
-	monacoChromeTheme: 'void-light' | 'void-dark';
 };
 
 /** 合并视图；保留以兼容 `useAppShellChrome()` 的既有消费者。新代码应直接用三个窄 hook。 */
@@ -98,8 +97,6 @@ export type AppShellSettingsValue = Pick<
 	| 'refreshWorkspaceDiskSkills'
 	| 'mergedAgentCustomization'
 	| 'onChangeMergedAgentCustomization'
-	| 'editorSettings'
-	| 'setEditorSettings'
 	| 'mcpServers'
 	| 'setMcpServers'
 	| 'mcpStatuses'

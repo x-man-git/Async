@@ -68,11 +68,11 @@ function parseCaScope(options: unknown): CaInstallScope {
 const SETTINGS_OPEN_NAV_IDS = new Set([
 	'general',
 	'appearance',
-	'editor',
 	'plan',
 	'team',
 	'bots',
 	'agents',
+	'codex',
 	'models',
 	'plugins',
 	'rules',

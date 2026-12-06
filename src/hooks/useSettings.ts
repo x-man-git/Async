@@ -1,7 +1,5 @@
 import { startTransition, useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import type { SettingsNavId } from '../SettingsPage';
-import type { EditorSettings } from '../EditorSettingsPanel';
-import { defaultEditorSettings } from '../EditorSettingsPanel';
 import type { McpServerConfig, McpServerStatus } from '../mcpTypes';
 import {
 	coerceDefaultModel,
@@ -67,7 +65,6 @@ export type LoadedSettingsSnapshot = {
 		thinkingByModelId?: Record<string, unknown>;
 	};
 	agent?: AgentCustomization;
-	editor?: Partial<EditorSettings>;
 	team?: TeamSettings;
 	bots?: {
 		integrations?: BotIntegrationConfig[];
@@ -101,8 +98,7 @@ export function useSettings(
 	const [pluginRuntimeState, setPluginRuntimeState] = useState<PluginRuntimeState>(EMPTY_PLUGIN_RUNTIME_STATE);
 	const [pluginRuntimeRefreshTicker, setPluginRuntimeRefreshTicker] = useState(0);
 
-	// ── Editor / MCP ──
-	const [editorSettings, setEditorSettings] = useState<EditorSettings>(() => defaultEditorSettings());
+	// ── MCP ──
 	const [mcpServers, setMcpServers] = useState<McpServerConfig[]>([]);
 	const [mcpStatuses, setMcpStatuses] = useState<McpServerStatus[]>([]);
 	const [teamSettings, setTeamSettings] = useState<TeamSettings>({
@@ -299,9 +295,6 @@ export function useSettings(
 			memoryExtraction: ag?.memoryExtraction !== undefined ? { ...ag.memoryExtraction } : undefined,
 		});
 
-		if (st?.editor) {
-			setEditorSettings({ ...defaultEditorSettings(), ...st.editor });
-		}
 		setTeamSettings(normalizeTeamSettings(st?.team));
 		setBotIntegrations(Array.isArray(st?.bots?.integrations) ? st!.bots!.integrations : []);
 	}, []);
@@ -429,8 +422,7 @@ export function useSettings(
 		refreshPluginRuntime,
 		mergedAgentCustomization,
 		onChangeMergedAgentCustomization,
-		// Editor / MCP
-		editorSettings, setEditorSettings,
+		// MCP
 		mcpServers, setMcpServers,
 		mcpStatuses, setMcpStatuses,
 		teamSettings, setTeamSettings,

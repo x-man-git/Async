@@ -4,6 +4,8 @@ import {
 	ensureCodexAppServer,
 	getCodexHostStatus,
 	loginCodexWithApiKey,
+	loginCodexWithChatGpt,
+	loginCodexWithDeviceCode,
 	respondCodexServerRequest,
 	startCodexThread,
 	startCodexTurn,
@@ -34,6 +36,32 @@ export function registerCodexHandlers(): void {
 			const key = typeof rawKey === 'string' ? rawKey : null;
 			const status = await loginCodexWithApiKey(key);
 			return { ok: true as const, status };
+		} catch (err) {
+			return {
+				ok: false as const,
+				error: err instanceof Error ? err.message : String(err),
+				status: getCodexHostStatus(),
+			};
+		}
+	});
+
+	ipcMain.handle('codex:loginChatGpt', async () => {
+		try {
+			const started = await loginCodexWithChatGpt();
+			return { ok: true as const, ...started };
+		} catch (err) {
+			return {
+				ok: false as const,
+				error: err instanceof Error ? err.message : String(err),
+				status: getCodexHostStatus(),
+			};
+		}
+	});
+
+	ipcMain.handle('codex:loginDeviceCode', async () => {
+		try {
+			const started = await loginCodexWithDeviceCode();
+			return { ok: true as const, ...started };
 		} catch (err) {
 			return {
 				ok: false as const,
@@ -90,11 +118,22 @@ export function registerCodexHandlers(): void {
 			if (!raw || typeof raw !== 'object') {
 				throw new Error('respondServerRequest requires { id, result }');
 			}
-			const p = raw as { id?: string | number; result?: unknown };
+			const p = raw as {
+				id?: string | number;
+				result?: unknown;
+				error?: { code?: number; message?: string };
+			};
 			if (p.id === undefined || p.id === null) {
 				throw new Error('respondServerRequest requires id');
 			}
-			await respondCodexServerRequest(p.id, p.result);
+			if (p.error && typeof p.error.message === 'string' && p.error.message.trim()) {
+				await respondCodexServerRequest(p.id, undefined, {
+					code: typeof p.error.code === 'number' ? p.error.code : -32000,
+					message: p.error.message,
+				});
+			} else {
+				await respondCodexServerRequest(p.id, p.result);
+			}
 			return { ok: true as const };
 		} catch (err) {
 			return {

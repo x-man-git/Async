@@ -12,7 +12,6 @@ import type {
 	TeamSettings,
 } from '../agentSettingsTypes';
 import type { BotIntegrationConfig } from '../botSettingsTypes';
-import type { EditorSettings } from '../EditorSettingsPanel';
 import type { McpServerConfig } from '../mcpTypes';
 import type {
 	UserLlmProvider,
@@ -46,7 +45,6 @@ export type UseSettingsPersistenceParams = {
 	enabledModelIds: string[];
 	thinkingByModelId: Record<string, ThinkingLevel>;
 	agentCustomization: AgentCustomization;
-	editorSettings: EditorSettings;
 	teamSettings: TeamSettings;
 	botIntegrations: BotIntegrationConfig[];
 	setBotIntegrations: Dispatch<SetStateAction<BotIntegrationConfig[]>>;
@@ -93,7 +91,6 @@ export function useSettingsPersistence(
 		enabledModelIds,
 		thinkingByModelId,
 		agentCustomization,
-		editorSettings,
 		teamSettings,
 		botIntegrations,
 		setBotIntegrations,
@@ -211,7 +208,6 @@ export function useSettingsPersistence(
 				shouldAvoidPermissionPrompts: agentCustomization.shouldAvoidPermissionPrompts,
 				memoryExtraction: agentCustomization.memoryExtraction,
 			},
-			editor: editorSettings,
 			team: teamSettings,
 			bots: { integrations: botIntegrations },
 			mcp: { servers: mcpServers },
@@ -241,7 +237,6 @@ export function useSettingsPersistence(
 		thinkingByModelId,
 		providerIdentity,
 		agentCustomization,
-		editorSettings,
 		locale,
 		mcpServers,
 		teamSettings,

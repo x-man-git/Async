@@ -19,6 +19,7 @@ import './styles/theme-light.css';
 import './styles/motion.css';
 import './styles/mac-codex.css';
 import './styles/terminal-window.css';
+import './cds/cds-components.css';
 
 const initialThemeSnapshot = readInitialWindowThemeSnapshot(window.location.search, {
 	prefersDark: readPrefersDark(),

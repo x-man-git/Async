@@ -21,7 +21,6 @@ export default defineConfig({
 		rollupOptions: {
 			output: {
 				manualChunks: {
-					monaco: ['monaco-editor'],
 					xterm: ['@xterm/xterm', '@xterm/addon-fit'],
 					markdown: ['react-markdown', 'remark-gfm'],
 					charts: ['recharts'],
@@ -30,7 +29,7 @@ export default defineConfig({
 		},
 	},
 	optimizeDeps: {
-		include: ['monaco-editor', 'react', 'react-dom', 'shiki', '@shikijs/engine-javascript'],
+		include: ['react', 'react-dom', 'shiki', '@shikijs/engine-javascript'],
 	},
 	server: {
 		host: '127.0.0.1',

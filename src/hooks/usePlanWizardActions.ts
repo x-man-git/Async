@@ -4,9 +4,8 @@ import {
 	newSegmentId,
 	type ComposerSegment,
 } from '../composerSegments';
-import { stripLeadingYamlFrontmatter } from '../editorMarkdownView';
-import { isPlanMdPath, planExecutedKey } from '../planExecutedKey';
-import { parsePlanDocument, toPlanMd, type ParsedPlan, type PlanQuestion } from '../planParser';
+import { planExecutedKey } from '../planExecutedKey';
+import { toPlanMd, type ParsedPlan, type PlanQuestion } from '../planParser';
 import type { TFunction } from '../i18n';
 import type { TurnTokenUsage } from '../ipcTypes';
 import type { ChatPlanExecutePayload } from '../ipcTypes';
@@ -32,7 +31,6 @@ export type UsePlanWizardActionsParams = {
 	currentIdRef: MutableRefObject<string | null>;
 	composerMode: ComposerMode;
 	awaitingReply: boolean;
-	hasConversation: boolean;
 	layoutMode: ShellLayoutMode;
 	agentRightSidebarView: AgentRightSidebarView;
 
@@ -52,10 +50,6 @@ export type UsePlanWizardActionsParams = {
 	setPlanFileRelPath: Dispatch<SetStateAction<string | null>>;
 	setEditorPlanReviewDismissed: Dispatch<SetStateAction<boolean>>;
 	getLatestAgentPlan: () => ParsedPlan | null;
-
-	// editor center plan
-	filePath: string;
-	editorValue: string;
 
 	// team interactions
 	getTeamSession: (threadId: string | null) => TeamSessionState | null;
@@ -105,7 +99,6 @@ export type UsePlanWizardActionsResult = {
 	getCurrentUserInputRequest: () => AgentUserInputRequest | null;
 	onUserInputSubmit: (answers: Record<string, string>) => Promise<void>;
 	onPlanBuild: (modelId: string) => void;
-	onExecutePlanFromEditor: (modelId: string) => void;
 	onPlanReviewClose: () => void;
 	startSkillCreatorFlow: () => Promise<void>;
 };
@@ -116,8 +109,7 @@ export type UsePlanWizardActionsResult = {
  * 行为与原 App.tsx 完全一致：
  *  - plan question 在 team 模式下走 teamSession 的 pending 字段，否则走全局 planQuestion；
  *  - plan build 通过 onSend(planExecute) 触发，并标记本次 planBuildPathKey；
- *  - editor 中心区直接执行 plan 时复用同一 onSend 流程；
- *  - plan review close 在 agent 布局且 view==='plan' 时关闭侧栏，否则只是标记 editor 提示已关闭；
+ *  - plan review close 在 agent 布局且 view==='plan' 时关闭侧栏，否则只是标记提示已关闭；
  *  - startSkillCreatorFlow：先关闭设置页 → 新建线程 → 切到 create-skill 命令气泡。
  */
 export function usePlanWizardActions(
@@ -130,7 +122,6 @@ export function usePlanWizardActions(
 		currentIdRef,
 		composerMode,
 		awaitingReply,
-		hasConversation,
 		layoutMode,
 		agentRightSidebarView,
 		planQuestion,
@@ -146,8 +137,6 @@ export function usePlanWizardActions(
 		setPlanFileRelPath,
 		setEditorPlanReviewDismissed,
 		getLatestAgentPlan,
-		filePath,
-		editorValue,
 		getTeamSession,
 		clearTeamPendingQuestion,
 		clearTeamPendingUserInput,
@@ -377,56 +366,6 @@ export function usePlanWizardActions(
 		]
 	);
 
-	const onExecutePlanFromEditor = useCallback(
-		(modelId: string) => {
-			if (!shell || awaitingReply || !modelId.trim()) {
-				return;
-			}
-			const threadId = currentIdRef.current;
-			if (!threadId || !hasConversation) {
-				return;
-			}
-			const fp = filePath.trim().replace(/\\/g, '/');
-			if (!isPlanMdPath(fp)) {
-				return;
-			}
-			const pbKey = planExecutedKey(workspace, fp, null);
-			if (pbKey && executedPlanKeys.includes(pbKey)) {
-				return;
-			}
-			const body = stripLeadingYamlFrontmatter(editorValue);
-			const parsed = parsePlanDocument(body);
-			const baseName = fp.split('/').pop() ?? 'plan.plan.md';
-			const planTitle = parsed?.name ?? baseName.replace(/\.plan\.md$/i, '');
-			const planExecute: ChatPlanExecutePayload = {
-				inlineMarkdown: parsed ? toPlanMd(parsed) : editorValue,
-				planTitle,
-			};
-			setComposerModePersist('agent');
-			setComposerSegments([{ id: newSegmentId(), kind: 'text', text: '' }]);
-			void onSend(t('plan.review.executeUserBubble'), {
-				modeOverride: 'agent',
-				modelIdOverride: modelId,
-				planExecute,
-				planBuildPathKey: pbKey || undefined,
-			});
-		},
-		[
-			shell,
-			awaitingReply,
-			hasConversation,
-			filePath,
-			editorValue,
-			workspace,
-			executedPlanKeys,
-			setComposerModePersist,
-			t,
-			currentIdRef,
-			setComposerSegments,
-			onSend,
-		]
-	);
-
 	const onPlanReviewClose = useCallback(() => {
 		if (layoutMode === 'agent' && agentRightSidebarView === 'plan') {
 			setParsedPlan(null);
@@ -515,7 +454,6 @@ export function usePlanWizardActions(
 		getCurrentUserInputRequest,
 		onUserInputSubmit,
 		onPlanBuild,
-		onExecutePlanFromEditor,
 		onPlanReviewClose,
 		startSkillCreatorFlow,
 	};

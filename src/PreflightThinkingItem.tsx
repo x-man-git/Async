@@ -50,7 +50,8 @@ export const PreflightThinkingItem = memo(function PreflightThinkingItem({
 		<div className={`ref-preflight-thinking ${phase === 'done' ? 'is-done' : 'is-pending'}`}>
 			<div className="ref-preflight-thinking-head">
 				<span
-					className={`ref-preflight-thinking-dot ref-preflight-thinking-dot--${phase}`}
+					className={`ref-preflight-thinking-dot status-dot ref-preflight-thinking-dot--${phase}`}
+					data-kind={phase === 'done' ? 'ready' : 'clay'}
 					aria-hidden
 				/>
 				<span className="ref-preflight-thinking-label">{headline}</span>

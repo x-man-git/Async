@@ -1,0 +1,412 @@
+/**
+ * CDS components adapted from open-claude-ui (MIT) onto Async.
+ * Uses --cds-* tokens from vendor/open-claude-ui/cds-theme.css.
+ * Button press easing is set inline from CDS_EASING (--cds-btn-ease).
+ */
+
+.cds-btn {
+	--cds-btn-ease: cubic-bezier(0.32, 0.72, 0, 1);
+	--cds-btn-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: none;
+	background: transparent;
+	color: var(--cds-text-primary, var(--void-fg-0));
+	font-family: inherit;
+	font-weight: 500;
+	line-height: 1;
+	cursor: pointer;
+	padding: 0;
+	isolation: isolate;
+	transition:
+		transform 160ms var(--cds-btn-ease),
+		opacity 160ms var(--cds-btn-ease-out);
+}
+
+.cds-btn:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+.cds-btn-paint {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	z-index: 0;
+	transition:
+		background-color 160ms var(--cds-btn-ease-out),
+		box-shadow 160ms var(--cds-btn-ease-out);
+}
+
+.cds-btn-content {
+	position: relative;
+	z-index: 1;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-width: 0;
+}
+
+.cds-btn-icon,
+.cds-btn-indicator {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.cds-btn-spinner {
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	border: 1.5px solid currentColor;
+	border-right-color: transparent;
+	animation: cds-btn-spin 0.7s linear infinite;
+}
+
+@keyframes cds-btn-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.cds-btn--xxs {
+	height: 20px;
+	padding: 0 6px;
+	border-radius: 4px;
+	font-size: 11px;
+}
+.cds-btn--xs {
+	height: 24px;
+	padding: 0 6px;
+	border-radius: 6px;
+	font-size: 11.5px;
+}
+.cds-btn--sm {
+	height: 28px;
+	padding: 0 8px;
+	border-radius: 8px;
+	font-size: 12px;
+}
+.cds-btn--md {
+	height: 32px;
+	padding: 0 8px;
+	border-radius: 8px;
+	font-size: 14px;
+}
+.cds-btn--lg {
+	height: 40px;
+	padding: 0 12px;
+	border-radius: 12px;
+	font-size: 15px;
+}
+.cds-btn--icon,
+.cds-btn--icon-only.cds-btn--md {
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border-radius: 8px;
+}
+
+/* Primary / brand: clay fill. Secondary stays borderless (1-border rule). */
+.cds-btn--primary .cds-btn-paint,
+.cds-btn--brand .cds-btn-paint {
+	background: var(--cds-clay, #d97757);
+	box-shadow: var(--cds-shadow-2xs, 0 1px 1px rgba(0, 0, 0, 0.06));
+}
+.cds-btn--primary,
+.cds-btn--brand {
+	color: #fffaf7;
+}
+.cds-btn--primary:hover:not(:disabled) .cds-btn-paint,
+.cds-btn--brand:hover:not(:disabled) .cds-btn-paint {
+	background: var(--cds-clay-hover, #cc5a36);
+}
+
+.cds-btn--secondary .cds-btn-paint {
+	background: var(--cds-fill-secondary, rgba(0, 0, 0, 0.06));
+	border: none;
+}
+.cds-btn--secondary:hover:not(:disabled) .cds-btn-paint {
+	background: var(--cds-fill-secondary-hover, rgba(0, 0, 0, 0.1));
+}
+
+.cds-btn--ghost .cds-btn-paint {
+	background: transparent;
+}
+.cds-btn--ghost:hover:not(:disabled) .cds-btn-paint {
+	background: var(--cds-fill-ghost-hover, rgba(0, 0, 0, 0.05));
+}
+
+.cds-btn--danger .cds-btn-paint {
+	background: var(--cds-fill-danger, #c2410c);
+}
+.cds-btn--danger {
+	color: #fffaf7;
+}
+.cds-btn--danger:hover:not(:disabled) .cds-btn-paint {
+	filter: brightness(0.94);
+}
+
+.cds-btn--onContent .cds-btn-paint {
+	background: var(--cds-button-on-content, rgba(0, 0, 0, 0.5));
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+	backdrop-filter: blur(8px);
+}
+.cds-btn--onContent {
+	color: #fff;
+}
+
+.cds-btn--outline .cds-btn-paint {
+	background: transparent;
+	box-shadow: inset 0 0 0 1px var(--cds-border-strong, rgba(0, 0, 0, 0.12));
+}
+
+.cds-status,
+.cds-quiet-dots {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	color: var(--cds-text-secondary, var(--void-fg-1));
+	font-size: 12px;
+}
+
+.cds-status-label {
+	min-width: 0;
+}
+
+.cds-quiet-dots-row {
+	display: inline-flex;
+	align-items: center;
+	gap: 3.5px;
+}
+
+.cds-quiet-dots-row > span {
+	width: 3px;
+	height: 3px;
+	border-radius: 50%;
+	background: var(--cds-clay, #d97757);
+	animation: cds-quiet-dot 1.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.cds-quiet-dots-row > span:nth-child(2) {
+	animation-delay: 0.15s;
+}
+.cds-quiet-dots-row > span:nth-child(3) {
+	animation-delay: 0.3s;
+}
+
+@keyframes cds-quiet-dot {
+	0%,
+	80%,
+	100% {
+		transform: translateY(0);
+		opacity: 0.35;
+	}
+	40% {
+		transform: translateY(-3px);
+		opacity: 1;
+	}
+}
+
+/* Composer: 20px terminal, clay send, dual-ring focus. Wins over mac-codex. */
+:root .ref-capsule,
+:root .ref-capsule--stacked-chat,
+:root .ref-capsule--followup-bar,
+:root .ref-capsule--compact,
+:root[data-ui-style='mac-codex'] .ref-capsule,
+:root[data-ui-style='mac-codex'] .ref-capsule--stacked-chat,
+:root[data-ui-style='mac-codex'] .ref-capsule--followup-bar,
+:root[data-ui-style='mac-codex'] .ref-capsule--compact {
+	border-radius: var(--cds-radius-composer, 20px);
+	transition:
+		box-shadow 220ms var(--cds-ease-swift, cubic-bezier(0.16, 1, 0.3, 1)),
+		border-color 220ms ease;
+}
+
+:root .ref-capsule:focus-within,
+:root .ref-capsule--stacked-chat:focus-within,
+:root .ref-capsule--followup-bar:focus-within,
+:root[data-ui-style='mac-codex'] .ref-capsule:focus-within,
+:root[data-ui-style='mac-codex'] .ref-capsule--stacked-chat:focus-within,
+:root[data-ui-style='mac-codex'] .ref-capsule--followup-bar:focus-within,
+:root[data-ui-style='mac-codex'] .ref-capsule--compact:focus-within {
+	border-color: transparent;
+	box-shadow: var(
+		--cds-shadow-composer-focus,
+		0 4px 24px rgba(0, 0, 0, 0.08),
+		inset 0 0 0 1px var(--cds-border-strong, rgba(255, 255, 255, 0.22)),
+		0 0 0 1px var(--cds-border-strong, rgba(255, 255, 255, 0.22))
+	);
+}
+
+:root .ref-send-btn:not(.is-stop),
+:root[data-ui-style='mac-codex'] .ref-send-btn:not(.is-stop),
+:root[data-ui-style='mac-codex'][data-color-scheme='light'] .ref-send-btn:not(.is-stop),
+:root[data-ui-style='mac-codex'][data-color-scheme='dark'] .ref-send-btn:not(.is-stop) {
+	background: var(--cds-clay, #d97757);
+	color: #fffaf7;
+	border: none;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+:root .ref-send-btn:hover:not(:disabled):not(.is-stop),
+:root[data-ui-style='mac-codex'] .ref-send-btn:hover:not(:disabled):not(.is-stop),
+:root[data-ui-style='mac-codex'][data-color-scheme='light'] .ref-send-btn:hover:not(:disabled):not(.is-stop),
+:root[data-ui-style='mac-codex'][data-color-scheme='dark'] .ref-send-btn:hover:not(:disabled):not(.is-stop) {
+	background: var(--cds-clay-hover, #cc5a36);
+	color: #fffaf7;
+	filter: none;
+	transform: none;
+}
+
+/* Thinking / pending activity: clay breathing dot instead of purple or amber. */
+.ref-preflight-thinking-dot--thinking,
+.ref-preflight-thinking-dot--streaming,
+.ref-agent-activity--pending .ref-agent-activity-dot {
+	background: var(--cds-clay, #d97757);
+	animation: 3s ease-in-out infinite dframe-clay-breathe;
+	box-shadow: none;
+}
+
+.ref-preflight-thinking-dot--done {
+	background: var(--cds-clay, #d97757);
+	opacity: 0.55;
+	animation: none;
+}
+
+/* Approval card: clay halo while the decision is pending. */
+.cds-approval-card.ref-tool-approval-inline,
+:root[data-ui-style='mac-codex'] .cds-approval-card.ref-tool-approval-inline {
+	border-radius: var(--cds-radius-card, 12px);
+	border-color: color-mix(in srgb, var(--cds-clay, #d97757) 50%, transparent);
+	box-shadow:
+		var(--cds-shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.06)),
+		0 0 0 1px color-mix(in srgb, var(--cds-clay, #d97757) 28%, transparent);
+	background: var(--cds-surface-2, var(--void-bg-2));
+}
+
+.cds-approval-card .ref-tool-approval-inline-inner {
+	border-left: none;
+}
+
+.cds-approval-card-head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 12px 16px 4px;
+}
+
+.cds-approval-card-head .ref-tool-approval-inline-title {
+	padding: 0;
+}
+
+.cds-approval-card .ref-tool-approval-inline-actions {
+	border-top: none;
+	gap: 8px;
+}
+
+.cds-approval-overlay {
+	position: fixed;
+	z-index: 36000;
+	left: 0;
+	right: 0;
+	bottom: 24px;
+	display: flex;
+	justify-content: center;
+	pointer-events: none;
+	padding: 0 16px;
+}
+
+.cds-approval-overlay .ref-tool-approval-inline {
+	pointer-events: auto;
+	width: min(640px, 100%);
+	margin: 0;
+}
+
+.cds-approval-error {
+	margin: 0 16px 8px;
+	color: var(--cds-fill-danger, #c2410c);
+	font-size: 12px;
+}
+
+.ref-settings-toggle--clay.is-on {
+	background: var(--cds-clay, #d97757);
+}
+
+.ref-settings-codex-radios {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 8px 0 0;
+	padding: 0;
+	border: none;
+}
+
+.ref-settings-codex-radio {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	font-size: 13px;
+	color: var(--void-fg-0);
+}
+
+.ref-settings-codex-radio input {
+	margin-top: 2px;
+}
+
+.ref-settings-codex-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 12px;
+}
+
+.ref-settings-codex-status {
+	display: grid;
+	gap: 6px;
+	margin: 0;
+	font-size: 13px;
+	color: var(--void-fg-1);
+}
+
+.ref-settings-codex-status div {
+	display: flex;
+	gap: 8px;
+	align-items: baseline;
+}
+
+.ref-settings-codex-status dt {
+	min-width: 7.5rem;
+	color: var(--void-fg-2);
+}
+
+.ref-settings-codex-status dd {
+	margin: 0;
+	color: var(--void-fg-0);
+	word-break: break-word;
+}
+
+.ref-settings-codex-code {
+	font-family: ui-monospace, Menlo, Consolas, monospace;
+	font-size: 14px;
+	letter-spacing: 0.08em;
+	padding: 6px 10px;
+	border-radius: 8px;
+	background: var(--cds-surface-1, var(--void-bg-1));
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.status-dot[data-kind='clay'],
+	.status-dot[data-kind='running'],
+	.ref-preflight-thinking-dot--thinking,
+	.ref-preflight-thinking-dot--streaming,
+	.ref-agent-activity--pending .ref-agent-activity-dot,
+	.cds-quiet-dots-row > span,
+	.cds-btn-spinner {
+		animation: none;
+	}
+}
