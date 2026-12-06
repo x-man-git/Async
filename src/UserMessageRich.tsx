@@ -17,7 +17,7 @@ type Props = {
  */
 export function UserMessageRich({ segments, onFileClick }: Props) {
 	return (
-		<div className="ref-msg-user-rich">
+		<div className="ref-msg-user-rich" data-cds="user-message-rich">
 			{segments.map((s) =>
 				s.kind === 'text' ? (
 					<span key={s.id} className="ref-msg-user-rich-text">

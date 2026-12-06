@@ -1373,6 +1373,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 						<button
 							type="button"
 							className="ref-msg-user"
+							data-cds="user-message"
 							disabled={awaitingReply}
 							title={awaitingReply ? t('app.userMsgGenerating') : t('app.userMsgEditHint')}
 							onClick={() => {
@@ -1404,7 +1405,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 				: 'all';
 
 			return (
-				<div key={`a-${convoKey}-${i}`} className="ref-msg-slot ref-msg-slot--assistant">
+				<div key={`a-${convoKey}-${i}`} data-cds="assistant" className="ref-msg-slot ref-msg-slot--assistant">
 					<div className="ref-msg-assistant-body">
 						{pendingEmptyAssistant ? (
 							<>
@@ -1495,7 +1496,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 			className: 'ref-msg-row-measure ref-msg-preflight-row',
 			dataPreflightFor: assistantIdx,
 			content: (
-				<div className="ref-msg-slot ref-msg-slot--assistant ref-msg-slot--preflight">
+				<div data-cds="assistant" className="ref-msg-slot ref-msg-slot--assistant ref-msg-slot--preflight">
 					<div className="ref-msg-assistant-body">
 						<ChatMarkdown
 							content={m.content}
@@ -1553,7 +1554,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 		stickyUserIndex: null,
 		className: 'ref-msg-row-measure ref-msg-row-measure--assistant',
 		content: (
-			<div className="ref-msg-slot ref-msg-slot--assistant ref-msg-slot--sub-agents">
+			<div data-cds="assistant" className="ref-msg-slot ref-msg-slot--assistant ref-msg-slot--sub-agents">
 				<div className="ref-msg-assistant-body">{subAgentTaskCards}</div>
 			</div>
 		),
@@ -1648,7 +1649,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 			className: 'ref-msg-row-measure ref-msg-row-measure--team-leader',
 			dataContentBottom: true,
 			content: (
-				<div className="ref-msg-slot ref-msg-slot--assistant">
+				<div data-cds="assistant" className="ref-msg-slot ref-msg-slot--assistant">
 					<div className="ref-msg-assistant-body">
 						<ChatMarkdown
 							content={content}
@@ -1687,7 +1688,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 			className: 'ref-msg-row-measure ref-msg-row-measure--team-leader',
 			dataContentBottom: true,
 			content: (
-				<div className="ref-msg-slot ref-msg-slot--assistant">
+				<div data-cds="assistant" className="ref-msg-slot ref-msg-slot--assistant">
 					<div className="ref-msg-assistant-body">
 						<ChatMarkdown
 							content={content}
@@ -1732,7 +1733,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 			className: 'ref-msg-row-measure ref-msg-row-measure--team-item',
 			dataContentBottom: true,
 			content: (
-				<div className="ref-msg-slot ref-msg-slot--assistant ref-msg-slot--team-item">
+				<div data-cds="assistant" className="ref-msg-slot ref-msg-slot--assistant ref-msg-slot--team-item">
 					<button
 						type="button"
 						className={`ref-team-timeline-item ${teamSession?.selectedTaskId === item.id ? 'is-active' : ''}`}
@@ -1788,7 +1789,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 						className: 'ref-msg-row-measure ref-msg-row-measure--team-plan',
 						dataContentBottom: true,
 						content: (
-							<div className="ref-msg-slot ref-msg-slot--assistant ref-msg-slot--team-plan">
+							<div data-cds="assistant" className="ref-msg-slot ref-msg-slot--assistant ref-msg-slot--team-plan">
 								<TeamPlanReviewPanel
 									proposal={entry.proposal}
 									hideSummary={entry.hideSummary}
@@ -1814,7 +1815,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 						className: 'ref-msg-row-measure ref-msg-row-measure--team-plan',
 						dataContentBottom: true,
 						content: (
-							<div className="ref-msg-slot ref-msg-slot--assistant ref-msg-slot--team-plan">
+							<div data-cds="assistant" className="ref-msg-slot ref-msg-slot--assistant ref-msg-slot--team-plan">
 								<TeamPlanRevisionCard
 									revision={entry.revision}
 									onHeightMayChange={notifyTeamCardLayoutChange}
@@ -2033,7 +2034,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 	};
 
 	const messagesEl = hasConversation ? (
-		<div className="ref-messages" ref={messagesViewportRef} onScroll={onMessagesScroll}>
+		<div className="ref-messages" data-cds="chat-stream" ref={messagesViewportRef} onScroll={onMessagesScroll}>
 			<div
 				key={`messages-track-${conversationRenderKey}`}
 				className="ref-messages-track"

@@ -19,8 +19,6 @@ import {
 } from './providerIdentitySettings';
 import type { AgentCustomization, TeamSettings } from './agentSettingsTypes';
 import type { BotIntegrationConfig } from './botSettingsTypes';
-import type { AppAppearanceSettings } from './appearanceSettings';
-import type { AppColorMode, ThemeTransitionOrigin } from './colorMode';
 import type { McpServerConfig, McpServerStatus } from './mcpTypes';
 import { useI18n, type AppLocale, type TFunction } from './i18n';
 import { VoidSelect } from './VoidSelect';
@@ -31,7 +29,6 @@ const SettingsAgentBehaviorPanel = lazy(() =>
 );
 const SettingsIndexingPanel = lazy(() => import('./SettingsIndexingPanel').then((m) => ({ default: m.SettingsIndexingPanel })));
 const SettingsMcpPanel = lazy(() => import('./SettingsMcpPanel').then((m) => ({ default: m.SettingsMcpPanel })));
-const SettingsAppearancePanel = lazy(() => import('./SettingsAppearancePanel').then((m) => ({ default: m.SettingsAppearancePanel })));
 const SettingsUsageStatsPanel = lazy(() => import('./SettingsUsageStatsPanel').then((m) => ({ default: m.SettingsUsageStatsPanel })));
 const SettingsAutoUpdatePanel = lazy(() => import('./SettingsAutoUpdatePanel').then((m) => ({ default: m.SettingsAutoUpdatePanel })));
 const SettingsTeamPanel = lazy(() => import('./SettingsTeamPanel').then((m) => ({ default: m.SettingsTeamPanel })));
@@ -42,7 +39,6 @@ const SettingsCodexPanel = lazy(() => import('./SettingsCodexPanel').then((m) =>
 
 export type SettingsNavId =
 	| 'general'
-	| 'appearance'
 	| 'plan'
 	| 'team'
 	| 'bots'
@@ -59,7 +55,6 @@ export type SettingsNavId =
 /** 与 `app:requestOpenSettings` 白名单及侧栏顺序对齐，供运行时校验导航 id */
 export const ALL_SETTINGS_NAV_IDS: SettingsNavId[] = [
 	'general',
-	'appearance',
 	'models',
 	'plugins',
 	'agents',
@@ -193,7 +188,6 @@ type ProviderDiscoverModalState = {
 function navItemsForT(t: (key: string) => string): NavItem[] {
 	return [
 		{ id: 'general', label: t('settings.nav.general') },
-		{ id: 'appearance', label: t('settings.nav.appearance') },
 		{ id: 'models', label: t('settings.nav.models') },
 		{ id: 'plugins', label: t('settings.nav.plugins') },
 		{ id: 'agents', label: t('settings.nav.agents') },
@@ -433,21 +427,10 @@ function IconBarChart({ className }: { className?: string }) {
 	);
 }
 
-function IconSunNav({ className }: { className?: string }) {
-	return (
-		<svg className={className} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-			<circle cx="12" cy="12" r="4" />
-			<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" strokeLinecap="round" />
-		</svg>
-	);
-}
-
 function navIcon(id: SettingsNavId) {
 	switch (id) {
 		case 'general':
 			return <IconSlidersNav />;
-		case 'appearance':
-			return <IconSunNav />;
 		case 'agents':
 			return <IconShieldNav />;
 		case 'codex':
@@ -541,12 +524,6 @@ type Props = {
 	onRestartMcpServer: (id: string) => void;
 	shell: NonNullable<Window['asyncShell']> | null;
 	workspaceOpen: boolean;
-	colorMode: AppColorMode;
-	onChangeColorMode: (next: AppColorMode, origin?: ThemeTransitionOrigin) => void | Promise<void>;
-	/** 当前有效亮/暗，用于外观「恢复默认」与内置主题对齐 */
-	effectiveColorScheme: 'light' | 'dark';
-	appearanceSettings: AppAppearanceSettings;
-	onChangeAppearanceSettings: (next: AppAppearanceSettings) => void | Promise<void>;
 	showTransientToast?: (ok: boolean, text: string, durationMs?: number) => void;
 };
 
@@ -583,11 +560,6 @@ export function SettingsPage({
 	onRestartMcpServer,
 	shell,
 	workspaceOpen,
-	colorMode,
-	onChangeColorMode,
-	effectiveColorScheme,
-	appearanceSettings,
-	onChangeAppearanceSettings,
 	showTransientToast,
 }: Props) {
 	const { t, locale, setLocale } = useI18n();
@@ -1119,7 +1091,6 @@ export function SettingsPage({
 						<div className="ref-settings-main-head">
 							<h1 className="ref-settings-title">
 								{nav === 'general' ? t('settings.title.general') : null}
-								{nav === 'appearance' ? t('settings.title.appearance') : null}
 								{nav === 'agents' ? t('settings.title.agents') : null}
 								{nav === 'codex' ? t('settings.title.codex') : null}
 								{nav === 'models' ? t('settings.title.models') : null}
@@ -1324,18 +1295,6 @@ export function SettingsPage({
 									</div>
 								</section>
 							</div>
-						) : null}
-
-						{nav === 'appearance' ? (
-							<Suspense fallback={<SettingsPanelSkeleton />}>
-								<SettingsAppearancePanel
-									value={colorMode}
-									onChange={onChangeColorMode}
-									effectiveColorScheme={effectiveColorScheme}
-									appearance={appearanceSettings}
-									onChangeAppearance={onChangeAppearanceSettings}
-								/>
-							</Suspense>
 						) : null}
 
 						{nav === 'agents' ? (
@@ -1896,7 +1855,6 @@ export function SettingsPage({
 						) : null}
 
 						{nav !== 'general' &&
-						nav !== 'appearance' &&
 						nav !== 'agents' &&
 						nav !== 'codex' &&
 						nav !== 'bots' &&

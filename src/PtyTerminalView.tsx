@@ -520,26 +520,38 @@ export function PtyTerminalView({ sessionId, active, compactChrome, onSessionExi
 	);
 }
 
-function readCssVar(name: string, fallback: string): string {
+function readCssVar(name: string, fallback: string, depth = 0): string {
+	if (depth > 6) {
+		return fallback;
+	}
+	let value = '';
 	try {
-		const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-		return value || fallback;
+		value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 	} catch {
 		return fallback;
 	}
+	if (!value) {
+		return fallback;
+	}
+	const nested = /^var\(\s*(--[A-Za-z0-9-_]+)\s*(?:,\s*([^)]+))?\)$/.exec(value);
+	if (nested) {
+		return readCssVar(nested[1], nested[2]?.trim() || fallback, depth + 1);
+	}
+	return value;
 }
 
 function readPtyThemeColors(): XTermThemeColors {
-	const background = readCssVar('--void-bg-0', '#11171c');
-	const foreground = readCssVar('--void-fg-0', '#f3f7f8');
-	const cursor = readCssVar('--void-ring', '#37d6d4');
+	const light = document.documentElement.getAttribute('data-color-scheme') === 'light';
+	const background = readCssVar('--cds-surface-0', light ? '#f9f9f7' : '#0b0b0b');
+	const foreground = readCssVar('--cds-text-primary', light ? '#0b0b0b' : '#f0efec');
+	const cursor = readCssVar('--cds-clay', '#d97757');
 	return {
 		background,
 		foreground,
 		cursor,
 		selectionBackground: withAlpha(cursor, 0.33),
 		black: background,
-		brightBlack: readCssVar('--void-fg-3', '#657582'),
+		brightBlack: readCssVar('--cds-text-muted', '#898781'),
 	};
 }
 

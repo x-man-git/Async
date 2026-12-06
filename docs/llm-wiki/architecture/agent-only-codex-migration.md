@@ -1,35 +1,35 @@
-# Agent-only workspace + Codex App Server
-
-- Status: foundation landed in #83; chat routing / CDS / IDE removal in follow-up PR
-- Related: open-claude-ui `AGENTS.md`, [Codex App Server](https://learn.chatgpt.com/docs/app-server)
+# Agent-only workspace + Codex App Server + CDS
 
 ## Product invariants
 
 1. Async is an **agent-only** desktop workspace (no Monaco/IDE editing layout).
-2. Visual language follows **CDS** tokens and adapted components from open-claude-ui (MIT).
-3. Agent/plan turns go through **Codex App Server** (JSON-RPC over stdio), not a CLI TUI wrap.
+2. Visual language is **CDS** from open-claude-ui (MIT): clay brand, surfaces 0–3, composer 20px, IME guard — not a light token overlay on the old theme.
+3. Agent/plan turns go through **Codex App Server**, sharing credentials with the **Codex CLI**.
 
-## Auth
+## Auth (Codex CLI — not Async-owned)
 
-| Path | Notes |
+Credentials live in the Codex CLI store (`~/.codex/auth.json` or OS keyring), same as `codex login`.
+
+| Action | Implementation |
 | --- | --- |
-| BYOK / API key | Default for turns (`settings.codex.apiKey` → `openAI.apiKey` → `OPENAI_API_KEY`) |
-| ChatGPT browser | Settings → Codex → login; opens `authUrl` |
-| Device code | Settings → Codex; shows user code + verification URL |
+| ChatGPT browser | `codex login` |
+| Device code | `codex login --device-auth` |
+| API key (one-shot) | pipe to `codex login --with-api-key` — **not** saved in Async `settings.json` |
+| Status / logout | `codex login status` / `codex logout` |
 
-`settings.codex.enabled` defaults to **true**. Set `fallbackToLegacy: true` to use the built-in agent loop when the Codex CLI is missing. Team / ask / debug stay on the legacy path.
+Async Settings → Codex only triggers those CLI flows and shows status. App Server reads the same credential store on `ensure`.
 
-## Chat event bridge
+## Theme
 
-`runCodexChatTurn` maps App Server notifications to existing `async-shell:chat` events (`delta`, `thinking_delta`, `tool_call`, `tool_result`, `tool_approval_request`, `done`, `error`). Approvals reuse `agent:toolApprovalRespond` (Allow once / Always allow / Deny).
+Theme **product** UI (presets, accent/background pickers, Appearance nav) is removed. Light/dark follows **system** `prefers-color-scheme` via CDS tokens only.
 
-## CDS surface
+## Chat
 
-- Tokens: `vendor/open-claude-ui/cds-theme.css` + `src/styles/cds-bridge.css`
-- Components: `src/cds/CdsButton.tsx`, `StatusIndicators.tsx`, composer clay send / 20px radius / IME guard, approval cards
+`runCodexChatTurn` maps App Server `item/*` onto `async-shell:chat`. Approvals use Allow once / Always allow / Deny. Team / ask / debug may still use the legacy loop.
 
-## Remaining known gaps
+## Known leftovers vs AGENTS.md
 
-- Codex file edits do not yet seed Async revert snapshots / line-usage stats.
-- Multimodal (image) user parts are not forwarded to App Server turns.
-- Dead CSS for `.monaco-*` may remain in stylesheets until a cleanup pass.
+- Terminal window and built-in browser panel still carry older control chrome (tokens updated; not rebuilt control-by-control).
+- Some settings subforms still use hardcoded neutrals.
+- Message list does not use the full 7-stop scroll-fade mask (conflicts with sticky user bubble).
+- Shiki still uses GitHub syntax themes (blue keywords).

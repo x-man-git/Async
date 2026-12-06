@@ -1,9 +1,4 @@
 import { useCallback, useEffect, type Dispatch, type SetStateAction } from 'react';
-import {
-	type AppColorMode,
-	type ThemeTransitionOrigin,
-	writeStoredColorMode,
-} from '../colorMode';
 import type { AppLocale } from '../i18n';
 import type { AppAppearanceSettings } from '../appearanceSettings';
 import type { ShellLayoutMode } from '../app/shellLayoutStorage';
@@ -25,10 +20,6 @@ export type LayoutWindowAvailability = Record<ShellLayoutMode, boolean>;
 export type UseSettingsPersistenceParams = {
 	shell: NonNullable<Window['asyncShell']> | undefined;
 
-	// color mode + transition
-	setTransitionOrigin: (origin?: ThemeTransitionOrigin) => void;
-	setColorMode: Dispatch<SetStateAction<AppColorMode>>;
-
 	// layout-window availability
 	setLayoutWindowAvailability: Dispatch<SetStateAction<LayoutWindowAvailability>>;
 	workspace: string | null;
@@ -49,7 +40,6 @@ export type UseSettingsPersistenceParams = {
 	botIntegrations: BotIntegrationConfig[];
 	setBotIntegrations: Dispatch<SetStateAction<BotIntegrationConfig[]>>;
 	mcpServers: McpServerConfig[];
-	colorMode: AppColorMode;
 	appearanceSettings: AppAppearanceSettings;
 	layoutMode: ShellLayoutMode;
 	layoutPinnedBySurface: boolean;
@@ -57,7 +47,6 @@ export type UseSettingsPersistenceParams = {
 
 export type UseSettingsPersistenceResult = {
 	onPersistLanguage: (loc: AppLocale) => Promise<void>;
-	onChangeColorMode: (next: AppColorMode, origin?: ThemeTransitionOrigin) => Promise<void>;
 	refreshLayoutWindowAvailability: () => Promise<void>;
 	persistSettings: () => Promise<void>;
 	onChangeBotIntegrations: (next: BotIntegrationConfig[]) => void;
@@ -68,8 +57,7 @@ export type UseSettingsPersistenceResult = {
  * 设置项的 IPC 持久化与窗口可用性探测。
  *
  * 行为与原 App.tsx 完全一致：
- *  - colorMode 写入同时写 localStorage、IPC 与 transition origin（用户驱动 vs 系统驱动）；
- *  - persistSettings 把所有 settings slice 一次性写入 main 进程；
+ *  - persistSettings writes settings and pins colorMode to system; theme colors are not saved;
  *  - layout window availability 在 mount / workspace 变化 / window focus / visibilitychange 时刷新；
  *  - closeSettingsPage 先 persist 再关闭面板（finally 保证关）。
  */
@@ -78,8 +66,6 @@ export function useSettingsPersistence(
 ): UseSettingsPersistenceResult {
 	const {
 		shell,
-		setTransitionOrigin,
-		setColorMode,
 		setLayoutWindowAvailability,
 		workspace,
 		setSettingsPageOpen,
@@ -95,7 +81,6 @@ export function useSettingsPersistence(
 		botIntegrations,
 		setBotIntegrations,
 		mcpServers,
-		colorMode,
 		appearanceSettings,
 		layoutMode,
 		layoutPinnedBySurface,
@@ -109,22 +94,6 @@ export function useSettingsPersistence(
 			await shell.invoke('settings:set', { language: loc });
 		},
 		[shell]
-	);
-
-	const onChangeColorMode = useCallback(
-		async (next: AppColorMode, origin?: ThemeTransitionOrigin) => {
-			setTransitionOrigin(origin);
-			setColorMode(next);
-			writeStoredColorMode(next);
-			if (shell) {
-				try {
-					await shell.invoke('settings:set', { ui: { colorMode: next } });
-				} catch (e) {
-					console.error('Failed to persist color mode:', e);
-				}
-			}
-		},
-		[shell, setTransitionOrigin, setColorMode]
 	);
 
 	const refreshLayoutWindowAvailability = useCallback(async () => {
@@ -212,16 +181,10 @@ export function useSettingsPersistence(
 			bots: { integrations: botIntegrations },
 			mcp: { servers: mcpServers },
 			ui: {
-				colorMode,
+				colorMode: 'system',
 				fontPreset: appearanceSettings.uiFontPreset,
 				uiFontPreset: appearanceSettings.uiFontPreset,
 				codeFontPreset: appearanceSettings.codeFontPreset,
-				themePresetId: appearanceSettings.themePresetId,
-				accentColor: appearanceSettings.accentColor,
-				backgroundColor: appearanceSettings.backgroundColor,
-				foregroundColor: appearanceSettings.foregroundColor,
-				translucentSidebar: appearanceSettings.translucentSidebar,
-				contrast: appearanceSettings.contrast,
 				usePointerCursors: appearanceSettings.usePointerCursors,
 				uiFontSize: appearanceSettings.uiFontSize,
 				codeFontSize: appearanceSettings.codeFontSize,
@@ -241,7 +204,6 @@ export function useSettingsPersistence(
 		mcpServers,
 		teamSettings,
 		botIntegrations,
-		colorMode,
 		appearanceSettings,
 		layoutMode,
 		layoutPinnedBySurface,
@@ -272,7 +234,6 @@ export function useSettingsPersistence(
 
 	return {
 		onPersistLanguage,
-		onChangeColorMode,
 		refreshLayoutWindowAvailability,
 		persistSettings,
 		onChangeBotIntegrations,

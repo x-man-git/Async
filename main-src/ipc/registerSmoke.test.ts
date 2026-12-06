@@ -179,6 +179,21 @@ vi.mock('../gitService.js', () => ({
 	),
 }));
 
+vi.mock('../codex/codexCliAuth.js', () => ({
+	getCodexCliLoginStatus: vi.fn(async () => ({
+		loggedIn: false,
+		method: null,
+		summary: 'Not logged in',
+		authFilePresent: false,
+	})),
+	runCodexCliLoginBrowser: vi.fn(async () => ({ ok: false, code: 1, output: '', error: 'disabled in smoke test' })),
+	runCodexCliLoginDeviceAuth: vi.fn(async () => ({ ok: false, code: 1, output: '', error: 'disabled in smoke test' })),
+	runCodexCliLoginApiKey: vi.fn(async () => ({ ok: false, code: 1, output: '', error: 'disabled in smoke test' })),
+	runCodexCliLogout: vi.fn(async () => ({ ok: false, code: 1, output: '', error: 'disabled in smoke test' })),
+	cancelCodexCliLogin: vi.fn(() => false),
+	redactCodexSecrets: (text: string) => text,
+}));
+
 vi.mock('../llm/providerOAuthLogin.js', () => ({
 	cancelActiveProviderOAuthLogin: vi.fn(() => true),
 	discoverProviderOAuthModels: vi.fn(async () => []),

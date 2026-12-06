@@ -1,20 +1,21 @@
 import { BrowserWindow } from 'electron';
+import { CDS_WINDOW_CHROME } from '../src/appearanceSettings.js';
 
-/** Keep native window chrome aligned with renderer theme tokens. */
+/** Native window chrome uses CDS surface tokens (opaque hex; Electron cannot read CSS variables). */
 export const THEME_CHROME = {
 	light: {
-		backgroundColor: '#e8edf5',
+		backgroundColor: CDS_WINDOW_CHROME.light.backgroundColor,
 		titleBarOverlay: {
-			color: '#EFF3F9',
-			symbolColor: '#18202e',
+			color: CDS_WINDOW_CHROME.light.titleBarColor,
+			symbolColor: CDS_WINDOW_CHROME.light.symbolColor,
 			height: 44,
 		},
 	},
 	dark: {
-		backgroundColor: '#111111',
+		backgroundColor: CDS_WINDOW_CHROME.dark.backgroundColor,
 		titleBarOverlay: {
-			color: '#161D24',
-			symbolColor: '#BBBBBB',
+			color: CDS_WINDOW_CHROME.dark.titleBarColor,
+			symbolColor: CDS_WINDOW_CHROME.dark.symbolColor,
 			height: 44,
 		},
 	},

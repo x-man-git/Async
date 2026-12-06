@@ -1,18 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import {
-	applyThemePresetToAppearance,
 	applyAppearanceSettingsToDom,
 	defaultAppearanceSettings,
 	nativeWindowChromeFromAppearance,
-	replaceBuiltinChromeColorsForScheme,
-	shouldMigrateChromeWhenLeavingScheme,
 	type AppAppearanceSettings,
 } from '../appearanceSettings';
 import { useAppColorScheme } from '../useAppColorScheme';
-import {
-	type AppColorMode,
-	readStoredColorMode,
-} from '../colorMode';
+import { type AppColorMode } from '../colorMode';
 import {
 	persistInitialWindowThemeSnapshot,
 	type InitialWindowThemeSnapshot,
@@ -65,10 +59,8 @@ export type UseAppShellSlicesResult = {
  * 顶层 `App` 组件中 5 个 slice 的组装与跨 slice 的主题级联 effect。
  *
  * 行为与原 App 函数体一致：
- *  - 自管 colorMode + appearanceSettings + 主题切换迁移；
- *  - 主题级联 effect：
- *      1. effectiveScheme 变化时迁移 appearance（保留 themePreset 重算颜色，或对自定义主题保留必要的浅/深迁移）；
- *      2. 同步 DOM CSS 变量 + 持久化窗口外观快照 + 通过 IPC 写入主进程 chrome；
+ *  - colorMode stays `system`; effectiveScheme follows prefers-color-scheme.
+ *  - 主题级联 effect：同步字体 DOM 属性、清除历史颜色覆盖，并用 CDS 表面色写主进程 chrome。
  *  - 5 个 useMemo slice 按"窄 context"原则切分，避免 git 大对象更新触发外围组件重渲染。
  */
 export function useAppShellSlices(params: UseAppShellSlicesParams): UseAppShellSlicesResult {
@@ -86,67 +78,13 @@ export function useAppShellSlices(params: UseAppShellSlicesParams): UseAppShellS
 		settings,
 	} = params;
 
-	const [colorMode, setColorMode] = useState<AppColorMode>(
-		() => initialThemeSnapshot?.colorMode ?? readStoredColorMode()
-	);
+	const [colorMode, setColorMode] = useState<AppColorMode>('system');
 	const [appearanceSettings, setAppearanceSettings] = useState<AppAppearanceSettings>(
 		() => initialThemeSnapshot?.appearanceSettings ?? defaultAppearanceSettings()
 	);
 	const { effectiveScheme, setTransitionOrigin } = useAppColorScheme({ colorMode });
 
-	const effectiveSchemePrevRef = useRef(effectiveScheme);
-	const shellRef = useRef(shell);
-	shellRef.current = shell;
-
-	useEffect(() => {
-		const prevScheme = effectiveSchemePrevRef.current;
-		if (prevScheme !== effectiveScheme) {
-			effectiveSchemePrevRef.current = effectiveScheme;
-			setAppearanceSettings((cur) => {
-				if (cur.themePresetId !== 'custom') {
-					const next = applyThemePresetToAppearance(cur, cur.themePresetId, effectiveScheme);
-					const s = shellRef.current;
-					if (s) {
-						queueMicrotask(() => {
-							void s.invoke('settings:set', {
-								ui: {
-									themePresetId: next.themePresetId,
-									accentColor: next.accentColor,
-									backgroundColor: next.backgroundColor,
-									foregroundColor: next.foregroundColor,
-									contrast: next.contrast,
-									translucentSidebar: next.translucentSidebar,
-								},
-							});
-						});
-					}
-					return next;
-				}
-				if (!shouldMigrateChromeWhenLeavingScheme(cur, prevScheme)) {
-					return cur;
-				}
-				const next = replaceBuiltinChromeColorsForScheme(cur, effectiveScheme);
-				const s = shellRef.current;
-				if (s) {
-					queueMicrotask(() => {
-						void s.invoke('settings:set', {
-							ui: {
-								themePresetId: next.themePresetId,
-								accentColor: next.accentColor,
-								backgroundColor: next.backgroundColor,
-								foregroundColor: next.foregroundColor,
-								contrast: next.contrast,
-								translucentSidebar: next.translucentSidebar,
-							},
-						});
-					});
-				}
-				return next;
-			});
-		}
-	}, [effectiveScheme]);
-
-	// 合并 appearanceSettings 相关的 DOM 更新，减少级联渲染
+	// Fonts only. Color variables are cleared so CDS stylesheets own the document.
 	useEffect(() => {
 		applyAppearanceSettingsToDom(appearanceSettings, effectiveScheme);
 		persistInitialWindowThemeSnapshot({

@@ -20,7 +20,7 @@ import {
 	getCodexHostStatus,
 	getCodexThreadId,
 	interruptCodexTurn,
-	loginCodexWithApiKey,
+	isCodexAccountSignedIn,
 	noteCodexActiveTurn,
 	startCodexThread,
 	startCodexTurn,
@@ -53,7 +53,9 @@ export class CodexUnavailableError extends Error {
 }
 
 const CODEX_INSTALL_HINT =
-	'Codex App Server is not available. Install the Codex CLI so `codex` is on PATH (or set ASYNC_CODEX_BIN) and configure an API key (settings.codex.apiKey, OpenAI settings, or OPENAI_API_KEY). Set settings.codex.fallbackToLegacy to true to use the built-in agent when the CLI is missing.';
+	'Codex App Server is not available. Install the Codex CLI so `codex` is on PATH (or set ASYNC_CODEX_BIN). Set settings.codex.fallbackToLegacy to true to use the built-in agent when the CLI is missing.';
+
+export const CODEX_CLI_LOGIN_REQUIRED = 'Run Codex login from Settings (uses Codex CLI)';
 
 export function isCodexUnavailableError(err: unknown): err is CodexUnavailableError {
 	return err instanceof CodexUnavailableError || (err instanceof Error && err.name === 'CodexUnavailableError');
@@ -112,22 +114,11 @@ export async function runCodexChatTurn(params: RunCodexChatTurnParams): Promise<
 }
 
 async function ensureCodexTurnAuth(): Promise<void> {
-	const settings = getSettings();
-	const method = settings.codex?.authMethod ?? 'apikey';
-	if (method === 'apikey') {
-		await loginCodexWithApiKey(settings.codex?.apiKey);
-		return;
-	}
 	await ensureCodexAppServer();
-	const mode = getCodexHostStatus().account?.authMode;
-	if (mode === 'chatgpt' || mode === 'apikey') {
+	if (isCodexAccountSignedIn(getCodexHostStatus().account)) {
 		return;
 	}
-	throw new Error(
-		method === 'chatgptDeviceCode'
-			? 'Codex is not signed in. Start device-code login (codex:loginDeviceCode), enter the user code, then send the message again.'
-			: 'Codex is not signed in. Start ChatGPT login (codex:loginChatGpt), finish the browser flow, then send the message again.'
-	);
+	throw new Error(CODEX_CLI_LOGIN_REQUIRED);
 }
 
 function normalizeStartupError(err: unknown): Error {

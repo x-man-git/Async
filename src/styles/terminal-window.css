@@ -2168,7 +2168,7 @@
 .ref-uterm-hotkey-modal-timeout > div {
 	height: 5px;
 	border-radius: 0;
-	background: color-mix(in srgb, var(--void-accent-cool) 85%, #3b82f6);
+	background: color-mix(in srgb, var(--void-accent-cool) 85%, #d97757);
 	transition: width 25ms linear;
 }
 

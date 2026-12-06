@@ -74,10 +74,7 @@ export function readInitialWindowThemeSnapshot(
 		}
 		const colorMode = normalizeColorMode(payload.colorMode);
 		const prefersDark = options?.prefersDark ?? readPrefersDark();
-		const effectiveScheme =
-			payload.scheme === 'light' || payload.scheme === 'dark'
-				? payload.scheme
-				: resolveEffectiveScheme(colorMode, prefersDark);
+		const effectiveScheme = resolveEffectiveScheme(colorMode, prefersDark);
 		return {
 			colorMode,
 			effectiveScheme,

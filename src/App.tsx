@@ -28,12 +28,7 @@ import {
 import { normalizeWorkspaceRelPath, workspaceRelPathsEqual } from './agentFileChangesFromGit';
 import { ALL_SETTINGS_NAV_IDS, type SettingsNavId, type SettingsPageProps } from './SettingsPage';
 import { normalizeAppearanceSettings } from './appearanceSettings';
-import {
-	readPrefersDark,
-	readStoredColorMode,
-	resolveEffectiveScheme,
-	writeStoredColorMode,
-} from './colorMode';
+import { readPrefersDark, resolveEffectiveScheme, writeStoredColorMode } from './colorMode';
 import { type InitialWindowThemeSnapshot } from './initialWindowTheme';
 // modelCatalog types are re-exported via useSettings hook return type
 import { type ComposerMode } from './ComposerPlusMenu';
@@ -310,14 +305,8 @@ function AppTerminalWindow({ terminalStartPage = false }: { terminalStartPage?: 
 					return;
 				}
 				setLocale(normalizeLocale(settings.language));
-				const colorMode =
-					settings.ui?.colorMode === 'light' ||
-					settings.ui?.colorMode === 'dark' ||
-					settings.ui?.colorMode === 'system'
-						? settings.ui.colorMode
-						: readStoredColorMode();
-				setColorMode(colorMode);
-				const scheme = resolveEffectiveScheme(colorMode, readPrefersDark());
+				setColorMode('system');
+				const scheme = resolveEffectiveScheme('system', readPrefersDark());
 				setAppearanceSettings(normalizeAppearanceSettings(settings.ui, scheme));
 			} catch {
 				/* ignore */
@@ -356,14 +345,8 @@ function AppBrowserWindow() {
 					return;
 				}
 				setLocale(normalizeLocale(settings.language));
-				const colorMode =
-					settings.ui?.colorMode === 'light' ||
-					settings.ui?.colorMode === 'dark' ||
-					settings.ui?.colorMode === 'system'
-						? settings.ui.colorMode
-						: readStoredColorMode();
-				setColorMode(colorMode);
-				const scheme = resolveEffectiveScheme(colorMode, readPrefersDark());
+				setColorMode('system');
+				const scheme = resolveEffectiveScheme('system', readPrefersDark());
 				setAppearanceSettings(normalizeAppearanceSettings(settings.ui, scheme));
 			} catch {
 				/* ignore */
@@ -419,11 +402,9 @@ function AppMainWorkspaceInner() {
 		sidebarLayoutStorageKey,
 	} = useAppShellChromeLayout();
 	const {
-		colorMode,
 		setColorMode,
 		appearanceSettings,
 		setAppearanceSettings,
-		effectiveScheme,
 		setTransitionOrigin,
 	} = useAppShellChromeTheme();
 
@@ -1495,15 +1476,12 @@ function AppMainWorkspaceInner() {
 		if (!shell?.subscribeThemeMode) {
 			return;
 		}
-		return shell.subscribeThemeMode((payload) => {
-			const next = (payload as { colorMode?: unknown } | null)?.colorMode;
-			if ((next === 'light' || next === 'dark' || next === 'system') && next !== colorMode) {
-				setTransitionOrigin(undefined);
-				setColorMode(next);
-				writeStoredColorMode(next);
-			}
+		return shell.subscribeThemeMode(() => {
+			setTransitionOrigin(undefined);
+			setColorMode('system');
+			writeStoredColorMode('system');
 		});
-	}, [shell, setTransitionOrigin, colorMode]);
+	}, [shell, setTransitionOrigin, setColorMode]);
 
 	/**
 	 * fileChanges 状态恢复：从 localStorage 读取已保留/撤销记录并同批写入 state。
@@ -2027,14 +2005,11 @@ function AppMainWorkspaceInner() {
 
 	const {
 		onPersistLanguage,
-		onChangeColorMode,
 		refreshLayoutWindowAvailability,
 		onChangeBotIntegrations,
 		closeSettingsPage,
 	} = useSettingsPersistence({
 		shell,
-		setTransitionOrigin,
-		setColorMode,
 		setLayoutWindowAvailability,
 		workspace,
 		setSettingsPageOpen,
@@ -2050,7 +2025,6 @@ function AppMainWorkspaceInner() {
 		botIntegrations,
 		setBotIntegrations,
 		mcpServers,
-		colorMode,
 		appearanceSettings,
 		layoutMode,
 		layoutPinnedBySurface,
@@ -3698,11 +3672,6 @@ function AppMainWorkspaceInner() {
 			onOpenWorkspaceSkillFile: handleOpenWorkspaceSkillFile,
 			onDeleteWorkspaceSkillDisk: handleDeleteWorkspaceSkillDisk,
 			onRefreshDiskSkills: refreshWorkspaceDiskSkills,
-			colorMode,
-			onChangeColorMode: (m, origin) => void onChangeColorMode(m, origin),
-			effectiveColorScheme: effectiveScheme,
-			appearanceSettings,
-			onChangeAppearanceSettings: setAppearanceSettings,
 			showTransientToast,
 		}),
 		[
@@ -3735,11 +3704,6 @@ function AppMainWorkspaceInner() {
 			startSkillCreatorFlow,
 			handleOpenWorkspaceSkillFile,
 			handleDeleteWorkspaceSkillDisk,
-			colorMode,
-			onChangeColorMode,
-			effectiveScheme,
-			appearanceSettings,
-			setAppearanceSettings,
 			showTransientToast,
 		]
 	);

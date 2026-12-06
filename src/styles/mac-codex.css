@@ -12,11 +12,11 @@
 }
 
 :root[data-ui-style='mac-codex'] .ref-menubar {
-	background: var(--void-menubar-bg, color-mix(in srgb, var(--ref-menubar-chrome-bg) 92%, transparent));
-	border-bottom: 1px solid var(--surface-glass-stroke);
-	box-shadow: var(--shadow-toolbar);
-	backdrop-filter: saturate(var(--glass-saturate)) blur(18px);
-	-webkit-backdrop-filter: saturate(var(--glass-saturate)) blur(18px);
+	background: var(--void-menubar-bg, var(--cds-surface-1, var(--ref-menubar-chrome-bg)));
+	border-bottom: 1px solid var(--cds-border, var(--surface-glass-stroke));
+	box-shadow: none;
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
 }
 
 /* 顶栏「文件 / 编辑」等：与暗色下已有处理一致，不用 surface chip（明亮模式否则会露出明显方框） */
@@ -121,11 +121,9 @@
 
 :root[data-ui-style='mac-codex'] .ref-right-icon-tab.is-active,
 :root[data-ui-style='mac-codex'] .ref-appearance-seg-btn.is-active {
-	background:
-		linear-gradient(180deg, color-mix(in srgb, var(--surface-tint-strong) 78%, var(--color-bg-hover)) 0%, color-mix(in srgb, var(--surface-panel-bg-soft) 92%, transparent) 100%);
-	box-shadow:
-		inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 32%, transparent),
-		0 8px 20px color-mix(in srgb, var(--color-accent) 14%, transparent);
+	background: var(--cds-segmented-thumb, var(--cds-surface-3, #ffffff));
+	box-shadow: var(--cds-shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.06));
+	color: var(--cds-text-primary, var(--color-text-primary));
 }
 
 :root[data-ui-style='mac-codex'] .ref-center--chat .ref-command-stack {
@@ -418,11 +416,10 @@
 }
 
 :root[data-ui-style='mac-codex'] .ref-settings-sidebar {
-	background: var(--void-settings-sidebar-bg,
-		linear-gradient(180deg, color-mix(in srgb, var(--surface-panel-bg-strong) 96%, transparent) 0%, color-mix(in srgb, var(--surface-panel-bg) 92%, transparent) 100%));
-	border-right: 1px solid var(--surface-glass-stroke);
-	backdrop-filter: saturate(var(--glass-saturate)) blur(var(--glass-blur));
-	-webkit-backdrop-filter: saturate(var(--glass-saturate)) blur(var(--glass-blur));
+	background: var(--void-settings-sidebar-bg, var(--cds-surface-0));
+	border-right: 1px solid var(--cds-border, var(--surface-glass-stroke));
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
 }
 
 :root[data-ui-style='mac-codex'] .ref-settings-main {
@@ -874,11 +871,12 @@
 :root[data-ui-style='mac-codex'] .ref-capsule--followup-bar,
 :root[data-ui-style='mac-codex'] .ref-capsule--stacked-chat,
 :root[data-ui-style='mac-codex'] .ref-capsule--compact {
-	background: var(--surface-card-bg);
-	border: 1px solid var(--surface-glass-stroke);
-	box-shadow: var(--shadow-floating), var(--void-shadow-soft);
-	backdrop-filter: saturate(var(--glass-saturate)) blur(calc(var(--glass-blur) - 4px));
-	-webkit-backdrop-filter: saturate(var(--glass-saturate)) blur(calc(var(--glass-blur) - 4px));
+	background: var(--cds-surface-2, var(--surface-card-bg));
+	border: 1px solid var(--cds-border, var(--surface-glass-stroke));
+	border-radius: 20px;
+	box-shadow: var(--cds-shadow-composer, var(--shadow-floating));
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
 }
 
 :root[data-ui-style='mac-codex'] .ref-capsule--followup-bar,
@@ -934,13 +932,14 @@
 }
 
 :root[data-ui-style='mac-codex'] .ref-msg-user {
-	background: var(--surface-bubble-user);
-	border-color: color-mix(in srgb, var(--color-accent) 16%, var(--surface-glass-stroke));
-	border-radius: 16px;
+	background: var(--cds-bg-user-message, var(--surface-bubble-user));
+	border-color: transparent;
+	border-radius: 18px;
+	box-shadow: none;
 }
 
 :root[data-ui-style='mac-codex'] .ref-msg-user:hover:not(:disabled) {
-	background: linear-gradient(180deg, color-mix(in srgb, var(--surface-panel-bg-soft) 86%, var(--surface-tint-strong)) 0%, color-mix(in srgb, var(--surface-panel-bg) 92%, transparent) 100%);
+	background: var(--cds-bg-neutral-hover, var(--cds-alpha-2));
 }
 
 :root[data-ui-style='mac-codex'] .ref-msg-assistant-body {
@@ -1676,12 +1675,13 @@
 }
 
 :root[data-ui-style='mac-codex'][data-color-scheme='dark'] .ref-msg-user {
-	background: var(--surface-bubble-user);
-	border-color: color-mix(in srgb, var(--void-fg-0) 6%, transparent);
+	background: var(--cds-bg-user-message, var(--surface-bubble-user));
+	border-color: transparent;
+	border-radius: 18px;
 }
 
 :root[data-ui-style='mac-codex'][data-color-scheme='dark'] .ref-msg-user:hover:not(:disabled) {
-	background: var(--void-bg-3);
+	background: var(--cds-bg-neutral-hover, var(--cds-alpha-2));
 }
 
 :root[data-ui-style='mac-codex'][data-color-scheme='light'] .ref-msg-user,

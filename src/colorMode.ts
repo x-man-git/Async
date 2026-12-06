@@ -6,29 +6,41 @@ export type ThemeTransitionOrigin = { x: number; y: number };
 export const APP_UI_STYLE = 'mac-codex';
 export const COLOR_MODE_STORAGE_KEY = 'async:color-mode-v1';
 
-export function normalizeColorMode(raw: unknown): AppColorMode {
-	if (raw === 'light' || raw === 'dark' || raw === 'system') {
-		return raw;
-	}
+/** Saved light/dark choices are ignored. The product always follows the OS. */
+export function normalizeColorMode(_raw: unknown): AppColorMode {
 	return 'system';
 }
 
 export function readStoredColorMode(): AppColorMode {
+	return 'system';
+}
+
+export function writeStoredColorMode(_mode: AppColorMode): void {
 	try {
-		if (typeof window === 'undefined') {
-			return 'system';
-		}
-		return normalizeColorMode(localStorage.getItem(COLOR_MODE_STORAGE_KEY));
+		localStorage.setItem(COLOR_MODE_STORAGE_KEY, 'system');
 	} catch {
-		return 'system';
+		/* ignore */
 	}
 }
 
-export function writeStoredColorMode(mode: AppColorMode): void {
-	try {
-		localStorage.setItem(COLOR_MODE_STORAGE_KEY, mode);
-	} catch {
-		/* ignore */
+/** Paint `data-color-scheme` and the CDS dark hook (`data-mode` / `.dark`). */
+export function applyDocumentColorScheme(
+	effective: EffectiveColorScheme,
+	doc: Document | null | undefined = typeof document !== 'undefined' ? document : null
+): void {
+	if (!doc) {
+		return;
+	}
+	const root = doc.documentElement;
+	root.classList.add('cds');
+	root.setAttribute('data-ui-style', APP_UI_STYLE);
+	root.setAttribute('data-color-scheme', effective);
+	if (effective === 'dark') {
+		root.classList.add('dark');
+		root.setAttribute('data-mode', 'dark');
+	} else {
+		root.classList.remove('dark');
+		root.removeAttribute('data-mode');
 	}
 }
 

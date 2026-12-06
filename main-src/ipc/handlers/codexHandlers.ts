@@ -1,20 +1,28 @@
-import { ipcMain } from 'electron';
+import { BrowserWindow, ipcMain } from 'electron';
 
 import {
 	ensureCodexAppServer,
 	getCodexHostStatus,
-	cancelCodexLogin,
-	loginCodexWithApiKey,
-	loginCodexWithChatGpt,
-	loginCodexWithDeviceCode,
 	respondCodexServerRequest,
 	startCodexThread,
 	startCodexTurn,
 	stopCodexAppServer,
+	type CodexHostStatus,
 } from '../../codex/appServerHost.js';
+import {
+	cancelCodexCliLogin,
+	getCodexCliLoginStatus,
+	redactCodexSecrets,
+	runCodexCliLoginApiKey,
+	runCodexCliLoginBrowser,
+	runCodexCliLoginDeviceAuth,
+	runCodexCliLogout,
+	type CodexCliLoginStatus,
+} from '../../codex/codexCliAuth.js';
 
 /**
- * Codex App Server IPC — desktop UI talks to app-server through main, not the CLI TUI.
+ * Codex App Server IPC. Product login goes through the Codex CLI
+ * (`codex login` / `codex logout`), which writes `~/.codex` or the OS keyring.
  */
 export function registerCodexHandlers(): void {
 	ipcMain.handle('codex:status', () => getCodexHostStatus());
@@ -32,15 +40,39 @@ export function registerCodexHandlers(): void {
 		}
 	});
 
-	ipcMain.handle('codex:loginApiKey', async (_event, rawKey: unknown) => {
+	ipcMain.handle('codex:loginStatus', async () => {
 		try {
-			const key = typeof rawKey === 'string' ? rawKey : null;
-			const status = await loginCodexWithApiKey(key);
-			return { ok: true as const, status };
+			const login = await getCodexCliLoginStatus();
+			return { ok: true as const, login, status: getCodexHostStatus() };
 		} catch (err) {
 			return {
 				ok: false as const,
 				error: err instanceof Error ? err.message : String(err),
+				login: signedOutLogin(),
+				status: getCodexHostStatus(),
+			};
+		}
+	});
+
+	ipcMain.handle('codex:loginApiKey', async (_event, rawKey: unknown) => {
+		const key = typeof rawKey === 'string' ? rawKey.trim() : '';
+		if (!key) {
+			return {
+				ok: false as const,
+				error: 'Enter an API key to sign in with the Codex CLI.',
+				status: getCodexHostStatus(),
+			};
+		}
+		try {
+			const result = await runCodexCliLoginApiKey(key);
+			return await finishCliAuth(result.ok, result.error, {
+				userCode: result.userCode,
+				verificationUrl: result.verificationUrl,
+			});
+		} catch (err) {
+			return {
+				ok: false as const,
+				error: redactCodexSecrets(err instanceof Error ? err.message : String(err), [key]),
 				status: getCodexHostStatus(),
 			};
 		}
@@ -48,8 +80,13 @@ export function registerCodexHandlers(): void {
 
 	ipcMain.handle('codex:loginChatGpt', async () => {
 		try {
-			const started = await loginCodexWithChatGpt();
-			return { ok: true as const, ...started };
+			const result = await runCodexCliLoginBrowser({
+				onOutput: (update) => publishLoginChallenge(update),
+			});
+			return await finishCliAuth(result.ok, result.error, {
+				userCode: result.userCode,
+				verificationUrl: result.verificationUrl,
+			});
 		} catch (err) {
 			return {
 				ok: false as const,
@@ -61,8 +98,13 @@ export function registerCodexHandlers(): void {
 
 	ipcMain.handle('codex:loginDeviceCode', async () => {
 		try {
-			const started = await loginCodexWithDeviceCode();
-			return { ok: true as const, ...started };
+			const result = await runCodexCliLoginDeviceAuth({
+				onOutput: (update) => publishLoginChallenge(update),
+			});
+			return await finishCliAuth(result.ok, result.error, {
+				userCode: result.userCode,
+				verificationUrl: result.verificationUrl,
+			});
 		} catch (err) {
 			return {
 				ok: false as const,
@@ -72,16 +114,15 @@ export function registerCodexHandlers(): void {
 		}
 	});
 
-	ipcMain.handle('codex:loginCancel', async (_event, raw: unknown) => {
+	ipcMain.handle('codex:loginCancel', async () => {
+		const cancelled = cancelCodexCliLogin();
+		return { ok: true as const, cancelled, status: getCodexHostStatus() };
+	});
+
+	ipcMain.handle('codex:logout', async () => {
 		try {
-			const loginId =
-				typeof raw === 'string'
-					? raw
-					: raw && typeof raw === 'object' && typeof (raw as { loginId?: unknown }).loginId === 'string'
-						? (raw as { loginId: string }).loginId
-						: undefined;
-			const status = await cancelCodexLogin(loginId);
-			return { ok: true as const, status };
+			const result = await runCodexCliLogout();
+			return await finishCliAuth(result.ok, result.error);
 		} catch (err) {
 			return {
 				ok: false as const,
@@ -167,4 +208,70 @@ export function registerCodexHandlers(): void {
 		const status = await stopCodexAppServer();
 		return { ok: true as const, status };
 	});
+}
+
+function signedOutLogin(): CodexCliLoginStatus {
+	return {
+		loggedIn: false,
+		method: null,
+		summary: 'Not logged in',
+		authFilePresent: false,
+	};
+}
+
+async function finishCliAuth(
+	ok: boolean,
+	error: string | undefined,
+	challenge?: { userCode?: string; verificationUrl?: string }
+): Promise<{
+	ok: boolean;
+	error?: string;
+	login: CodexCliLoginStatus;
+	status: CodexHostStatus;
+	userCode?: string;
+	verificationUrl?: string;
+}> {
+	const login = await getCodexCliLoginStatus().catch(() => signedOutLogin());
+	const status = ok ? await refreshRunningCodexHost() : getCodexHostStatus();
+	return {
+		ok,
+		...(error ? { error } : {}),
+		login,
+		status,
+		...(challenge?.userCode ? { userCode: challenge.userCode } : {}),
+		...(challenge?.verificationUrl ? { verificationUrl: challenge.verificationUrl } : {}),
+	};
+}
+
+/** Restart a running app-server so it reloads Codex CLI credentials. */
+async function refreshRunningCodexHost(): Promise<CodexHostStatus> {
+	if (!getCodexHostStatus().running) {
+		return getCodexHostStatus();
+	}
+	await stopCodexAppServer();
+	try {
+		return await ensureCodexAppServer();
+	} catch {
+		return getCodexHostStatus();
+	}
+}
+
+function publishLoginChallenge(update: { userCode?: string; verificationUrl?: string }): void {
+	if (!update.userCode && !update.verificationUrl) {
+		return;
+	}
+	const payload = {
+		...(update.userCode ? { userCode: update.userCode } : {}),
+		...(update.verificationUrl ? { verificationUrl: update.verificationUrl } : {}),
+	};
+	for (const win of BrowserWindow.getAllWindows()) {
+		if (win.isDestroyed()) {
+			continue;
+		}
+		try {
+			win.webContents.send('codex:loginChallenge', payload);
+		} catch {
+			/* ignore */
+		}
+	}
 }

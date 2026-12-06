@@ -410,3 +410,494 @@
 		animation: none;
 	}
 }
+
+/*
+ * Shell chrome. Loaded after mac-codex.css.
+ * The extra .cds + [data-color-scheme] beats dark mac-codex rules.
+ * Motion uses --cds-ease-swift (CDS_EASING.EASE_OUT_EXPO), not linear.
+ */
+:root.cds {
+	--cds-shell-ease: var(--cds-ease-swift, cubic-bezier(0.16, 1, 0.3, 1));
+	--cds-shell-ease-enter: var(--cds-ease-enter, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+:root.cds * {
+	scrollbar-width: thin;
+	scrollbar-color: var(--void-scrollbar-thumb) transparent;
+}
+
+:root.cds *::-webkit-scrollbar {
+	width: 10px;
+	height: 10px;
+}
+
+:root.cds *::-webkit-scrollbar-track,
+:root.cds *::-webkit-scrollbar-corner {
+	background: transparent;
+}
+
+:root.cds *::-webkit-scrollbar-thumb {
+	background-color: var(--void-scrollbar-thumb);
+	border: 2px solid transparent;
+	background-clip: padding-box;
+	border-radius: 999px;
+}
+
+:root.cds *::-webkit-scrollbar-thumb:hover {
+	background-color: var(--void-scrollbar-thumb-hover);
+}
+
+:root.cds *::-webkit-scrollbar-thumb:active {
+	background-color: var(--void-scrollbar-thumb-active);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-shell,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-shell::before,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-body {
+	background: var(--cds-surface-0);
+	box-shadow: none;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-shell::before {
+	background: none;
+	opacity: 0;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-menubar {
+	height: var(--ref-menubar-height);
+	background: var(--cds-surface-1);
+	color: var(--cds-text-primary);
+	border-bottom: var(--cds-ring-hairline, 1px) solid var(--cds-border);
+	box-shadow: none;
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-menubar .ref-menu-item {
+	border: none;
+	border-radius: var(--cds-radius, 8px);
+	background: transparent;
+	color: var(--cds-text-secondary);
+	box-shadow: none;
+	transition:
+		background-color 160ms var(--cds-shell-ease),
+		color 160ms var(--cds-shell-ease);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-menubar .ref-menu-item:hover {
+	background: var(--cds-fill-ghost-hover);
+	color: var(--cds-text-primary);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-menubar .ref-menu-item.is-active {
+	background: var(--cds-fill-ghost-selected);
+	color: var(--cds-text-primary);
+	box-shadow: none;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-global-search-btn,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-agent-search-wrap {
+	background: var(--cds-bg-input, var(--cds-surface-3));
+	border: var(--cds-ring-hairline, 1px) solid var(--cds-border);
+	border-radius: var(--cds-radius, 8px);
+	box-shadow: none;
+	color: var(--cds-text-muted);
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-global-search-btn:hover,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-agent-search-wrap:focus-within {
+	border-color: var(--cds-border-strong);
+	box-shadow: var(--cds-shadow-composer-focus);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-left,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-right {
+	background: var(--cds-surface-1);
+	border-radius: 0;
+	box-shadow: none;
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-left {
+	border-right: var(--cds-ring-hairline, 1px) solid var(--cds-border);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-right {
+	border-left: var(--cds-ring-hairline, 1px) solid var(--cds-border);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-center,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-center--chat,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-center--agent-layout,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-body.ref-body--editor-home,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-editor-welcome {
+	background: var(--cds-surface-0);
+	box-shadow: none;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-messages,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] [data-cds='chat-stream'] {
+	background: transparent;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-resize-handle {
+	background: transparent;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-resize-handle::after {
+	background: var(--cds-border);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-resize-handle:hover,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-resize-handle:active,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-settings-resize-handle:hover {
+	background: color-mix(in srgb, var(--cds-clay) 22%, transparent);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-right-icon-tabs,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-appearance-seg {
+	background: var(--cds-segmented-track);
+	border: none;
+	box-shadow: none;
+	border-radius: var(--cds-radius-pill, 999px);
+	padding: 2px;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-right-icon-tab,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-appearance-seg-btn {
+	border: none;
+	border-radius: var(--cds-radius-pill, 999px);
+	background: transparent;
+	box-shadow: none;
+	color: var(--cds-text-secondary);
+	transition:
+		background-color 160ms var(--cds-shell-ease),
+		color 160ms var(--cds-shell-ease),
+		box-shadow 160ms var(--cds-shell-ease);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-right-icon-tab:hover,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-appearance-seg-btn:hover {
+	background: var(--cds-fill-ghost-hover);
+	color: var(--cds-text-primary);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-right-icon-tab.is-active,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-appearance-seg-btn.is-active {
+	background: var(--cds-segmented-thumb);
+	color: var(--cds-text-primary);
+	box-shadow: var(--cds-shadow-sm);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-thread-item,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-agent-nav-item,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-settings-nav-row,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-quick-open-row,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-menu-dropdown-item,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-slash-menu-row,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-at-menu-row {
+	border-radius: var(--cds-radius, 8px);
+	box-shadow: none;
+	transform: none;
+	transition:
+		background-color 160ms var(--cds-shell-ease),
+		color 160ms var(--cds-shell-ease);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-thread-item:hover,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-agent-nav-item:hover,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-settings-nav-row:hover:not(:disabled),
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-quick-open-row:hover,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-menu-dropdown-item:hover:not(:disabled),
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-slash-menu-row:hover,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-slash-menu-row.is-active,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-at-menu-row:hover,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-at-menu-row.is-active {
+	background: var(--cds-fill-ghost-hover);
+	color: var(--cds-text-primary);
+	transform: none;
+	box-shadow: none;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-thread-item.is-active,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-agent-nav-item.is-active,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-settings-nav-row.is-active,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-quick-open-row.is-active,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-quick-open-row.is-selected {
+	background: var(--cds-fill-ghost-selected);
+	color: var(--cds-text-primary);
+	box-shadow: none;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-msg-slot--user {
+	align-items: flex-end;
+	animation: ref-msg-user-enter 0.28s var(--cds-shell-ease-enter) both;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-msg-user,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] [data-cds='user-message'] {
+	width: fit-content;
+	max-width: min(85%, 640px);
+	margin-left: auto;
+	padding: var(--cds-message-bubble-pad-y, 12px) var(--cds-message-bubble-pad-x, 16px);
+	border: none;
+	border-radius: 18px;
+	background: var(--cds-bg-user-message);
+	color: var(--cds-text-primary);
+	box-shadow: none;
+	transition: background-color 160ms var(--cds-shell-ease);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-msg-user:hover:not(:disabled),
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] [data-cds='user-message']:hover:not(:disabled) {
+	background: var(--cds-bg-neutral-hover);
+	border-color: transparent;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-msg-slot--assistant,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] [data-cds='assistant'] {
+	background: transparent;
+	border: none;
+	box-shadow: none;
+	animation: ref-msg-assistant-enter 0.32s var(--cds-shell-ease-enter) both;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-msg-assistant-body {
+	background: transparent;
+	border: none;
+	box-shadow: none;
+	color: var(--cds-text-primary);
+	padding: 2px var(--cds-assistant-message-text-inset, 4px) !important;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-md-root a {
+	color: var(--cds-clay);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-md-root pre,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-agent-streaming-fence-pre {
+	background: #0d0d0c !important;
+	color: #f0efec;
+	border: none;
+	border-radius: var(--cds-radius-code, 12px);
+	box-shadow: none;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-md-root :not(pre) > code {
+	background: var(--cds-fill-ghost-selected);
+	color: var(--cds-text-primary);
+	border-radius: var(--radius-sm, 4px);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule--stacked-chat,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule--followup-bar,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule--compact,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule--inline-edit {
+	background: var(--cds-surface-2);
+	border: none;
+	border-radius: 20px;
+	box-shadow: var(--cds-shadow-composer);
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+	transition:
+		box-shadow 220ms var(--cds-shell-ease),
+		background-color 220ms var(--cds-shell-ease);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule:hover,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule--stacked-chat:hover,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule--followup-bar:hover {
+	box-shadow: var(--cds-shadow-composer-hover);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule:focus-within,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule--stacked-chat:focus-within,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule--followup-bar:focus-within,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule--compact:focus-within,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule--inline-edit:focus-within {
+	border-color: transparent;
+	box-shadow: var(--cds-shadow-composer-focus);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule .ref-mode-chip,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule .ref-model-pill,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule .ref-branch-chip,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule .ref-plus-btn,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule .ref-attach-btn,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-inline-file-chip,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-inline-slash-chip,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-inline-skill-chip {
+	border: none;
+	box-shadow: none;
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+	background: var(--cds-fill-secondary);
+	color: var(--cds-text-secondary);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-inline-skill-chip,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-msg-user .ref-inline-skill-chip {
+	background: color-mix(in srgb, var(--cds-clay) 16%, transparent);
+	color: var(--cds-text-primary);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-btn-new-agent,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-agent-new-btn {
+	border: none;
+	border-radius: var(--cds-radius, 8px);
+	background: var(--cds-fill-secondary);
+	color: var(--cds-text-primary);
+	box-shadow: none;
+	transition:
+		background-color 160ms var(--cds-shell-ease),
+		color 160ms var(--cds-shell-ease);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-btn-new-agent:hover,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-agent-new-btn:hover {
+	background: var(--cds-clay);
+	color: #fffaf7;
+	border-color: transparent;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-settings-backdrop {
+	background: var(--cds-surface-0);
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-settings-root {
+	background: var(--cds-surface-1);
+	color: var(--cds-text-primary);
+	border: none;
+	box-shadow: none;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-settings-sidebar {
+	background: var(--cds-surface-0);
+	border-right: var(--cds-ring-hairline, 1px) solid var(--cds-border);
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-settings-main {
+	background: var(--cds-surface-1);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-settings-agent-card,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-settings-provider-details,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-settings-user-model-card,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-tool-approval-inline,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-agent-diff-card,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-agent-command-card,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-plan-q,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-skill-scope,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-plan-review,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-git-card {
+	background: var(--cds-surface-2);
+	border: var(--cds-ring-hairline, 1px) solid var(--cds-border);
+	border-radius: var(--cds-radius-card, 12px);
+	box-shadow: var(--cds-shadow-sm);
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-settings-field input,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-settings-field textarea,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-settings-field select,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-quick-open-input,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-mistake-limit-textarea,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-plan-q-custom-input,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-void-select-trigger {
+	background: var(--cds-bg-input, var(--cds-surface-3));
+	color: var(--cds-text-primary);
+	border: var(--cds-ring-hairline, 1px) solid var(--cds-border);
+	border-radius: var(--cds-radius, 8px);
+	box-shadow: none;
+	transition:
+		box-shadow 160ms var(--cds-shell-ease),
+		border-color 160ms var(--cds-shell-ease);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-settings-field input:focus,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-settings-field textarea:focus,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-settings-field select:focus,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-quick-open-input:focus,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-mistake-limit-textarea:focus,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-plan-q-custom-input:focus,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-void-select-trigger:focus,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-void-select-trigger:focus-visible {
+	outline: none;
+	border-color: transparent;
+	box-shadow: var(--cds-shadow-composer-focus);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-menu-dropdown,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-menu-submenu,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-at-menu,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-slash-menu,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-model-dd,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-plus-menu,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-plus-submenu,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-quick-open-panel,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-command-permission-menu,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-void-select-menu,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-explorer-ctx-menu {
+	background: var(--cds-surface-popover);
+	color: var(--cds-text-primary);
+	border: var(--cds-ring-hairline, 1px) solid var(--cds-border);
+	border-radius: var(--cds-radius-card, 12px);
+	box-shadow: var(--cds-shadow-popover);
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+	padding: 4px;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ws-modal-backdrop,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ws-about-backdrop {
+	background: color-mix(in srgb, var(--cds-surface-0) 55%, transparent);
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ws-modal,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ws-about-modal {
+	background: var(--cds-surface-popover);
+	color: var(--cds-text-primary);
+	border: var(--cds-ring-hairline, 1px) solid var(--cds-border);
+	border-radius: var(--cds-radius-dialog, 16px);
+	box-shadow: var(--cds-shadow-popover);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ws-about-btn--primary,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-send-btn:not(.is-stop) {
+	background: var(--cds-clay);
+	color: #fffaf7;
+	border: none;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ws-about-btn--primary:hover,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-send-btn:hover:not(:disabled):not(.is-stop) {
+	background: var(--cds-clay-hover);
+	color: #fffaf7;
+	filter: none;
+	transform: none;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-menu-dropdown-sep {
+	background: var(--cds-border);
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-kbd,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-menu-kbd {
+	background: var(--cds-fill-secondary);
+	border: none;
+	border-radius: var(--cds-keycap-radius, 4px);
+	color: var(--cds-text-muted);
+	box-shadow: none;
+}

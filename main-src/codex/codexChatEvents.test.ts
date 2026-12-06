@@ -433,15 +433,21 @@ describe('codex settings defaults', () => {
 		const disabled = patchSettings({ codex: { enabled: false, model: 'gpt-5.1-codex' } });
 		expect(disabled.codex).toMatchObject({ enabled: false, model: 'gpt-5.1-codex' });
 
-		const withKey = patchSettings({ codex: { apiKey: 'sk-test' } });
+		const withKey = patchSettings({
+			codex: { apiKey: 'sk-test-secret-value', authMethod: 'apikey' } as NonNullable<
+				ReturnType<typeof getSettings>['codex']
+			>,
+		});
 		expect(withKey.codex).toMatchObject({
 			enabled: false,
 			model: 'gpt-5.1-codex',
-			apiKey: 'sk-test',
 		});
+		expect(JSON.stringify(withKey.codex)).not.toContain('sk-test-secret-value');
+		expect(withKey.codex && 'apiKey' in withKey.codex).toBe(false);
+		expect(withKey.codex && 'authMethod' in withKey.codex).toBe(false);
 
 		const afterOtherField = patchSettings({ language: 'en' });
 		expect(afterOtherField.codex?.model).toBe('gpt-5.1-codex');
-		expect(afterOtherField.codex?.apiKey).toBe('sk-test');
+		expect(afterOtherField.codex && 'apiKey' in afterOtherField.codex).toBe(false);
 	});
 });

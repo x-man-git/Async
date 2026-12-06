@@ -30,7 +30,9 @@
 | 通道 | 职责摘要 | 注册位置 |
 | --- | --- | --- |
 | `codex:status` / `codex:ensure` / `codex:stop` | App Server 生命周期与状态 | `ipc/handlers/codexHandlers.ts` |
-| `codex:loginApiKey` | BYOK / API key 登录 | 同上 |
+| `codex:loginStatus` / `codex:logout` | Codex CLI 登录状态与退出（`codex login status` / `codex logout`） | 同上 |
+| `codex:loginChatGpt` / `codex:loginDeviceCode` / `codex:loginApiKey` | Codex CLI 登录（浏览器、设备码、stdin API key）。密钥不写入 settings.json | 同上 |
+| `codex:loginCancel` | 取消进行中的 Codex CLI 登录进程 | 同上 |
 | `codex:threadStart` / `codex:turnStart` | 线程与回合 | 同上 |
 | `codex:respondServerRequest` | 回复审批等 server→client 请求 | 同上 |
 

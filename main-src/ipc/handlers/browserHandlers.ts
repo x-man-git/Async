@@ -67,7 +67,6 @@ function parseCaScope(options: unknown): CaInstallScope {
 /** Settings 顶部导航的合法 nav id；与原 register.ts 保持一致。 */
 const SETTINGS_OPEN_NAV_IDS = new Set([
 	'general',
-	'appearance',
 	'plan',
 	'team',
 	'bots',
