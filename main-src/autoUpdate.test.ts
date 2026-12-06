@@ -215,7 +215,7 @@ describe('AutoUpdate Settings Configuration', () => {
 				build: {
 					publish: {
 						provider: 'github',
-						owner: 'ZYKJShadow',
+						owner: 'x-man-git',
 						repo: 'Async',
 						releaseType: 'release',
 					},
