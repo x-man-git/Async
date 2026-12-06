@@ -22,12 +22,38 @@ export function isSafeShellCommandForAutoApprove(cmd: string): boolean {
 
 export type ToolApprovalSend = (obj: unknown) => void;
 
+/** Waiter may accept a second `acceptForSession` flag (Codex App Server decisions). */
+export type ToolApprovalDecisionFn = (approved: boolean, acceptForSession?: boolean) => void;
+
+/** Tool names the user accepted for the rest of this process session. */
+const sessionAllowedToolNames = new Set<string>();
+const approvalToolNames = new Map<string, string>();
+
+export function isSessionToolAllowed(toolName: string): boolean {
+	return sessionAllowedToolNames.has(toolName);
+}
+
+export function clearSessionToolApprovals(): void {
+	sessionAllowedToolNames.clear();
+	approvalToolNames.clear();
+}
+
+function rememberApprovalTool(approvalId: string, toolName: string): void {
+	approvalToolNames.set(approvalId, toolName);
+}
+
+function takeApprovalTool(approvalId: string): string | undefined {
+	const name = approvalToolNames.get(approvalId);
+	approvalToolNames.delete(approvalId);
+	return name;
+}
+
 export function createToolApprovalBeforeExecute(
 	send: ToolApprovalSend,
 	threadId: string,
 	signal: AbortSignal,
 	getAgent: () => AgentCustomization | undefined,
-	waiters: Map<string, (approved: boolean) => void>,
+	waiters: Map<string, ToolApprovalDecisionFn>,
 	options?: { avoidPermissionPrompts?: boolean }
 ): (call: ToolCall) => Promise<BeforeExecuteToolResult> {
 	let seq = 0;
@@ -39,6 +65,10 @@ export function createToolApprovalBeforeExecute(
 		});
 		if (perm === 'deny') {
 			return { proceed: false, rejectionMessage: '工具调用被权限规则拒绝。' };
+		}
+
+		if (isSessionToolAllowed(call.name)) {
+			return { proceed: true };
 		}
 
 		if (call.name === 'Bash') {
@@ -62,12 +92,15 @@ export function createToolApprovalBeforeExecute(
 			}
 
 			const id = `ta-${threadId}-${Date.now()}-${++seq}`;
+			rememberApprovalTool(id, call.name);
 			return await new Promise<BeforeExecuteToolResult>((resolve) => {
 				if (signal.aborted) {
+					takeApprovalTool(id);
 					resolve({ proceed: false, rejectionMessage: '已中止生成。' });
 					return;
 				}
 				const onAbort = () => {
+					takeApprovalTool(id);
 					waiters.delete(id);
 					resolve({ proceed: false, rejectionMessage: '已中止生成。' });
 				};
@@ -101,12 +134,15 @@ export function createToolApprovalBeforeExecute(
 			}
 			const relPath = String(call.arguments.file_path ?? call.arguments.path ?? '');
 			const id = `ta-${threadId}-${Date.now()}-${++seq}`;
+			rememberApprovalTool(id, call.name);
 			return await new Promise<BeforeExecuteToolResult>((resolve) => {
 				if (signal.aborted) {
+					takeApprovalTool(id);
 					resolve({ proceed: false, rejectionMessage: '已中止生成。' });
 					return;
 				}
 				const onAbort = () => {
+					takeApprovalTool(id);
 					waiters.delete(id);
 					resolve({ proceed: false, rejectionMessage: '已中止生成。' });
 				};
@@ -134,15 +170,20 @@ export function createToolApprovalBeforeExecute(
 	};
 }
 
-/** 由 IPC 调用：解析用户对弹窗的选择 */
+/** 由 IPC 调用：解析用户对弹窗的选择。`acceptForSession` 记住工具名，本进程后续同类调用不再询问。 */
 export function resolveToolApproval(
-	waiters: Map<string, (approved: boolean) => void>,
+	waiters: Map<string, ToolApprovalDecisionFn>,
 	approvalId: string,
-	approved: boolean
+	approved: boolean,
+	acceptForSession = false
 ): void {
+	const toolName = takeApprovalTool(approvalId);
+	if (approved && acceptForSession && toolName) {
+		sessionAllowedToolNames.add(toolName);
+	}
 	const fn = waiters.get(approvalId);
 	if (fn) {
 		waiters.delete(approvalId);
-		fn(approved);
+		fn(approved, acceptForSession);
 	}
 }

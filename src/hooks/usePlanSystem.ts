@@ -80,7 +80,6 @@ export function usePlanSystem(
 	const [planQuestionRequestId, setPlanQuestionRequestId] = useState<string | null>(null);
 	const planQuestionDismissedByThreadRef = useRef(new Map<string, string>());
 	const [agentPlanBuildModelId, setAgentPlanBuildModelId] = useState('');
-	const [editorPlanBuildModelId, setEditorPlanBuildModelId] = useState('');
 	const [editorPlanReviewDismissed, setEditorPlanReviewDismissed] = useState(false);
 	const [planTodoDraftOpen, setPlanTodoDraftOpen] = useState(false);
 	const [planTodoDraftText, setPlanTodoDraftText] = useState('');
@@ -423,7 +422,6 @@ export function usePlanSystem(
 		planQuestionRequestId, setPlanQuestionRequestId,
 		planQuestionDismissedByThreadRef,
 		agentPlanBuildModelId, setAgentPlanBuildModelId,
-		editorPlanBuildModelId, setEditorPlanBuildModelId,
 		editorPlanReviewDismissed, setEditorPlanReviewDismissed,
 		planTodoDraftOpen, setPlanTodoDraftOpen,
 		planTodoDraftText, setPlanTodoDraftText,

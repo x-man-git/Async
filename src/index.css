@@ -5765,8 +5765,7 @@ html[data-theme-switching='true'] .ref-editor-welcome-panel {
 	word-break: break-word;
 }
 
-/* Monaco colorize ??????????????? */
-.ref-result-card-match--monaco {
+.ref-result-card-match--shiki {
 	white-space: pre-wrap;
 	word-break: break-word;
 }
@@ -5776,7 +5775,7 @@ html[data-theme-switching='true'] .ref-editor-welcome-panel {
 	background: transparent !important;
 }
 
-/* 移除命令输出（plain）的所有背景色 - 包括 Monaco 高亮生成的 */
+/* 移除命令输出（plain）的所有背景色，包括语法高亮 span */
 .ref-result-card-line--plain,
 .ref-result-card-line--plain *,
 .ref-result-card-line--plain code,

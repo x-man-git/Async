@@ -19,6 +19,7 @@ import {
 	IconStop,
 } from './icons';
 import { type AtComposerSlot } from './useComposerAtMention';
+import { isImeCompositionEvent } from './cds/imeGuard';
 
 export type ComposerAnchorSlot = 'hero' | 'bottom' | 'inline';
 
@@ -153,6 +154,7 @@ export function ChatComposer({
 	const sendTitle = awaitingReply ? t('app.stopGeneration') : t('app.send');
 
 	const onComposerKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+		if (isImeCompositionEvent(e)) return;
 		if (skillInvokeKeyDown(e)) return;
 		if (slashCommandKeyDown(e)) return;
 		if (atMentionKeyDown(e)) return;

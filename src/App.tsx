@@ -11,7 +11,6 @@ import {
 	memo,
 	type RefObject,
 } from 'react';
-import type { editor as MonacoEditorNS } from 'monaco-editor';
 
 import { ChatMarkdown } from './ChatMarkdown';
 import {
@@ -59,6 +58,7 @@ import { useComposerSlashCommand } from './useComposerSlashCommand';
 
 const EMPTY_AGENT_PENDING_PATCHES: AgentPendingPatch[] = [];
 const EMPTY_SNAPSHOT_PATHS: ReadonlySet<string> = new Set<string>();
+const EMPTY_QUICK_OPEN_RECENTS: string[] = [];
 
 const CAPTURE_ANALYSIS_MODE_LABELS: Record<string, string> = {
 	auto: 'Auto-detect',
@@ -75,7 +75,6 @@ function safeHostFromUrl(url: string): string {
 		return '';
 	}
 }
-import { isPlanMdPath } from './planExecutedKey';
 import { useSettings } from './hooks/useSettings';
 import { usePlanSystem } from './hooks/usePlanSystem';
 import {
@@ -90,7 +89,6 @@ import { useWorkspaceActions } from './hooks/useWorkspaceActions';
 import { useAgentChatPanelProps } from './hooks/useAgentChatPanelProps';
 import { useAgentRightSidebarProps } from './hooks/useAgentRightSidebarProps';
 import { useAgentLeftSidebarProps } from './hooks/useAgentLeftSidebarProps';
-import { useEditorMainPanelProps } from './hooks/useEditorMainPanelProps';
 import { useWorkspaceManager } from './hooks/useWorkspaceManager';
 import { useThreads } from './hooks/useThreads';
 import { type ChatMessage, type ThreadInfo } from './threadTypes';
@@ -99,7 +97,6 @@ import { useAgentFileReview } from './hooks/useAgentFileReview';
 import { useComposer } from './hooks/useComposer';
 import { streamingStore, useStreaming } from './streamingStore';
 import { ensureDraftHasLiveBlocks } from './streamInflightSnapshot';
-import { useEditorTabs, type EditorInlineDiffState, clampEditorTerminalHeight } from './hooks/useEditorTabs';
 import { useResizeRails } from './hooks/useResizeRails';
 import { useUiZoom } from './hooks/useUiZoom';
 import { useEditCommands } from './hooks/useEditCommands';
@@ -110,11 +107,9 @@ import { useAgentPatchActions } from './hooks/useAgentPatchActions';
 import { useThreadActions } from './hooks/useThreadActions';
 import { useComposerAttachments } from './hooks/useComposerAttachments';
 import { useSettingsPersistence } from './hooks/useSettingsPersistence';
-import { useWorkspaceExplorerActions } from './hooks/useWorkspaceExplorerActions';
 import { useAppShellSlices } from './hooks/useAppShellSlices';
 import { useTeamSessionActions } from './hooks/useTeamSessionActions';
 import { useAgentSessionActions } from './hooks/useAgentSessionActions';
-import { useEditorCenterDerived } from './hooks/useEditorCenterDerived';
 import { usePlanWizardActions } from './hooks/usePlanWizardActions';
 import { useAgentSidebarFilePreview } from './hooks/useAgentSidebarFilePreview';
 import { useTeamSession } from './hooks/useTeamSession';
@@ -174,7 +169,6 @@ const AgentBrowserWindowSurface = lazy(() =>
 
 type LayoutMode = ShellLayoutMode;
 type AgentRightSidebarView = 'git' | 'plan' | 'file' | 'team' | 'browser' | 'agents';
-type EditorLeftSidebarView = 'explorer' | 'search' | 'git';
 import { useI18n, normalizeLocale } from './i18n';
 import { hideBootSplash } from './bootSplash';
 import { diffCreatesNewFile, sameStringArray } from './appDiffUtils';
@@ -419,10 +413,8 @@ const MessagesScrollSync = memo(function MessagesScrollSync({
 function AppMainWorkspaceInner() {
 	const { shell, t, setLocale, locale } = useAppShellChromeCore();
 	const {
-		ipcOk,
 		setIpcOk,
 		layoutPinnedBySurface,
-		appSurface,
 		shellLayoutStorageKey,
 		sidebarLayoutStorageKey,
 	} = useAppShellChromeLayout();
@@ -433,7 +425,6 @@ function AppMainWorkspaceInner() {
 		setAppearanceSettings,
 		effectiveScheme,
 		setTransitionOrigin,
-		monacoChromeTheme,
 	} = useAppShellChromeTheme();
 
 	const {
@@ -493,8 +484,6 @@ function AppMainWorkspaceInner() {
 		refreshWorkspaceDiskSkills,
 		mergedAgentCustomization,
 		onChangeMergedAgentCustomization,
-		editorSettings,
-		setEditorSettings,
 		mcpServers,
 		setMcpServers,
 		mcpStatuses,
@@ -701,7 +690,6 @@ function AppMainWorkspaceInner() {
 		planQuestionRequestId, setPlanQuestionRequestId,
 		planQuestionDismissedByThreadRef,
 		agentPlanBuildModelId, setAgentPlanBuildModelId,
-		editorPlanBuildModelId, setEditorPlanBuildModelId,
 		editorPlanReviewDismissed, setEditorPlanReviewDismissed,
 		planTodoDraftOpen,
 		planTodoDraftText, setPlanTodoDraftText,
@@ -930,59 +918,12 @@ function AppMainWorkspaceInner() {
 		void (typeof mode === 'function' ? mode('agent') : mode);
 		/* Agent-only workspace: layout switches to editor are ignored. */
 	}, []);
-	const [layoutWindowAvailability, setLayoutWindowAvailability] = useState<Record<LayoutMode, boolean>>({
+	const [, setLayoutWindowAvailability] = useState<Record<LayoutMode, boolean>>({
 		agent: false,
 		editor: false,
 	});
-	const [editorLeftSidebarView, setEditorLeftSidebarView] = useState<EditorLeftSidebarView>('explorer');
-	const [editorExplorerCollapsed, setEditorExplorerCollapsed] = useState(false);
-	const [editorSidebarSearchQuery, setEditorSidebarSearchQuery] = useState('');
-	const editorSidebarSearchInputRef = useRef<HTMLInputElement>(null);
-	const editorExplorerScrollRef = useRef<HTMLDivElement>(null);
-	const scrollEditorExplorerToTop = useCallback(() => {
-		const node = editorExplorerScrollRef.current;
-		if (!node) {
-			return;
-		}
-		node.scrollTop = 0;
-	}, []);
-	const toggleEditorExplorerCollapsed = useCallback(() => {
-		scrollEditorExplorerToTop();
-		setEditorExplorerCollapsed((prev) => !prev);
-		window.requestAnimationFrame(scrollEditorExplorerToTop);
-	}, [scrollEditorExplorerToTop]);
 	const [agentWorkspaceOrder, setAgentWorkspaceOrder] = useState<string[]>([]);
 	const [uiZoom, setUiZoom] = useState(1);
-	const {
-		openTabs,
-		setOpenTabs,
-		activeTabId,
-		setActiveTabId,
-		filePath,
-		setFilePath,
-		editorValue,
-		setEditorValue,
-		editorInlineDiffByPath,
-		setEditorInlineDiffByPath,
-		saveToastKey,
-		setSaveToastKey,
-		saveToastVisible,
-		setSaveToastVisible,
-		editorTerminalVisible,
-		setEditorTerminalVisible,
-		editorTerminalHeightPx,
-		setEditorTerminalHeightPx,
-		editorTerminalSessions,
-		setEditorTerminalSessions,
-		activeEditorTerminalId,
-		setActiveEditorTerminalId,
-		monacoEditorRef,
-		editorLoadRequestRef,
-		pendingEditorHighlightRangeRef,
-		editorTerminalHeightLsKey,
-	} = useEditorTabs({ isolatedEditorSurface: appSurface === 'editor' });
-	const monacoDiffChangeDisposableRef = useRef<{ dispose(): void } | null>(null);
-	useEffect(() => () => monacoDiffChangeDisposableRef.current?.dispose(), []);
 
 	const [workspaceToolsOpen, setWorkspaceToolsOpen] = useState(false);
 	const [workspacePickerOpen, setWorkspacePickerOpen] = useState(false);
@@ -996,7 +937,6 @@ function AppMainWorkspaceInner() {
 		void ensureWorkspaceFileListLoaded();
 	}, [quickOpenOpen, workspace, ensureWorkspaceFileListLoaded]);
 	const [, setSidebarSearchDraft] = useState('');
-	const editorTerminalCreateLockRef = useRef(false);
 	const terminalMenuRef = useRef<HTMLDivElement>(null);
 	const fileMenuRef = useRef<HTMLDivElement>(null);
 	const editMenuRef = useRef<HTMLDivElement>(null);
@@ -1008,12 +948,10 @@ function AppMainWorkspaceInner() {
 		editMenuOpen,
 		viewMenuOpen,
 		windowMenuOpen,
-		terminalMenuOpen,
 		helpMenuOpen,
 		menus: menubarMenus,
 		toggleMenubarMenu,
 		setMenubarMenu,
-		setTerminalMenuOpen,
 	} = useMenubarMenuReducer();
 	const [windowMaximized, setWindowMaximized] = useState(false);
 	const [editorThreadHistoryOpen, setEditorThreadHistoryOpen] = useState(false);
@@ -1045,7 +983,7 @@ function AppMainWorkspaceInner() {
 	const [modelPickerAnchorSlot, setModelPickerAnchorSlot] = useState<ComposerAnchorSlot>('bottom');
 
 	const respondToolApproval = useCallback(
-		async (approved: boolean) => {
+		async (approved: boolean, options?: { acceptForSession?: boolean }) => {
 			if (!shell) {
 				return;
 			}
@@ -1055,7 +993,11 @@ function AppMainWorkspaceInner() {
 			}
 			setToolApprovalRequest(null);
 			try {
-				await shell.invoke('agent:toolApprovalRespond', { approvalId: req.approvalId, approved });
+				await shell.invoke('agent:toolApprovalRespond', {
+					approvalId: req.approvalId,
+					approved,
+					acceptForSession: Boolean(options?.acceptForSession),
+				});
 			} catch {
 				/* ignore */
 			}
@@ -1145,18 +1087,7 @@ function AppMainWorkspaceInner() {
 		return parts[parts.length - 1] ?? workspace;
 	}, [workspace, t]);
 
-	const quickOpenRecentFiles = useMemo(() => {
-		const seen = new Set<string>();
-		const out: string[] = [];
-		for (let i = openTabs.length - 1; i >= 0; i--) {
-			const p = openTabs[i]?.filePath;
-			if (p && !seen.has(p)) {
-				seen.add(p);
-				out.push(p);
-			}
-		}
-		return out;
-	}, [openTabs]);
+	const quickOpenRecentFiles = EMPTY_QUICK_OPEN_RECENTS;
 
 	const visibleThreads = useMemo(() => threads.filter((thread) => thread.hasUserMessages), [threads]);
 
@@ -1296,38 +1227,6 @@ function AppMainWorkspaceInner() {
 	]);
 
 	const hasConversation = messages.length > 0 || awaitingReply;
-	const normalizedEditorSidebarSearchQuery = editorSidebarSearchQuery.trim().toLowerCase();
-	const [editorSidebarSearchResults, setEditorSidebarSearchResults] = useState<
-		{ rel: string; fileName: string; dir: string; fileIndex: number; pathIndex: number }[]
-	>([]);
-	useEffect(() => {
-		if (!normalizedEditorSidebarSearchQuery) {
-			setEditorSidebarSearchResults([]);
-			return;
-		}
-		let cancelled = false;
-		const timer = window.setTimeout(() => {
-			void (async () => {
-				const items = await searchFiles(normalizedEditorSidebarSearchQuery, [], 120);
-				if (cancelled) return;
-				setEditorSidebarSearchResults(
-					items.map((it) => ({
-						rel: it.path,
-						fileName: it.label,
-						dir: it.description,
-						fileIndex: 0,
-						pathIndex: 0,
-					}))
-				);
-			})();
-		}, 120);
-		return () => {
-			cancelled = true;
-			window.clearTimeout(timer);
-		};
-	}, [normalizedEditorSidebarSearchQuery, searchFiles]);
-	const editorSidebarSelectedRel = filePath.trim().replace(/\\/g, '/');
-	const editorSidebarWorkspaceLabel = workspace ? workspaceBasename.toLocaleUpperCase() : t('app.noWorkspace');
 
 	const canSendComposer = useMemo(
 		() => hasSelectedModel && !segmentsTrimmedEmpty(composerSegments),
@@ -1392,14 +1291,13 @@ function AppMainWorkspaceInner() {
 		threadNavigation.index >= 0 && threadNavigation.index < threadNavigation.history.length - 1;
 	const activeDomEditable =
 		typeof document !== 'undefined' && isEditableDomTarget(document.activeElement) ? (document.activeElement as HTMLElement) : null;
-	const monacoTextFocused = Boolean(monacoEditorRef.current?.hasTextFocus?.() || monacoEditorRef.current?.hasWidgetFocus?.());
 	const pageSelectionText =
 		typeof window !== 'undefined' ? window.getSelection?.()?.toString().trim() ?? '' : '';
-	const canEditUndoRedo = monacoTextFocused || !!activeDomEditable;
-	const canEditCut = monacoTextFocused || !!activeDomEditable;
-	const canEditCopy = monacoTextFocused || !!activeDomEditable || pageSelectionText.length > 0;
-	const canEditPaste = monacoTextFocused || !!activeDomEditable;
-	const canEditSelectAll = monacoTextFocused || !!activeDomEditable || pageSelectionText.length > 0;
+	const canEditUndoRedo = !!activeDomEditable;
+	const canEditCut = !!activeDomEditable;
+	const canEditCopy = !!activeDomEditable || pageSelectionText.length > 0;
+	const canEditPaste = !!activeDomEditable;
+	const canEditSelectAll = !!activeDomEditable || pageSelectionText.length > 0;
 
 	useEffect(() => {
 		document.body.style.zoom = String(uiZoom);
@@ -1607,27 +1505,6 @@ function AppMainWorkspaceInner() {
 		});
 	}, [shell, setTransitionOrigin, colorMode]);
 
-	useEffect(() => {
-		if (layoutMode !== 'editor' || editorLeftSidebarView !== 'search') {
-			return;
-		}
-		const id = window.setTimeout(() => editorSidebarSearchInputRef.current?.focus(), 0);
-		return () => window.clearTimeout(id);
-	}, [layoutMode, editorLeftSidebarView]);
-
-	// useLayoutEffect：与上方 agentWorkspaceOrder 同理，避免额外 paint 帧。
-	useLayoutEffect(() => {
-		setEditorExplorerCollapsed(false);
-	}, [workspace]);
-
-	useEffect(() => {
-		if (layoutMode !== 'editor' || editorLeftSidebarView !== 'explorer' || editorExplorerCollapsed) {
-			return;
-		}
-		const id = window.requestAnimationFrame(scrollEditorExplorerToTop);
-		return () => window.cancelAnimationFrame(id);
-	}, [layoutMode, editorLeftSidebarView, editorExplorerCollapsed, workspace, scrollEditorExplorerToTop]);
-
 	/**
 	 * fileChanges 状态恢复：从 localStorage 读取已保留/撤销记录并同批写入 state。
 	 * 使用 ref 追踪上次计算的 {threadId, hash}，避免 streaming 期间重复计算。
@@ -1824,7 +1701,6 @@ function AppMainWorkspaceInner() {
 	const { executeEditAction } = useEditCommands({
 		shell,
 		t,
-		monacoEditorRef,
 		flashComposerAttachErr,
 	});
 
@@ -1850,12 +1726,7 @@ function AppMainWorkspaceInner() {
 		setLeftSidebarOpen((open) => !open);
 	}, []);
 
-	const toggleTerminalVisibility = useCallback(() => {
-		if (layoutMode !== 'editor' || !workspace) {
-			return;
-		}
-		setEditorTerminalVisible((visible) => !visible);
-	}, [layoutMode, workspace]);
+	const toggleTerminalVisibility = useCallback(() => {}, []);
 
 	const openAgentRightSidebarView = useCallback((view: AgentRightSidebarView) => {
 		setAgentRightSidebarView(view);
@@ -2175,7 +2046,6 @@ function AppMainWorkspaceInner() {
 		enabledModelIds,
 		thinkingByModelId,
 		agentCustomization,
-		editorSettings,
 		teamSettings,
 		botIntegrations,
 		setBotIntegrations,
@@ -2191,7 +2061,6 @@ function AppMainWorkspaceInner() {
 		onPlanQuestionSkip,
 		onUserInputSubmit,
 		onPlanBuild,
-		onExecutePlanFromEditor,
 		onPlanReviewClose,
 		startSkillCreatorFlow,
 	} = usePlanWizardActions({
@@ -2201,7 +2070,6 @@ function AppMainWorkspaceInner() {
 		currentIdRef,
 		composerMode,
 		awaitingReply,
-		hasConversation,
 		layoutMode,
 		agentRightSidebarView,
 		planQuestion,
@@ -2217,8 +2085,6 @@ function AppMainWorkspaceInner() {
 		setPlanFileRelPath,
 		setEditorPlanReviewDismissed,
 		getLatestAgentPlan,
-		filePath,
-		editorValue,
 		getTeamSession,
 		clearTeamPendingQuestion,
 		clearTeamPendingUserInput,
@@ -2249,14 +2115,19 @@ function AppMainWorkspaceInner() {
 	});
 
 
+	const openAgentSidebarFilePreview = useAgentSidebarFilePreview({
+		shell,
+		layoutMode,
+		currentId,
+		agentGitPackRef,
+		setAgentRightSidebarView,
+		setAgentRightSidebarOpen,
+		setAgentFilePreview,
+		agentFilePreviewRequestRef,
+	});
+
 	const {
-		onLoadFile,
 		onSaveFile,
-		openFileInTab,
-		onCloseTab,
-		onSelectTab,
-		appendEditorTerminal,
-		closeEditorTerminalPanel,
 		closeWorkspaceFolder,
 		fileMenuNewFile,
 		fileMenuOpenFile,
@@ -2265,80 +2136,19 @@ function AppMainWorkspaceInner() {
 		fileMenuRevertFile,
 		fileMenuCloseEditor,
 		fileMenuNewWindow,
-		fileMenuNewEditorWindow,
 		fileMenuQuit,
-		closeEditorTerminalSession,
-		spawnEditorTerminal,
 	} = useFileOperations({
 		shell,
 		t,
 		workspace,
-		layoutMode,
-		setLayoutMode,
-		currentId,
-		gitChangedPaths,
-		gitStatusOk,
 		refreshGit,
 		refreshThreads,
 		clearWorkspaceConversationState,
 		setWorkspace,
 		setWorkspacePickerOpen,
 		applyWorkspacePath,
-		openTabs,
-		setOpenTabs,
-		activeTabId,
-		setActiveTabId,
-		filePath,
-		setFilePath,
-		editorValue,
-		setEditorValue,
-		setEditorInlineDiffByPath,
-		setSaveToastKey,
-		setSaveToastVisible,
-		editorLoadRequestRef,
-		pendingEditorHighlightRangeRef,
-		editorTerminalCreateLockRef,
-		setEditorTerminalSessions,
-		setActiveEditorTerminalId,
-		setEditorTerminalVisible,
-		setTerminalMenuOpen,
+		openAgentFile: openAgentSidebarFilePreview,
 	});
-
-	const openAgentSidebarFilePreview = useAgentSidebarFilePreview({
-		shell,
-		layoutMode,
-		currentId,
-		openFileInTab,
-		agentGitPackRef,
-		setAgentRightSidebarView,
-		setAgentRightSidebarOpen,
-		setAgentFilePreview,
-		agentFilePreviewRequestRef,
-	});
-
-
-	useEffect(() => {
-		if (isPlanMdPath(filePath.trim())) {
-			setEditorPlanBuildModelId(defaultModel);
-		}
-	}, [filePath, defaultModel]);
-
-	useEffect(() => {
-		if (
-			layoutMode !== 'editor' ||
-			composerMode !== 'plan' ||
-			awaitingReply ||
-			!planFileRelPath
-		) {
-			return;
-		}
-		const current = filePath.trim().replace(/\\/g, '/');
-		const target = planFileRelPath.replace(/\\/g, '/');
-		if (current === target) {
-			return;
-		}
-		void openFileInTab(target);
-	}, [layoutMode, composerMode, awaitingReply, planFileRelPath, filePath, openFileInTab]);
 
 	useEffect(() => {
 		if (!shell || !currentId) {
@@ -2381,10 +2191,6 @@ function AppMainWorkspaceInner() {
 	void handleEnterEditorLayout;
 	void handleReturnToAgentLayout;
 	void handleOpenAgentLayoutWindow;
-	void layoutWindowAvailability;
-	void terminalMenuOpen;
-	void fileMenuNewEditorWindow;
-	void spawnEditorTerminal;
 	void setThreadSearch;
 
 	const handleDeleteWorkspaceSkillDisk = useCallback(async (skillMdRel: string): Promise<boolean> => {
@@ -2419,13 +2225,9 @@ function AppMainWorkspaceInner() {
 			if (changeKey && revertedChangeKeysRef.current.has(changeKey)) {
 				return;
 			}
-			if (layoutMode === 'agent') {
-				await openAgentSidebarFilePreview(rel, revealLine, revealEndLine, options);
-				return;
-			}
-			await openFileInTab(rel, revealLine, revealEndLine);
+			await openAgentSidebarFilePreview(rel, revealLine, revealEndLine, options);
 		},
-		[layoutMode, openAgentSidebarFilePreview, openFileInTab]
+		[openAgentSidebarFilePreview]
 	);
 
 	const onAcceptAgentFilePreviewHunk = useCallback(
@@ -2530,13 +2332,9 @@ function AppMainWorkspaceInner() {
 			revealEndLine?: number,
 			options?: AgentConversationFileOpenOptions
 		) => {
-			if (layoutMode === 'agent') {
-				await openAgentSidebarFilePreview(rel, revealLine, revealEndLine, options);
-				return;
-			}
-			await openFileInTab(rel, revealLine, revealEndLine, options);
+			await openAgentSidebarFilePreview(rel, revealLine, revealEndLine, options);
 		},
-		[layoutMode, openAgentSidebarFilePreview, openFileInTab]
+		[openAgentSidebarFilePreview]
 	);
 
 	/** 勿内联箭头传入 useComposerAtMention，否则每轮 render 新引用会拖垮 handleAtKeyDown → sharedComposerProps */
@@ -2552,76 +2350,8 @@ function AppMainWorkspaceInner() {
 	}, [onExplorerOpenFile]);
 
 	const goToLineInEditor = useCallback((line: number) => {
-		const ed = monacoEditorRef.current;
-		if (!ed || !Number.isFinite(line) || line < 1) {
-			return;
-		}
-		try {
-			const model = ed.getModel();
-			const lc = model?.getLineCount() ?? line;
-			const ln = Math.max(1, Math.min(Math.floor(line), lc));
-			ed.setPosition({ lineNumber: ln, column: 1 });
-			ed.revealLineInCenter(ln);
-		} catch {
-			/* ignore */
-		}
+		void line;
 	}, []);
-
-	const teamSelectedTaskIdForCenter = getTeamSession(currentId)?.selectedTaskId ?? null;
-	const {
-		monacoDocumentPath,
-		activeEditorInlineDiff,
-		markdownPaneMode,
-		setMarkdownPaneMode,
-		markdownPreviewContent,
-		monacoOriginalDocumentPath,
-		editorPlanFileIsBuilt,
-		showPlanFileEditorChrome,
-		editorCenterPlanMarkdown,
-		showEditorPlanDocumentInCenter,
-		showEditorTeamWorkflowInCenter,
-		editorCenterPlanCanBuild,
-	} = useEditorCenterDerived({
-		filePath,
-		workspace,
-		openTabs,
-		setOpenTabs,
-		editorInlineDiffByPath,
-		editorValue,
-		executedPlanKeys,
-		hasConversation,
-		currentId,
-		awaitingReply,
-		t,
-		composerMode,
-		layoutMode,
-		agentPlanPreviewMarkdown,
-		agentPlanEffectivePlan,
-		editorPlanBuildModelId,
-		modelPickerItems,
-		teamSelectedTaskId: teamSelectedTaskIdForCenter,
-	});
-
-	useEffect(() => {
-		if (!gitStatusOk) {
-			return;
-		}
-		setEditorInlineDiffByPath((prev) => {
-			let changed = false;
-			const next: Record<string, EditorInlineDiffState> = {};
-			for (const [path, state] of Object.entries(prev)) {
-				if (
-					state.reviewMode === 'readonly' &&
-					!gitChangedPaths.some((changedPath) => workspaceRelPathsEqual(changedPath, path))
-				) {
-					changed = true;
-					continue;
-				}
-				next[path] = state;
-			}
-			return changed ? next : prev;
-		});
-	}, [gitChangedPaths, gitStatusOk]);
 
 	const teamSession = useMemo(() => getTeamSession(currentId), [getTeamSession, currentId]);
 	const agentSession = useMemo(() => getAgentSession(currentId), [getAgentSession, currentId]);
@@ -2651,13 +2381,6 @@ function AppMainWorkspaceInner() {
 	);
 
 	const agentPlanSidebarAutopenRef = useRef(false);
-
-	useEffect(() => {
-		if (!defaultModel.trim() || !showEditorPlanDocumentInCenter) {
-			return;
-		}
-		setEditorPlanBuildModelId((prev) => (prev.trim() ? prev : defaultModel));
-	}, [defaultModel, showEditorPlanDocumentInCenter]);
 
 	useEffect(() => {
 		if (!hasAgentPlanSidebarContent) {
@@ -2693,17 +2416,6 @@ function AppMainWorkspaceInner() {
 			setAgentRightSidebarView(hasAgentPlanSidebarContent ? 'plan' : 'git');
 		}
 	}, [agentFilePreview, agentRightSidebarView, hasAgentPlanSidebarContent, workspace]);
-	const onMonacoMount = useCallback((ed: MonacoEditorNS.IStandaloneCodeEditor) => {
-		monacoDiffChangeDisposableRef.current?.dispose();
-		monacoDiffChangeDisposableRef.current = null;
-		monacoEditorRef.current = ed;
-	}, []);
-
-	const onMonacoDiffMount = useCallback((diffEditor: MonacoEditorNS.IStandaloneDiffEditor) => {
-		monacoDiffChangeDisposableRef.current?.dispose();
-		monacoDiffChangeDisposableRef.current = null;
-		monacoEditorRef.current = diffEditor.getModifiedEditor();
-	}, []);
 
 	const searchWorkspaceSymbolsFn = useCallback(
 		async (query: string) => {
@@ -2730,64 +2442,6 @@ function AppMainWorkspaceInner() {
 		setQuickOpenOpen(true);
 	}, []);
 
-	const workspaceExplorerActions = useWorkspaceExplorerActions({
-		shell,
-		workspace,
-		t,
-		flashComposerAttachErr,
-		openFileInTab,
-		setOpenTabs,
-		activeTabId,
-		setActiveTabId,
-		filePath,
-		setFilePath,
-		setEditorValue,
-		appendEditorTerminal,
-		setEditorTerminalVisible,
-		setLayoutMode,
-		setComposerSegments,
-		composerRichBottomRef,
-		composerRichHeroRef,
-		refreshThreads,
-		loadMessages,
-		setCurrentId,
-		setLastTurnUsage,
-		setAwaitingReply,
-		setStreamingThreadId,
-		setStreaming,
-		setStreamingThinking,
-		clearStreamingToolPreviewNow,
-		resetLiveAgentBlocks,
-		streamStartedAtRef,
-		firstTokenAtRef,
-		setParsedPlan,
-		setPlanFilePath,
-		setPlanFileRelPath,
-		setInlineResendSegments,
-		setResendFromUserIndex,
-		refreshGit,
-	});
-
-	useEffect(() => {
-		if (!editorTerminalVisible || !workspace || layoutMode !== 'editor') {
-			return;
-		}
-		if (editorTerminalSessions.length > 0) {
-			return;
-		}
-		void appendEditorTerminal();
-	}, [editorTerminalVisible, workspace, layoutMode, editorTerminalSessions.length, appendEditorTerminal]);
-
-	useEffect(() => {
-		if (editorTerminalSessions.length === 0) {
-			setActiveEditorTerminalId(null);
-			return;
-		}
-		setActiveEditorTerminalId((cur) =>
-			cur && editorTerminalSessions.some((s) => s.id === cur) ? cur : editorTerminalSessions[0]!.id
-		);
-	}, [editorTerminalSessions]);
-
 	const {
 		zoomInUi,
 		zoomOutUi,
@@ -2797,16 +2451,6 @@ function AppMainWorkspaceInner() {
 		windowMenuToggleMaximize,
 		windowMenuCloseWindow,
 	} = useUiZoom({ shell, setUiZoom, setWindowMaximized });
-
-	const onEditorTerminalSessionExit = useCallback((id: string) => {
-		setEditorTerminalSessions((prev) => {
-			const next = prev.filter((s) => s.id !== id);
-			if (next.length === 0) {
-				setEditorTerminalVisible(false);
-			}
-			return next;
-		});
-	}, [setEditorTerminalSessions, setEditorTerminalVisible]);
 
 	useEffect(() => {
 		const entries: {
@@ -2882,19 +2526,12 @@ function AppMainWorkspaceInner() {
 			}
 			const key = e.key.toLowerCase();
 			const typing = isEditableDomTarget(e.target);
-			if (typing && !['b', 'j', 'f', '[', ']', '-', '=', '+', '0'].includes(key)) {
+			if (typing && !['b', 'f', '[', ']', '-', '=', '+', '0'].includes(key)) {
 				return;
 			}
 			if (!e.shiftKey && !e.altKey && key === 'b') {
 				e.preventDefault();
 				toggleSidebarVisibility();
-				return;
-			}
-			if (!e.shiftKey && !e.altKey && key === 'j') {
-				if (layoutMode === 'editor' && workspace) {
-					e.preventDefault();
-					toggleTerminalVisibility();
-				}
 				return;
 			}
 			if (!e.shiftKey && e.altKey && key === 'b') {
@@ -2948,7 +2585,6 @@ function AppMainWorkspaceInner() {
 		return () => window.removeEventListener('keydown', handler);
 	}, [
 		layoutMode,
-		workspace,
 		openQuickOpen,
 		toggleSidebarVisibility,
 		toggleTerminalVisibility,
@@ -2961,57 +2597,6 @@ function AppMainWorkspaceInner() {
 		zoomOutUi,
 		resetUiZoom,
 	]);
-
-	useEffect(() => {
-		const ed = monacoEditorRef.current;
-		const range = pendingEditorHighlightRangeRef.current;
-		if (!ed || !filePath.trim() || !range) {
-			return;
-		}
-		const id = requestAnimationFrame(() => {
-			requestAnimationFrame(() => {
-				try {
-					const model = ed.getModel();
-					if (!model) {
-						return;
-					}
-					const lc = model.getLineCount();
-					const start = Math.max(1, Math.min(range.start, lc));
-					const end = Math.max(start, Math.min(range.end, lc));
-					/* 以读取区间的第一行为锚点（勿用区间中点），避免看起来像跳到末行 */
-					ed.setPosition({ lineNumber: start, column: 1 });
-					ed.revealLineInCenter(start);
-					const endCol = model.getLineMaxColumn(end);
-					const decorations = ed.deltaDecorations([], [
-						{
-							range: {
-								startLineNumber: start,
-								startColumn: 1,
-								endLineNumber: end,
-								endColumn: endCol,
-							},
-							options: {
-								isWholeLine: true,
-								className: 'ref-editor-highlight-line',
-								overviewRuler: { color: 'rgba(212,175,55,0.6)', position: 1 },
-							},
-						},
-					]);
-					window.setTimeout(() => {
-						try {
-							ed.deltaDecorations(decorations, []);
-						} catch {
-							/* ignore */
-						}
-					}, 6500);
-					pendingEditorHighlightRangeRef.current = null;
-				} catch {
-					/* 模型尚未就绪时忽略 */
-				}
-			});
-		});
-		return () => cancelAnimationFrame(id);
-	}, [editorValue, filePath]);
 
 	const composerRichSurface = useMemo(
 		() => ({
@@ -3050,7 +2635,6 @@ function AppMainWorkspaceInner() {
 		onFileChipPreview: onAtMentionFileChipPreview,
 		fileIndexReadyTick: atFileIndexReadyTick,
 		layoutMode,
-		editorPreviewFile: editorSidebarSelectedRel,
 	});
 	const skillInvoke = useComposerSkillInvoke(getComposerSegmentsSetter, composerRichSurface, {
 		skills: composerPlusSkills,
@@ -3454,7 +3038,6 @@ function AppMainWorkspaceInner() {
 				const next = clampSidebarLayout(prev.left, prev.right);
 				return next.left === prev.left && next.right === prev.right ? prev : next;
 			});
-			setEditorTerminalHeightPx((h) => clampEditorTerminalHeight(h));
 		};
 		window.addEventListener('resize', onResize);
 		const unsubLayout = window.asyncShell?.subscribeLayout?.(onResize);
@@ -3467,16 +3050,12 @@ function AppMainWorkspaceInner() {
 	const {
 		beginResizeLeft,
 		beginResizeRight,
-		beginResizeEditorTerminal,
 		resetRailWidths,
 	} = useResizeRails({
 		shell,
 		sidebarLayoutStorageKey,
 		railWidths,
 		setRailWidths,
-		editorTerminalHeightPx,
-		setEditorTerminalHeightPx,
-		editorTerminalHeightLsKey,
 	});
 
 	useEffect(() => {
@@ -3961,118 +3540,8 @@ function AppMainWorkspaceInner() {
 		onOpenAgentTranscript,
 	});
 
-	const editorMainPanelProps = useEditorMainPanelProps({
-		t,
-		openTabs,
-		activeTabId,
-		onCloseTab,
-		showEditorPlanDocumentInCenter,
-		showEditorTeamWorkflowInCenter,
-		planFileRelPath,
-		planFilePath,
-		editorPlanBuildModelId,
-		setEditorPlanBuildModelId,
-		modelPickerItems,
-		planReviewIsBuilt,
-		awaitingReply,
-		editorCenterPlanCanBuild,
-		onPlanBuild,
-		editorCenterPlanMarkdown,
-		filePath: filePath.trim(),
-		markdownPaneMode,
-		setMarkdownPaneMode,
-		showPlanFileEditorChrome,
-		editorPlanFileIsBuilt,
-		onExecutePlanFromEditor,
-		markdownPreviewContent,
-		activeEditorInlineDiff,
-		monacoChromeTheme,
-		monacoOriginalDocumentPath,
-		monacoDocumentPath,
-		editorValue,
-		onMonacoMount,
-		onMonacoDiffMount,
-		editorSettings,
-		editorTerminalVisible,
-		beginResizeEditorTerminal,
-		editorTerminalHeightPx,
-		editorTerminalSessions,
-		activeEditorTerminalId,
-		setActiveEditorTerminalId,
-		closeEditorTerminalSession,
-		closeEditorTerminalPanel,
-		onEditorTerminalSessionExit,
-		setWorkspacePickerOpen,
-		onLoadFile,
-		onSaveFile,
-		appendEditorTerminal,
-		setEditorValue,
-		setOpenTabs,
-		onSelectTab,
-		teamSession,
-		selectedTeamTaskId: teamSession?.selectedTaskId ?? null,
-		onSelectTeamTask,
-		workspaceRoot: workspace,
-		onOpenTeamAgentFile: onAgentConversationOpenFile,
-		revertedPaths: revertedFiles,
-		revertedChangeKeys,
-	});
-
-	const editorLeftSidebarProps = useMemo(
-		() => ({
-			shell,
-			workspace,
-			workspaceBasename,
-			ipcOk,
-			editorLeftSidebarView,
-			setEditorLeftSidebarView,
-			editorExplorerCollapsed,
-			toggleEditorExplorerCollapsed,
-			editorSidebarWorkspaceLabel,
-			editorSidebarSelectedRel,
-			editorExplorerScrollRef,
-			workspaceExplorerActions,
-			editorSidebarSearchQuery,
-			setEditorSidebarSearchQuery,
-			normalizedEditorSidebarSearchQuery,
-			editorSidebarSearchResults,
-			editorSidebarSearchInputRef,
-			fileMenuNewFile,
-			revealWorkspaceInOs,
-			onExplorerOpenFile,
-			setWorkspacePickerOpen,
-			openSettingsPage,
-		}),
-		[
-			shell,
-			workspace,
-			workspaceBasename,
-			ipcOk,
-			editorLeftSidebarView,
-			setEditorLeftSidebarView,
-			editorExplorerCollapsed,
-			toggleEditorExplorerCollapsed,
-			editorSidebarWorkspaceLabel,
-			editorSidebarSelectedRel,
-			editorExplorerScrollRef,
-			workspaceExplorerActions,
-			editorSidebarSearchQuery,
-			setEditorSidebarSearchQuery,
-			normalizedEditorSidebarSearchQuery,
-			editorSidebarSearchResults,
-			editorSidebarSearchInputRef,
-			fileMenuNewFile,
-			revealWorkspaceInOs,
-			onExplorerOpenFile,
-			setWorkspacePickerOpen,
-			openSettingsPage,
-		]
-	);
-
 	void handleCloseEditorChatMore;
 	void renderThreadItem;
-	void editorMainPanelProps;
-	void editorLeftSidebarProps;
 
 	const shellWorkspaceCenterMain = useMemo(() => {
 		return (
@@ -4215,8 +3684,6 @@ function AppMainWorkspaceInner() {
 			onChangeTeamSettings: setTeamSettings,
 			botIntegrations,
 			onChangeBotIntegrations,
-			editorSettings,
-			onChangeEditorSettings: setEditorSettings,
 			onPersistLanguage: (loc) => void onPersistLanguage(loc),
 			mcpServers,
 			onChangeMcpServers: setMcpServers,
@@ -4255,8 +3722,6 @@ function AppMainWorkspaceInner() {
 			setTeamSettings,
 			botIntegrations,
 			setBotIntegrations,
-			editorSettings,
-			setEditorSettings,
 			onPersistLanguage,
 			mcpServers,
 			setMcpServers,
@@ -4311,7 +3776,7 @@ function AppMainWorkspaceInner() {
 				shell={shell}
 				workspace={workspace}
 				folderRecents={folderRecents}
-				activeTabId={activeTabId}
+				activeTabId={null}
 				windowMaximized={windowMaximized}
 				fileMenuRef={fileMenuRef}
 				editMenuRef={editMenuRef}
@@ -4393,7 +3858,7 @@ function AppMainWorkspaceInner() {
 				homePath={homePath}
 				workspaceFileList={workspaceFileListRef.current}
 				homeRecents={homeRecents}
-				filePath={filePath}
+				filePath=""
 				searchWorkspaceSymbolsFn={searchWorkspaceSymbolsFn}
 				applyWorkspacePath={applyWorkspacePath}
 				openWorkspaceByPath={openWorkspaceByPath}
@@ -4469,8 +3934,8 @@ function AppMainWorkspaceInner() {
 				setSlashMenuHighlight={slashCommand.setSlashMenuHighlight}
 				applySlashSelection={slashCommand.applySlashSelection}
 				closeSlashMenu={slashCommand.closeSlashMenu}
-				saveToastVisible={saveToastVisible}
-				saveToastKey={saveToastKey}
+				saveToastVisible={false}
+				saveToastKey={0}
 				subAgentBgToast={subAgentBgToast}
 				composerAttachErr={composerAttachErr}
 				onSubAgentToastClick={onSubAgentToastClick}
@@ -4498,6 +3963,7 @@ function AppMainWorkspaceInner() {
 					</button>
 				</div>
 			) : null}
+			{/* Codex approvals stream as tool_approval_request into AgentChatPanel. */}
 		</div>
 		</ComposerActionsProvider>
 		</AppProvider>

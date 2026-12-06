@@ -4,8 +4,6 @@ import {
 	defaultQuarterRailWidths,
 	syncDesktopSidebarLayout,
 } from '../app/shellLayoutStorage';
-import { clampEditorTerminalHeight } from './useEditorTabs';
-
 export type RailWidths = { left: number; right: number };
 
 export type UseResizeRailsParams = {
@@ -13,26 +11,20 @@ export type UseResizeRailsParams = {
 	sidebarLayoutStorageKey: string;
 	railWidths: RailWidths;
 	setRailWidths: Dispatch<SetStateAction<RailWidths>>;
-	editorTerminalHeightPx: number;
-	setEditorTerminalHeightPx: Dispatch<SetStateAction<number>>;
-	editorTerminalHeightLsKey: string;
 };
 
 export type UseResizeRailsResult = {
 	persistRailWidths: (next: RailWidths) => void;
 	beginResizeLeft: (e: React.MouseEvent) => void;
 	beginResizeRight: (e: React.MouseEvent) => void;
-	beginResizeEditorTerminal: (e: React.MouseEvent) => void;
 	resetRailWidths: () => void;
 };
 
 /**
- * 侧栏 / 编辑器底部终端的拖拽 resize 与持久化。
+ * 侧栏拖拽 resize 与持久化。
  *
- * 行为与原 App.tsx 保留完全一致：
- *  - left/right rail 拖动时实时 setRailWidths，松手时 clamp + 写 localStorage + IPC 同步主进程
- *  - editor terminal 高度 resize 同理（垂直手柄）
- *  - resetRailWidths 一键恢复默认四分位宽度
+ * left/right rail 拖动时实时 setRailWidths，松手时 clamp + 写 localStorage + IPC 同步主进程。
+ * resetRailWidths 一键恢复默认四分位宽度。
  */
 export function useResizeRails(params: UseResizeRailsParams): UseResizeRailsResult {
 	const {
@@ -40,9 +32,6 @@ export function useResizeRails(params: UseResizeRailsParams): UseResizeRailsResu
 		sidebarLayoutStorageKey,
 		railWidths,
 		setRailWidths,
-		editorTerminalHeightPx,
-		setEditorTerminalHeightPx,
-		editorTerminalHeightLsKey,
 	} = params;
 
 	const persistRailWidths = useCallback(
@@ -125,38 +114,6 @@ export function useResizeRails(params: UseResizeRailsParams): UseResizeRailsResu
 		[railWidths.left, railWidths.right, shell, sidebarLayoutStorageKey, setRailWidths]
 	);
 
-	const beginResizeEditorTerminal = useCallback(
-		(e: React.MouseEvent) => {
-			e.preventDefault();
-			const startY = e.clientY;
-			const startH = editorTerminalHeightPx;
-			const onMove = (ev: MouseEvent) => {
-				const next = clampEditorTerminalHeight(startH - (ev.clientY - startY));
-				setEditorTerminalHeightPx(next);
-			};
-			const onUp = () => {
-				document.removeEventListener('mousemove', onMove);
-				document.removeEventListener('mouseup', onUp);
-				document.body.style.cursor = '';
-				document.body.style.userSelect = '';
-				setEditorTerminalHeightPx((h) => {
-					const c = clampEditorTerminalHeight(h);
-					try {
-						localStorage.setItem(editorTerminalHeightLsKey, String(c));
-					} catch {
-						/* ignore */
-					}
-					return c;
-				});
-			};
-			document.body.style.cursor = 'row-resize';
-			document.body.style.userSelect = 'none';
-			document.addEventListener('mousemove', onMove);
-			document.addEventListener('mouseup', onUp);
-		},
-		[editorTerminalHeightPx, editorTerminalHeightLsKey, setEditorTerminalHeightPx]
-	);
-
 	const resetRailWidths = useCallback(() => {
 		persistRailWidths(defaultQuarterRailWidths());
 	}, [persistRailWidths]);
@@ -165,7 +122,6 @@ export function useResizeRails(params: UseResizeRailsParams): UseResizeRailsResu
 		persistRailWidths,
 		beginResizeLeft,
 		beginResizeRight,
-		beginResizeEditorTerminal,
 		resetRailWidths,
 	};
 }

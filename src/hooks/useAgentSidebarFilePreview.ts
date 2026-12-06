@@ -54,12 +54,6 @@ export type UseAgentSidebarFilePreviewParams = {
 	shell: NonNullable<Window['asyncShell']> | undefined;
 	layoutMode: ShellLayoutMode;
 	currentId: string | null;
-	openFileInTab: (
-		rel: string,
-		revealLine?: number,
-		revealEndLine?: number,
-		options?: { background?: boolean } & AgentConversationFileOpenOptions
-	) => Promise<void> | void;
 	agentGitPackRef: MutableRefObject<AgentGitPack>;
 	setAgentRightSidebarView: Dispatch<SetStateAction<AgentRightSidebarView>>;
 	setAgentRightSidebarOpen: Dispatch<SetStateAction<boolean>>;
@@ -92,7 +86,6 @@ export function useAgentSidebarFilePreview(
 		shell,
 		layoutMode,
 		currentId,
-		openFileInTab,
 		agentGitPackRef,
 		setAgentRightSidebarView,
 		setAgentRightSidebarOpen,
@@ -108,7 +101,6 @@ export function useAgentSidebarFilePreview(
 			options?: AgentConversationFileOpenOptions
 		) => {
 			if (!shell || layoutMode !== 'agent') {
-				await openFileInTab(rel, revealLine, revealEndLine, options);
 				return;
 			}
 
@@ -468,7 +460,6 @@ export function useAgentSidebarFilePreview(
 		[
 			currentId,
 			layoutMode,
-			openFileInTab,
 			shell,
 			agentGitPackRef,
 			setAgentRightSidebarView,

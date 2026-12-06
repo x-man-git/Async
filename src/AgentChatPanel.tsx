@@ -156,7 +156,7 @@ export type AgentChatPanelProps = {
 	onPlanReviewClose: () => void;
 	onPlanTodoToggle: (id: string) => void;
 	toolApprovalRequest: ToolApprovalPayload | null;
-	respondToolApproval: (allow: boolean) => void;
+	respondToolApproval: (allow: boolean, options?: { acceptForSession?: boolean }) => void;
 	/** 逐文件忽略改动条；与 Git 合并后的列表在面板内计算，避免 Git fullStatus 拖垮 useAgentChatPanelProps */
 	dismissedFiles: ReadonlySet<string>;
 	snapshotPaths: ReadonlySet<string>;
@@ -2192,14 +2192,16 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 				<ToolApprovalInlineCard
 					payload={toolApprovalRequest}
 					onAllow={() => void respondToolApproval(true)}
+					onAllowSession={() => void respondToolApproval(true, { acceptForSession: true })}
 					onDeny={() => void respondToolApproval(false)}
 					title={
 						toolApprovalRequest.toolName === 'Bash'
-							? t('agent.toolApproval.titleShell')
-							: t('agent.toolApproval.titleWrite')
+							? t('approval.titleShell')
+							: t('approval.titleWrite')
 					}
-					allowLabel={t('agent.toolApproval.allow')}
-					denyLabel={t('agent.toolApproval.deny')}
+					allowLabel={t('approval.allowOnce')}
+					allowSessionLabel={t('approval.alwaysAllow')}
+					denyLabel={t('approval.deny')}
 				/>
 			) : null}
 			{hasConversation &&

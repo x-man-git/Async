@@ -20,7 +20,6 @@ import {
 import type { AgentCustomization, TeamSettings } from './agentSettingsTypes';
 import type { BotIntegrationConfig } from './botSettingsTypes';
 import type { AppAppearanceSettings } from './appearanceSettings';
-import type { EditorSettings } from './EditorSettingsPanel';
 import type { AppColorMode, ThemeTransitionOrigin } from './colorMode';
 import type { McpServerConfig, McpServerStatus } from './mcpTypes';
 import { useI18n, type AppLocale, type TFunction } from './i18n';
@@ -30,7 +29,6 @@ const SettingsAgentPanel = lazy(() => import('./SettingsAgentPanel').then((m) =>
 const SettingsAgentBehaviorPanel = lazy(() =>
 	import('./SettingsAgentBehaviorPanel').then((m) => ({ default: m.SettingsAgentBehaviorPanel }))
 );
-const EditorSettingsPanel = lazy(() => import('./EditorSettingsPanel').then((m) => ({ default: m.EditorSettingsPanel })));
 const SettingsIndexingPanel = lazy(() => import('./SettingsIndexingPanel').then((m) => ({ default: m.SettingsIndexingPanel })));
 const SettingsMcpPanel = lazy(() => import('./SettingsMcpPanel').then((m) => ({ default: m.SettingsMcpPanel })));
 const SettingsAppearancePanel = lazy(() => import('./SettingsAppearancePanel').then((m) => ({ default: m.SettingsAppearancePanel })));
@@ -40,15 +38,16 @@ const SettingsTeamPanel = lazy(() => import('./SettingsTeamPanel').then((m) => (
 const SettingsBotsPanel = lazy(() => import('./SettingsBotsPanel').then((m) => ({ default: m.SettingsBotsPanel })));
 const SettingsBrowserPanel = lazy(() => import('./SettingsBrowserPanel').then((m) => ({ default: m.SettingsBrowserPanel })));
 const SettingsPluginsPanel = lazy(() => import('./SettingsPluginsPanel').then((m) => ({ default: m.SettingsPluginsPanel })));
+const SettingsCodexPanel = lazy(() => import('./SettingsCodexPanel').then((m) => ({ default: m.SettingsCodexPanel })));
 
 export type SettingsNavId =
 	| 'general'
 	| 'appearance'
-	| 'editor'
 	| 'plan'
 	| 'team'
 	| 'bots'
 	| 'agents'
+	| 'codex'
 	| 'models'
 	| 'plugins'
 	| 'rules'
@@ -61,10 +60,10 @@ export type SettingsNavId =
 export const ALL_SETTINGS_NAV_IDS: SettingsNavId[] = [
 	'general',
 	'appearance',
-	'editor',
 	'models',
 	'plugins',
 	'agents',
+	'codex',
 	'bots',
 	'rules',
 	'indexing',
@@ -195,10 +194,10 @@ function navItemsForT(t: (key: string) => string): NavItem[] {
 	return [
 		{ id: 'general', label: t('settings.nav.general') },
 		{ id: 'appearance', label: t('settings.nav.appearance') },
-		{ id: 'editor', label: t('settings.nav.editor') },
 		{ id: 'models', label: t('settings.nav.models') },
 		{ id: 'plugins', label: t('settings.nav.plugins') },
 		{ id: 'agents', label: t('settings.nav.agents') },
+		{ id: 'codex', label: t('settings.nav.codex') },
 		{ id: 'bots', label: t('settings.nav.bots') },
 		{ id: 'rules', label: t('settings.nav.rules') },
 		{ id: 'indexing', label: t('settings.nav.indexing') },
@@ -369,15 +368,6 @@ function IconPlug({ className }: { className?: string }) {
 	);
 }
 
-function IconEditor({ className }: { className?: string }) {
-	return (
-		<svg className={className} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-			<path d="M4 20h4l10-10a2 2 0 0 0-4-4L4 16v4Z" strokeLinecap="round" strokeLinejoin="round" />
-			<path d="m13.5 6.5 4 4" strokeLinecap="round" />
-		</svg>
-	);
-}
-
 function IconBotNav({ className }: { className?: string }) {
 	return (
 		<svg className={className} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
@@ -458,10 +448,14 @@ function navIcon(id: SettingsNavId) {
 			return <IconSlidersNav />;
 		case 'appearance':
 			return <IconSunNav />;
-		case 'editor':
-			return <IconEditor />;
 		case 'agents':
 			return <IconShieldNav />;
+		case 'codex':
+			return (
+				<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+					<circle cx="8" cy="8" r="4.5" fill="var(--cds-clay, #d97757)" />
+				</svg>
+			);
 		case 'bots':
 			return <IconBotNav />;
 		case 'models':
@@ -535,8 +529,6 @@ type Props = {
 	onDeleteWorkspaceSkillDisk?: (skillMdRelPath: string) => Promise<boolean>;
 	/** 重新扫描磁盘技能（工作区 + 全局） */
 	onRefreshDiskSkills?: () => void;
-	editorSettings: EditorSettings;
-	onChangeEditorSettings: (v: EditorSettings) => void;
 	/** 语言切换后立即持久化（与关闭设置页时的全量保存配合） */
 	onPersistLanguage?: (locale: AppLocale) => void;
 	/** MCP 服务器配置 */
@@ -581,8 +573,6 @@ export function SettingsPage({
 	onOpenWorkspaceSkillFile,
 	onDeleteWorkspaceSkillDisk,
 	onRefreshDiskSkills,
-	editorSettings,
-	onChangeEditorSettings,
 	onPersistLanguage,
 	mcpServers,
 	onChangeMcpServers,
@@ -1131,9 +1121,9 @@ export function SettingsPage({
 								{nav === 'general' ? t('settings.title.general') : null}
 								{nav === 'appearance' ? t('settings.title.appearance') : null}
 								{nav === 'agents' ? t('settings.title.agents') : null}
+								{nav === 'codex' ? t('settings.title.codex') : null}
 								{nav === 'models' ? t('settings.title.models') : null}
 								{nav === 'rules' ? t('settings.title.rules') : null}
-								{nav === 'editor' ? t('settings.title.editor') : null}
 								{nav === 'tools' ? t('settings.title.tools') : null}
 								{nav === 'indexing' ? t('settings.title.indexing') : null}
 								{nav === 'autoUpdate' ? t('settings.title.autoUpdate') : null}
@@ -1351,6 +1341,12 @@ export function SettingsPage({
 						{nav === 'agents' ? (
 							<Suspense fallback={<SettingsPanelSkeleton />}>
 								<SettingsAgentBehaviorPanel value={agentCustomization} onChange={onChangeAgentCustomization} />
+							</Suspense>
+						) : null}
+
+						{nav === 'codex' ? (
+							<Suspense fallback={<SettingsPanelSkeleton />}>
+								<SettingsCodexPanel shell={shell} />
 							</Suspense>
 						) : null}
 
@@ -1837,12 +1833,6 @@ export function SettingsPage({
 							</Suspense>
 						) : null}
 
-						{nav === 'editor' ? (
-							<Suspense fallback={<SettingsPanelSkeleton />}>
-								<EditorSettingsPanel value={editorSettings} onChange={onChangeEditorSettings} />
-							</Suspense>
-						) : null}
-
 						{nav === 'indexing' ? (
 							<Suspense fallback={<SettingsPanelSkeleton />}>
 								<SettingsIndexingPanel
@@ -1908,10 +1898,10 @@ export function SettingsPage({
 						{nav !== 'general' &&
 						nav !== 'appearance' &&
 						nav !== 'agents' &&
+						nav !== 'codex' &&
 						nav !== 'bots' &&
 						nav !== 'models' &&
 						nav !== 'rules' &&
-						nav !== 'editor' &&
 						nav !== 'tools' &&
 						nav !== 'indexing' &&
 						nav !== 'autoUpdate' &&

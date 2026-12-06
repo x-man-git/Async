@@ -2,9 +2,9 @@
  * AI 工具调用成功结果的可折叠内联卡片（Read / Glob / Grep / Bash 等）。
  *
  * 动画：播放时固定高度 + overflow-y:auto（滚动条），逐行追加并自动滚底（Read / Glob 等不播放，直接展示全文）。
- * 播完后：read/search/命令输出用 Monaco colorize 做语法高亮（与编辑器主题一致）。
+ * 播完后：read/search/命令输出用 Shiki 做语法高亮（与文件预览同一套主题）。
  *
- * 性能：视口外不着色（IntersectionObserver + requestIdleCallback）、Monaco 全局并发池、
+ * 性能：视口外不着色（IntersectionObserver + requestIdleCallback）、
  * 大行数时用虚拟列表；预览区 sliceByPixelBudget 有行数上限。
  */
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -15,7 +15,7 @@ import {
 	colorizeJoinedLines,
 	colorizeSearchMatchLines,
 	languageIdFromPath,
-} from './agentResultMonaco';
+} from './agentResultShiki';
 import { FileTypeIcon } from './fileTypeIcons';
 
 const RESULT_MONO_FONT = '11.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
@@ -89,7 +89,7 @@ function prefersReducedMotion(): boolean {
 type Props = {
 	lines: ActivityResultLine[];
 	kind: 'search' | 'read' | 'dir' | 'plain';
-	/** Read：用于选择 Monaco 语言 */
+	/** Read：用于选择 Shiki 语言 */
 	readSourcePath?: string;
 	onOpenFile?: (relPath: string, revealLine?: number) => void;
 	/** 外部受控展开：用于把结果折叠/展开交给活动行自己控制 */
@@ -341,7 +341,7 @@ export function AgentResultCard({
 						<span className="ref-result-card-fname">{fname}</span>
 					)}
 					{matchPlain !== '' || highlightedLines?.[i] ? (
-						renderHighlightedCode(i, matchPlain, 'ref-result-card-match ref-result-card-match--monaco')
+						renderHighlightedCode(i, matchPlain, 'ref-result-card-match ref-result-card-match--shiki')
 					) : null}
 				</div>
 			);
@@ -350,7 +350,7 @@ export function AgentResultCard({
 		if (kind === 'search') {
 			return (
 				<div className="ref-result-card-line">
-					{renderHighlightedCode(i, line.text, 'ref-result-card-match ref-result-card-match--monaco')}
+					{renderHighlightedCode(i, line.text, 'ref-result-card-match ref-result-card-match--shiki')}
 				</div>
 			);
 		}
@@ -360,7 +360,7 @@ export function AgentResultCard({
 			return (
 				<div className="ref-result-card-line ref-result-card-line--read">
 					<span className="ref-result-card-lineno-gutter" aria-hidden>{line.lineNo}</span>
-					{renderHighlightedCode(i, plain, 'ref-result-card-match ref-result-card-match--monaco')}
+					{renderHighlightedCode(i, plain, 'ref-result-card-match ref-result-card-match--shiki')}
 				</div>
 			);
 		}
@@ -368,7 +368,7 @@ export function AgentResultCard({
 		if (kind === 'read') {
 			return (
 				<div className="ref-result-card-line ref-result-card-line--read">
-					{renderHighlightedCode(i, line.text, 'ref-result-card-match ref-result-card-match--monaco')}
+					{renderHighlightedCode(i, line.text, 'ref-result-card-match ref-result-card-match--shiki')}
 				</div>
 			);
 		}
@@ -389,7 +389,7 @@ export function AgentResultCard({
 		if (kind === 'plain') {
 			return (
 				<div className="ref-result-card-line ref-result-card-line--plain">
-					{renderHighlightedCode(i, line.text, 'ref-result-card-match ref-result-card-match--monaco')}
+					{renderHighlightedCode(i, line.text, 'ref-result-card-match ref-result-card-match--shiki')}
 				</div>
 			);
 		}

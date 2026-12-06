@@ -35,6 +35,7 @@ import { listAgentDiffChunks } from '../agent/applyAgentDiffs.js';
 import { countLineChangesBetweenTexts } from '../diffLineCount.js';
 import { recordAgentLineDelta, recordTokenUsageEvent } from '../workspaceUsageStats.js';
 import { runAgentLoop, type AgentLoopOptions } from '../agent/agentLoop.js';
+import { isCodexUnavailableError, runCodexChatTurn } from '../codex/runCodexChatTurn.js';
 import { runTeamSession } from '../agent/teamOrchestrator.js';
 import { flushThreadSnapshots } from '../agent/agentSnapshotStore.js';
 import {
@@ -74,7 +75,10 @@ export const agentRevertSnapshotsByThread = new Map<string, Map<string, string |
 const threadTitleGenerationVersion = new Map<string, number>();
 
 /** 工具执行前用户确认：approvalId → resolve(allowed) */
-export const toolApprovalWaiters = new Map<string, (approved: boolean) => void>();
+export const toolApprovalWaiters = new Map<
+	string,
+	import('../agent/toolApprovalGate.js').ToolApprovalDecisionFn
+>();
 /** 连续失败后恢复：recoveryId → resolve(decision) */
 export const mistakeLimitWaiters = new Map<string, (d: MistakeLimitDecision) => void>();
 
@@ -105,6 +109,16 @@ export function persistAssistantStreamError(threadId: string, message: string): 
 	} catch (e) {
 		console.warn('[chat:stream] persist assistant error failed:', e instanceof Error ? e.message : e);
 	}
+}
+
+function latestUserMessageText(messages: ChatMessage[]): string {
+	for (let i = messages.length - 1; i >= 0; i--) {
+		const message = messages[i];
+		if (message?.role === 'user' && message.content.trim()) {
+			return message.content;
+		}
+	}
+	return '';
 }
 
 export function appendSystemBlock(base: string | undefined, block: string): string {
@@ -205,9 +219,10 @@ export function resolveManagedAgentLoopOptions(
 }
 
 /**
- * 主聊天管线：根据 mode 选择 team / agent (含 plan) / 普通 streaming chat 三条路径。
- * 与原 register.ts:runChatStream 行为完全一致；abort、snapshot、approval waiter
- * 等共享状态也保持原语义。
+ * 主聊天管线：根据 mode 选择 team / Codex agent|plan / 内置 agent (含 plan) / 普通 streaming chat。
+ * agent 与 plan 默认走 Codex App Server；`settings.codex.enabled === false` 或
+ * （仅在 CLI 缺失且 `fallbackToLegacy` 时）才回到内置 agent loop。
+ * abort、snapshot、approval waiter 等共享状态保持原语义。
  */
 export function runChatStream(
 	win: BrowserWindow,
@@ -335,6 +350,32 @@ export function runChatStream(
 					setPlanQuestionRuntime(null);
 				}
 				return;
+			}
+
+			if ((mode === 'agent' || mode === 'plan') && settings.codex?.enabled !== false) {
+				try {
+					await runCodexChatTurn({
+						threadId,
+						userText: latestUserMessageText(messages),
+						workspaceRoot,
+						mode,
+						modelSelection,
+						signal: ac.signal,
+						send,
+						approvalWaiters: toolApprovalWaiters,
+					});
+					return;
+				} catch (err) {
+					if (!(settings.codex?.fallbackToLegacy === true && isCodexUnavailableError(err))) {
+						const message = err instanceof Error ? err.message : String(err);
+						emitStreamError(message);
+						return;
+					}
+					console.warn(
+						'[chat:stream] Codex App Server unavailable; falling back to the built-in agent loop:',
+						err instanceof Error ? err.message : err
+					);
+				}
 			}
 
 			const compressResult = await compressForSend(
