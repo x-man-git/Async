@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <strong>An open-source, agent-first desktop workspace — Agent, Editor, Git, Terminal, all in one place.</strong><br/>
+  <strong>An open-source, agent-only desktop workspace — Agent, Git, Terminal, and workspace artifacts in one place.</strong><br/>
   Own your AI workflow: local-first, BYOK, and fully hackable.
 </p>
 
@@ -26,7 +26,7 @@
 
 ## What is Async IDE?
 
-Async IDE is an **AI-native desktop shell** built from scratch on Electron + React + Monaco. It is not a VS Code fork — the entire codebase is intentionally lean, fully transparent, and hackable.
+Async is an **AI-native agent workspace** built from scratch on Electron + React. It is not a VS Code fork — the shell is agent-centered (diffs and file previews stay; there is no Monaco/IDE editing mode).
 
 The central idea is simple: **the agent is the center of gravity**, not a chat panel bolted onto the side of an editor. Everything — workspace access, tool execution, diff review, terminal operations — revolves around a transparent **Think → Plan → Execute → Observe** loop that you can see, steer, and interrupt at any time.
 

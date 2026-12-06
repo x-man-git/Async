@@ -1,9 +1,16 @@
-/** 侧栏宽度、Agent/Editor 布局模式在 localStorage / settings 的读写与校验 */
+/** 侧栏宽度、布局模式在 localStorage / settings 的读写与校验 */
 
+/**
+ * Historical union kept for settings migration. Runtime shell is agent-only;
+ * `'editor'` values are coerced to `'agent'` on read.
+ */
 export type ShellLayoutMode = 'agent' | 'editor';
 
 export const DEFAULT_SIDEBAR_LAYOUT_KEY = 'async:sidebar-widths-v1';
 export const DEFAULT_SHELL_LAYOUT_MODE_KEY = 'async:shell-layout-mode-v1';
+
+/** Product invariant: Async is an agent-only desktop workspace. */
+export const AGENT_ONLY_LAYOUT_MODE: ShellLayoutMode = 'agent';
 
 export const RESIZE_HANDLE_PX = 5;
 export const AGENT_RESIZE_HANDLE_PX = 1;
@@ -53,18 +60,19 @@ export function readStoredShellLayoutModeFromKey(storageKey: string): ShellLayou
 		if (typeof window !== 'undefined') {
 			const v = localStorage.getItem(storageKey);
 			if (v === 'agent' || v === 'editor') {
-				return v;
+				// Coerce legacy editor preference to agent-only.
+				return AGENT_ONLY_LAYOUT_MODE;
 			}
 		}
 	} catch {
 		/* ignore */
 	}
-	return 'agent';
+	return AGENT_ONLY_LAYOUT_MODE;
 }
 
-export function writeStoredShellLayoutMode(m: ShellLayoutMode, storageKey: string): void {
+export function writeStoredShellLayoutMode(_m: ShellLayoutMode, storageKey: string): void {
 	try {
-		localStorage.setItem(storageKey, m);
+		localStorage.setItem(storageKey, AGENT_ONLY_LAYOUT_MODE);
 	} catch {
 		/* ignore */
 	}
@@ -72,12 +80,12 @@ export function writeStoredShellLayoutMode(m: ShellLayoutMode, storageKey: strin
 
 export function syncDesktopShellLayoutMode(
 	shell: NonNullable<Window['asyncShell']> | undefined,
-	m: ShellLayoutMode
+	_m: ShellLayoutMode
 ): void {
 	if (!shell) {
 		return;
 	}
-	void shell.invoke('settings:set', { ui: { layoutMode: m } });
+	void shell.invoke('settings:set', { ui: { layoutMode: AGENT_ONLY_LAYOUT_MODE } });
 }
 
 export function readSidebarLayout(storageKey: string = DEFAULT_SIDEBAR_LAYOUT_KEY): { left: number; right: number } {

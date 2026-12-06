@@ -11,6 +11,8 @@ import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
 import './index.css';
+import '../vendor/open-claude-ui/cds-theme.css';
+import './styles/cds-bridge.css';
 import './styles/tokens.css';
 import './styles/theme-dark.css';
 import './styles/theme-light.css';
@@ -33,11 +35,12 @@ const platformRaw = userAgentData?.platform ?? navigator.platform ?? navigator.u
 const platform = /win/i.test(platformRaw) ? 'win32' : /mac/i.test(platformRaw) ? 'darwin' : 'linux';
 document.documentElement.setAttribute('data-platform', platform);
 
-function readAppSurfaceFromUrl(): 'agent' | 'editor' | undefined {
+function readAppSurfaceFromUrl(): 'agent' | undefined {
 	try {
 		const s = new URLSearchParams(window.location.search).get('surface');
+		// Legacy `surface=editor` collapses to the agent-only workspace.
 		if (s === 'agent' || s === 'editor') {
-			return s;
+			return 'agent';
 		}
 	} catch {
 		/* ignore */

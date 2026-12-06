@@ -4,15 +4,13 @@ import { AboutDialog } from '../AboutDialog';
 import { MenubarFileMenu } from '../MenubarFileMenu';
 import { MenubarWindowMenu } from '../MenubarWindowMenu';
 import { quickOpenPrimaryShortcutLabel, saveShortcutLabel } from '../quickOpenPalette';
-import { IconChevron, IconSearch, IconSettings } from '../icons';
+import { IconSearch, IconSettings } from '../icons';
 import type { TFunction } from '../i18n';
 import type { MenubarMenuId } from '../hooks/useMenubarMenuReducer';
 import type { ShellLayoutMode } from './shellLayoutStorage';
 
 export type AppShellMenubarProps = {
 	layoutMode: ShellLayoutMode;
-	hasAgentLayout: boolean;
-	hasEditorLayout: boolean;
 	t: TFunction;
 	shell: Window['asyncShell'] | undefined;
 	workspace: string | null;
@@ -23,13 +21,11 @@ export type AppShellMenubarProps = {
 	editMenuRef: RefObject<HTMLDivElement | null>;
 	viewMenuRef: RefObject<HTMLDivElement | null>;
 	windowMenuRef: RefObject<HTMLDivElement | null>;
-	terminalMenuRef: RefObject<HTMLDivElement | null>;
 	helpMenuRef: RefObject<HTMLDivElement | null>;
 	fileMenuOpen: boolean;
 	editMenuOpen: boolean;
 	viewMenuOpen: boolean;
 	windowMenuOpen: boolean;
-	terminalMenuOpen: boolean;
 	helpMenuOpen: boolean;
 	handleToggleFileMenu: () => void;
 	handleToggleEditMenu: () => void;
@@ -37,7 +33,6 @@ export type AppShellMenubarProps = {
 	toggleMenubarMenu: (menu: MenubarMenuId) => void;
 	fileMenuNewFile: () => void | Promise<void>;
 	fileMenuNewWindow: () => void | Promise<void>;
-	fileMenuNewEditorWindow: () => void | Promise<void>;
 	fileMenuOpenFile: () => void | Promise<void>;
 	fileMenuOpenFolder: () => void | Promise<void>;
 	openWorkspaceByPath: (path: string) => void | Promise<void | boolean>;
@@ -74,9 +69,6 @@ export type AppShellMenubarProps = {
 	windowMenuMinimize: () => void | Promise<void>;
 	windowMenuToggleMaximize: () => void | Promise<void>;
 	windowMenuCloseWindow: () => void | Promise<void>;
-	spawnEditorTerminal: () => void;
-	onReturnToAgentLayout: () => void;
-	onEnterEditorLayout: () => void;
 	handleOpenSettingsGeneral: () => void;
 	handleOpenAutoUpdate: () => void;
 };
@@ -86,8 +78,6 @@ export type AppShellMenubarProps = {
  */
 export const AppShellMenubar = memo(function AppShellMenubar({
 	layoutMode,
-	hasAgentLayout,
-	hasEditorLayout,
 	t,
 	shell,
 	workspace,
@@ -98,13 +88,11 @@ export const AppShellMenubar = memo(function AppShellMenubar({
 	editMenuRef,
 	viewMenuRef,
 	windowMenuRef,
-	terminalMenuRef,
 	helpMenuRef,
 	fileMenuOpen,
 	editMenuOpen,
 	viewMenuOpen,
 	windowMenuOpen,
-	terminalMenuOpen,
 	helpMenuOpen,
 	handleToggleFileMenu,
 	handleToggleEditMenu,
@@ -112,7 +100,6 @@ export const AppShellMenubar = memo(function AppShellMenubar({
 	toggleMenubarMenu,
 	fileMenuNewFile,
 	fileMenuNewWindow,
-	fileMenuNewEditorWindow,
 	fileMenuOpenFile,
 	fileMenuOpenFolder,
 	openWorkspaceByPath,
@@ -149,19 +136,10 @@ export const AppShellMenubar = memo(function AppShellMenubar({
 	windowMenuMinimize,
 	windowMenuToggleMaximize,
 	windowMenuCloseWindow,
-	spawnEditorTerminal,
-	onReturnToAgentLayout,
-	onEnterEditorLayout,
 	handleOpenSettingsGeneral,
 	handleOpenAutoUpdate,
 }: AppShellMenubarProps) {
 	const [aboutOpen, setAboutOpen] = useState(false);
-	const agentLayoutLabel = hasAgentLayout ? t('app.openAgentLayout') : t('app.createAgentLayout');
-	const agentLayoutAriaLabel = hasAgentLayout ? t('app.openAgentLayoutAria') : t('app.createAgentLayoutAria');
-	const editorLayoutLabel = hasEditorLayout ? t('app.openEditorLayout') : t('app.createEditorLayout');
-	const editorLayoutAriaLabel = hasEditorLayout
-		? t('app.openEditorLayoutAria')
-		: t('app.createEditorLayoutAria');
 	return (
 		<header className={`ref-menubar ${layoutMode === 'agent' ? 'ref-menubar--agent' : ''}`}>
 			<div className="ref-menubar-left">
@@ -191,7 +169,6 @@ export const AppShellMenubar = memo(function AppShellMenubar({
 								shortcutSave={saveShortcutLabel()}
 								onNewFile={() => void fileMenuNewFile()}
 								onNewWindow={() => void fileMenuNewWindow()}
-								onNewEditorWindow={() => void fileMenuNewEditorWindow()}
 								onOpenFile={() => void fileMenuOpenFile()}
 								onOpenFolder={() => void fileMenuOpenFolder()}
 								onOpenRecentPath={(p) => void openWorkspaceByPath(p)}
@@ -527,34 +504,6 @@ export const AppShellMenubar = memo(function AppShellMenubar({
 							/>
 						) : null}
 					</div>
-					{layoutMode === 'editor' && workspace ? (
-						<div className="ref-menu-dropdown-wrap" ref={terminalMenuRef}>
-							<button
-								type="button"
-								className={`ref-menu-item${terminalMenuOpen ? ' is-active' : ''}`}
-								aria-expanded={terminalMenuOpen}
-								aria-haspopup="menu"
-								onClick={() => {
-									toggleMenubarMenu('terminal');
-								}}
-							>
-								{t('app.menuTerminal')}
-								<IconChevron className="ref-menu-chevron" />
-							</button>
-							{terminalMenuOpen ? (
-								<div className="ref-menu-dropdown" role="menu">
-									<button
-										type="button"
-										role="menuitem"
-										className="ref-menu-dropdown-item"
-										onClick={() => spawnEditorTerminal()}
-									>
-										{t('app.menuNewTerminal')}
-									</button>
-								</div>
-							) : null}
-						</div>
-					) : null}
 				</nav>
 			</div>
 			<div className={`ref-menubar-center ${layoutMode === 'agent' ? 'ref-menubar-center--hidden' : ''}`}>
@@ -573,27 +522,6 @@ export const AppShellMenubar = memo(function AppShellMenubar({
 				) : null}
 			</div>
 			<div className="ref-menubar-right">
-				{layoutMode === 'editor' ? (
-					<button
-						type="button"
-						className="ref-menubar-layout-switch-btn"
-						onClick={onReturnToAgentLayout}
-						title={agentLayoutLabel}
-						aria-label={agentLayoutAriaLabel}
-					>
-						{agentLayoutLabel}
-					</button>
-				) : (
-					<button
-						type="button"
-						className="ref-menubar-layout-switch-btn"
-						onClick={onEnterEditorLayout}
-						title={editorLayoutLabel}
-						aria-label={editorLayoutAriaLabel}
-					>
-						{editorLayoutLabel}
-					</button>
-				)}
 				<button
 					type="button"
 					className="ref-icon-tile ref-settings-btn"
