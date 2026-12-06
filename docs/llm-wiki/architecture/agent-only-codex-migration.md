@@ -11,11 +11,17 @@
 
 ## Auth
 
+Codex CLI owns login. Async does not store `settings.codex.apiKey` or `authMethod`.
+
 | Path | Notes |
 | --- | --- |
-| BYOK / API key | Default for turns (`settings.codex.apiKey` → `openAI.apiKey` → `OPENAI_API_KEY`) |
-| ChatGPT browser | Settings → Codex → login; opens `authUrl` |
-| Device code | Settings → Codex; shows user code + verification URL |
+| ChatGPT browser | Settings → Codex → `codex login` |
+| Device code | Settings → Codex → `codex login --device-auth` |
+| API key | One-shot prompt piped to `codex login --with-api-key` (not saved in Async settings) |
+| Status / logout | `codex login status`, `codex logout` |
+| Credential store | `~/.codex/auth.json` or the OS keyring (`config.toml` `cli_auth_credentials_store`) |
+
+App Server reads those credentials when it starts. Turns call `ensureCodexAppServer` and `account/read`. If nobody is signed in, the turn errors with: Run Codex login from Settings (uses Codex CLI).
 
 `settings.codex.enabled` defaults to **true**. Set `fallbackToLegacy: true` to use the built-in agent loop when the Codex CLI is missing. Team / ask / debug stay on the legacy path.
 

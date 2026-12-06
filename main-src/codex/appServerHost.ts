@@ -1,6 +1,5 @@
 import { BrowserWindow } from 'electron';
 
-import { getSettings } from '../settingsStore.js';
 import { CodexAppServerClient } from './appServerClient.js';
 import { resolveCodexBinary } from './resolveCodexBinary.js';
 import type {
@@ -25,7 +24,6 @@ type HostState = {
 	lastError: string | null;
 	activeThreadId: string | null;
 	binaryLabel: string;
-	pendingLoginId: string | null;
 };
 
 const state: HostState = {
@@ -34,7 +32,6 @@ const state: HostState = {
 	lastError: null,
 	activeThreadId: null,
 	binaryLabel: 'codex',
-	pendingLoginId: null,
 };
 
 /** Async chat thread id → Codex thread id. Cleared when app-server exits. */
@@ -52,7 +49,6 @@ function resetCodexSessionBindings(): void {
 	asyncThreadBindings.clear();
 	activeTurnByCodexThread.clear();
 	state.activeThreadId = null;
-	state.pendingLoginId = null;
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -95,9 +91,6 @@ function observeAccountNotification(msg: JsonRpcNotification): void {
 			};
 		}
 		broadcast('codex:status', getCodexHostStatus());
-	}
-	if (msg.method === 'account/login/completed') {
-		state.pendingLoginId = null;
 	}
 }
 
@@ -165,8 +158,9 @@ export function getCodexHostStatus(): CodexHostStatus {
 }
 
 /**
- * Ensure app-server is running and initialized. Auth is applied separately
- * so the product can offer BYOK (API key) alongside ChatGPT sign-in later.
+ * Ensure app-server is running and initialized.
+ * The process reads Codex CLI credentials from `~/.codex` (or the OS keyring).
+ * Async does not inject an API key.
  */
 export async function ensureCodexAppServer(): Promise<CodexHostStatus> {
 	if (state.client?.isInitialized) {
@@ -203,110 +197,33 @@ export async function ensureCodexAppServer(): Promise<CodexHostStatus> {
 	return getCodexHostStatus();
 }
 
-export type CodexApiKeySources = {
-	codex?: { apiKey?: string | null } | null;
-	openAI?: { apiKey?: string | null } | null;
-};
-
-/**
- * Prefer an explicit key, then settings.codex.apiKey (BYOK), then
- * settings.openAI.apiKey, then OPENAI_API_KEY. ChatGPT login is not required.
- */
-export function pickCodexApiKey(
-	explicit: string | null | undefined,
-	settings: CodexApiKeySources | null | undefined,
-	envValue: string | null | undefined
-): string | null {
-	const fromArg = explicit?.trim();
-	if (fromArg) return fromArg;
-	const fromCodex = settings?.codex?.apiKey?.trim();
-	if (fromCodex) return fromCodex;
-	const fromOpenAI = settings?.openAI?.apiKey?.trim();
-	if (fromOpenAI) return fromOpenAI;
-	const fromEnv = envValue?.trim();
-	return fromEnv || null;
-}
-
-export function resolveCodexApiKey(explicit?: string | null): string | null {
-	return pickCodexApiKey(explicit, getSettings(), process.env.OPENAI_API_KEY);
-}
-
-export type CodexLoginStartResult = {
-	status: CodexHostStatus;
-	type: string;
-	loginId?: string;
-	authUrl?: string;
-	userCode?: string;
-	verificationUrl?: string;
-};
-
-export async function loginCodexWithApiKey(apiKey?: string | null): Promise<CodexHostStatus> {
-	const key = resolveCodexApiKey(apiKey);
-	if (!key) {
-		throw new Error('No OpenAI API key configured for Codex App Server (BYOK)');
+/** True when `account/read` shows a Codex CLI session (ChatGPT, API key, or access token). */
+export function isCodexAccountSignedIn(account: CodexAccountSnapshot | null | undefined): boolean {
+	if (!account) {
+		return false;
 	}
-	await ensureCodexAppServer();
-	const client = state.client;
-	if (!client) {
-		throw new Error('codex app-server is not running');
+	const mode = typeof account.authMode === 'string' ? account.authMode.trim().toLowerCase() : '';
+	if (mode && mode !== 'none' && mode !== 'null') {
+		return true;
 	}
-	await client.request('account/login/start', { type: 'apiKey', apiKey: key });
-	try {
-		state.account = await readAccountSnapshot(client);
-	} catch {
-		state.account = { authMode: 'apikey' };
+	const email = typeof account.email === 'string' ? account.email.trim() : '';
+	if (email) {
+		return true;
 	}
-	if (!state.account) {
-		state.account = { authMode: 'apikey' };
+	const type = typeof account.type === 'string' ? account.type.trim().toLowerCase() : '';
+	if (type && type !== 'none') {
+		return true;
 	}
-	state.lastError = null;
-	broadcast('codex:status', getCodexHostStatus());
-	return getCodexHostStatus();
+	const plan = account.planType;
+	if (typeof plan === 'string' && plan.trim()) {
+		return true;
+	}
+	return false;
 }
 
 async function readAccountSnapshot(client: CodexAppServerClient): Promise<CodexAccountSnapshot | null> {
 	const result = await client.request('account/read', { refreshToken: false });
 	return coerceAccountSnapshot(result);
-}
-
-async function startCodexLogin(params: Record<string, unknown>): Promise<CodexLoginStartResult> {
-	await ensureCodexAppServer();
-	const client = state.client;
-	if (!client) {
-		throw new Error('codex app-server is not running');
-	}
-	const raw = await client.request('account/login/start', params);
-	const fallbackType = params.type === 'chatgptDeviceCode' ? 'chatgptDeviceCode' : 'chatgpt';
-	const rec = asRecord(raw) ?? {};
-	const loginId = typeof rec.loginId === 'string' ? rec.loginId : undefined;
-	const verificationUrl = typeof rec.verificationUrl === 'string' ? rec.verificationUrl : undefined;
-	const authUrl =
-		(typeof rec.authUrl === 'string' ? rec.authUrl : undefined) ?? verificationUrl;
-	const userCode = typeof rec.userCode === 'string' ? rec.userCode : undefined;
-	const type = rec.type === 'chatgpt' || rec.type === 'chatgptDeviceCode' ? rec.type : fallbackType;
-	if (loginId) {
-		state.pendingLoginId = loginId;
-	}
-	state.lastError = null;
-	broadcast('codex:status', getCodexHostStatus());
-	return {
-		status: getCodexHostStatus(),
-		type,
-		loginId,
-		authUrl,
-		userCode,
-		verificationUrl,
-	};
-}
-
-/** ChatGPT browser login. Returns authUrl for the desktop shell to open. Does not disable BYOK. */
-export function loginCodexWithChatGpt(): Promise<CodexLoginStartResult> {
-	return startCodexLogin({ type: 'chatgpt' });
-}
-
-/** Device-code login. Returns userCode + verificationUrl. Does not disable BYOK. */
-export function loginCodexWithDeviceCode(): Promise<CodexLoginStartResult> {
-	return startCodexLogin({ type: 'chatgptDeviceCode' });
 }
 
 export async function startCodexThread(params: {
@@ -393,15 +310,6 @@ export async function disposeCodexAppServer(): Promise<void> {
 	await stopCodexAppServer();
 }
 
-/** Names requested by the chat-turn slice; the With* variants stay for existing IPC. */
-export function loginCodexChatGpt(): Promise<CodexLoginStartResult> {
-	return loginCodexWithChatGpt();
-}
-
-export function loginCodexDeviceCode(): Promise<CodexLoginStartResult> {
-	return loginCodexWithDeviceCode();
-}
-
 export function getCodexClient(): CodexAppServerClient | null {
 	return state.client;
 }
@@ -427,23 +335,6 @@ export function noteCodexActiveTurn(codexThreadId: string, turnId: string): void
 		return;
 	}
 	activeTurnByCodexThread.set(codexThreadId, turnId);
-}
-
-export async function cancelCodexLogin(loginId?: string | null): Promise<CodexHostStatus> {
-	const client = state.client;
-	if (!client?.isRunning) {
-		throw new Error('codex app-server is not running');
-	}
-	const id = (typeof loginId === 'string' && loginId.trim() ? loginId.trim() : state.pendingLoginId)?.trim();
-	if (!id) {
-		throw new Error('No Codex login in progress to cancel');
-	}
-	await client.request('account/login/cancel', { loginId: id });
-	if (state.pendingLoginId === id) {
-		state.pendingLoginId = null;
-	}
-	broadcast('codex:status', getCodexHostStatus());
-	return getCodexHostStatus();
 }
 
 export async function interruptCodexTurn(threadId: string, turnId?: string | null): Promise<void> {

@@ -120,10 +120,12 @@ const INVOKE_CHANNELS = new Set([
 	'chat:abort',
 	'codex:status',
 	'codex:ensure',
+	'codex:loginStatus',
 	'codex:loginApiKey',
 	'codex:loginChatGpt',
 	'codex:loginDeviceCode',
 	'codex:loginCancel',
+	'codex:logout',
 	'codex:threadStart',
 	'codex:turnStart',
 	'codex:respondServerRequest',
@@ -568,5 +570,12 @@ contextBridge.exposeInMainWorld('asyncShell', {
 		};
 		ipcRenderer.on('codex:status', handler);
 		return () => ipcRenderer.removeListener('codex:status', handler);
+	},
+	subscribeCodexLoginChallenge(callback) {
+		const handler = (_e, payload) => {
+			callback(payload);
+		};
+		ipcRenderer.on('codex:loginChallenge', handler);
+		return () => ipcRenderer.removeListener('codex:loginChallenge', handler);
 	},
 });

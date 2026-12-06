@@ -27,7 +27,7 @@ type Pending = {
 
 /**
  * Low-level JSONL client for `codex app-server` over stdio.
- * Does not own product auth policy — callers decide API key vs ChatGPT login.
+ * Does not own product auth. The app-server process reads Codex CLI credentials.
  */
 export class CodexAppServerClient extends EventEmitter {
 	private proc: ChildProcessWithoutNullStreams | null = null;

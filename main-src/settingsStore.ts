@@ -170,16 +170,9 @@ export type TeamRoleType = 'team_lead' | 'frontend' | 'backend' | 'qa' | 'review
 export type TeamSource = 'builtin' | 'custom';
 export type TeamPresetId = 'engineering' | 'planning' | 'design';
 
-/** How Codex App Server should authenticate before an agent turn. */
-export type CodexAuthMethod = 'apikey' | 'chatgpt' | 'chatgptDeviceCode';
-
 export type CodexIntegrationSettings = {
 	/** Prefer Codex App Server for agent/plan turns; default true */
 	enabled?: boolean;
-	/** Auth preference: apikey (BYOK) | chatgpt | chatgptDeviceCode */
-	authMethod?: CodexAuthMethod;
-	/** Optional dedicated API key; falls back to openAI.apiKey / OPENAI_API_KEY */
-	apiKey?: string;
 	/** Optional preferred Codex model id */
 	model?: string;
 	/**
@@ -188,6 +181,25 @@ export type CodexIntegrationSettings = {
 	 */
 	fallbackToLegacy?: boolean;
 };
+
+/**
+ * Drop legacy Async-owned Codex auth fields. Credentials belong to the Codex CLI
+ * (`~/.codex` / keyring). Never write `apiKey` or `authMethod` back to settings.json.
+ */
+function stripLegacyCodexAuth(settings: ShellSettings): { next: ShellSettings; didMutate: boolean } {
+	const codex = settings.codex as (CodexIntegrationSettings & { apiKey?: unknown; authMethod?: unknown }) | undefined;
+	if (!codex) {
+		return { next: settings, didMutate: false };
+	}
+	const hasLegacy = Object.prototype.hasOwnProperty.call(codex, 'apiKey') || Object.prototype.hasOwnProperty.call(codex, 'authMethod');
+	if (!hasLegacy) {
+		return { next: settings, didMutate: false };
+	}
+	const nextCodex: CodexIntegrationSettings & { apiKey?: unknown; authMethod?: unknown } = { ...codex };
+	delete nextCodex.apiKey;
+	delete nextCodex.authMethod;
+	return { next: { ...settings, codex: nextCodex }, didMutate: true };
+}
 
 export type TeamExpertConfig = {
 	id: string;
@@ -617,10 +629,13 @@ export function initSettingsStore(userData: string): void {
 	cached = migratedPm.next;
 	const migrated = migrateThinkingByModel(cached);
 	cached = migrated.next;
+	const strippedCodex = stripLegacyCodexAuth(cached);
+	cached = strippedCodex.next;
 	if (
 		migratedDm.didMutate ||
 		migratedPm.didMutate ||
-		migrated.didMutate
+		migrated.didMutate ||
+		strippedCodex.didMutate
 	) {
 		save();
 	} else if (!fs.existsSync(settingsPath)) {
@@ -643,6 +658,10 @@ function withCodexDefaults(settings: ShellSettings): ShellSettings {
 }
 
 export function getSettings(): ShellSettings {
+	const stripped = stripLegacyCodexAuth(cached);
+	if (stripped.didMutate) {
+		cached = stripped.next;
+	}
 	return withCodexDefaults({ ...cached });
 }
 
@@ -805,10 +824,12 @@ export function patchSettings(partial: Partial<ShellSettings>): ShellSettings {
 			? { ...(cached.plugins ?? {}), ...partialPlugins }
 			: cached.plugins;
 
-	const mergedCodex =
-		partialCodex !== undefined
-			? { ...(cached.codex ?? {}), ...partialCodex }
-			: cached.codex;
+	const mergedCodex = stripLegacyCodexAuth({
+		codex:
+			partialCodex !== undefined
+				? { ...(cached.codex ?? {}), ...partialCodex }
+				: cached.codex,
+	}).next.codex;
 
 	const partialBotsRaw = (partial as Partial<ShellSettings> & { bots?: { integrations?: BotIntegrationConfig[] } }).bots;
 	const mergedBots =

@@ -49,6 +49,8 @@ export interface AsyncShellAPI {
 	/** Codex app-server notifications and server→client requests (approvals). */
 	subscribeCodexEvent?(callback: (payload: unknown) => void): () => void;
 	subscribeCodexStatus?(callback: (payload: unknown) => void): () => void;
+	/** Device-code / browser URL emitted while a Codex CLI login is still running. */
+	subscribeCodexLoginChallenge?(callback: (payload: unknown) => void): () => void;
 }
 declare global {
 interface AsyncShellWebviewElement extends HTMLElement {
