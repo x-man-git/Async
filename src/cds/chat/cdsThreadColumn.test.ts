@@ -76,10 +76,20 @@ describe('CDS thread column contracts', () => {
 		);
 	});
 
-	it('skips mounting prose-only finished agent preflight rows in AgentChatPanel', () => {
+	it('skips mounting prose-only finished agent/plan preflight rows in AgentChatPanel', () => {
 		expect(panel).toContain('!assistantMessageUsesAgentToolProtocol(m.content)');
-		expect(panel).toContain("composerMode === 'agent'");
-		expect(panel).toContain('return null;');
+		expect(panel).toContain("liveThoughtMeta.phase !== 'done'");
+		expect(panel).toContain('hasLiveThought');
 		expect(panel).toContain('hollow preflight row');
+		// Must not require composerMode === 'agent' only — plan prose-only turns
+		// hit the same hollow-row gap.
+		expect(panel).not.toMatch(
+			/!assistantMessageUsesAgentToolProtocol\(m\.content\)\s*&&\s*composerMode === 'agent'/
+		);
+	});
+
+	it('overrides .ref-center--chat tall tail space so CDS 28px wins', () => {
+		expect(css).toContain(":root.cds .ref-center--chat");
+		expect(css).toContain('--ref-chat-tail-space: 28px');
 	});
 });

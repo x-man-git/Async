@@ -18,6 +18,16 @@
 	--cds-bg-user-message-personal: #ebe8e1;
 }
 
+/*
+ * `.ref-center--chat` in index.css sets --ref-chat-tail-space: clamp(72px, 8vh, 108px),
+ * which overrides :root and re-inflates messages padding-bottom after #88. Keep CDS
+ * breathing room short so empty space sits only under the last turn above the composer.
+ */
+:root.cds .ref-center--chat,
+:root.cds[data-ui-style='mac-codex'] .ref-center--chat {
+	--ref-chat-tail-space: 28px;
+}
+
 :root.cds[data-color-scheme='light'] {
 	--cds-bg-user-message: var(--cds-bg-user-message-personal, #ebe8e1);
 }
