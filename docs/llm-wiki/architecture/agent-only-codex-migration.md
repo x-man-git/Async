@@ -53,6 +53,9 @@ Compared against open-claude-ui `useClaudeScrollPinning` / `ChatMessageBubbles` 
 | Scroll fade sticky | top fade zeros when `.ref-msg-sticky-user-wrap` is present |
 | Thread layout | CDS top-aligned column; **latest-turn spacer disabled** (no first-send empty canvas) |
 | User bubble tint | soft tint (`rgba(255,255,255,0.1)` dark / warm personal light), not 5% alpha chip |
+| Reading column | **760px** track centered in agent center (beats mac-codex full-bleed slot width) |
+| Hollow preflight | skipped for finished prose-only agent turns + CSS `:not(:has(.ref-md-root))` |
+| User MessageActions | `position: absolute` so opacity:0 Copy/Edit cannot invent a vertical gap |
 
 ## Known leftovers vs AGENTS.md
 

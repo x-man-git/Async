@@ -26,40 +26,71 @@
 	--cds-bg-user-message: rgba(255, 255, 255, 0.1);
 }
 
-[data-cds='chat-stream'].ref-messages {
+/*
+ * Reading column must beat mac-codex `.ref-center--agent-layout .ref-msg-slot`
+ * (760px on full-bleed rows). #88 set max-width:100% on slots while the track
+ * constraint lost the specificity war — user chip hugged the window’s right
+ * edge and assistant prose sat on the left of a huge empty canvas.
+ */
+:root.cds .ref-center--agent-layout [data-cds='chat-stream'].ref-messages,
+:root.cds[data-ui-style='mac-codex'] .ref-center--agent-layout [data-cds='chat-stream'].ref-messages {
 	display: flex;
 	flex-direction: column;
 	justify-content: flex-start;
 	align-items: center;
 }
 
-[data-cds='chat-stream'] .ref-messages-track {
+:root.cds .ref-center--agent-layout [data-cds='chat-stream'] .ref-messages-track,
+:root.cds[data-ui-style='mac-codex'] .ref-center--agent-layout [data-cds='chat-stream'] .ref-messages-track {
 	display: flex;
 	flex-direction: column;
 	justify-content: flex-start;
 	align-items: stretch;
-	width: 100%;
-	max-width: min(100%, 720px);
+	width: min(100%, 760px);
+	max-width: min(100%, 760px);
 	margin-inline: auto;
-	gap: var(--chat-turn-gap, 20px);
+	gap: var(--chat-turn-gap, 16px);
 	min-height: 0;
+	box-sizing: border-box;
 }
 
-[data-cds='chat-stream'] .ref-turn-container {
+:root.cds .ref-center--agent-layout [data-cds='chat-stream'] .ref-turn-container,
+:root.cds[data-ui-style='mac-codex'] .ref-center--agent-layout [data-cds='chat-stream'] .ref-turn-container {
 	display: flex;
 	flex-direction: column;
 	justify-content: flex-start;
 	align-items: stretch;
 	width: 100%;
-	gap: var(--chat-item-gap, 14px);
+	max-width: 100%;
+	gap: var(--chat-item-gap, 12px);
+	box-sizing: border-box;
 }
 
-[data-cds='chat-stream'] .ref-msg-slot,
-[data-cds='chat-stream'] .ref-msg-sticky-user-wrap,
-[data-cds='chat-stream'] .ref-msg-row-measure {
+:root.cds .ref-center--agent-layout [data-cds='chat-stream'] .ref-msg-slot,
+:root.cds .ref-center--agent-layout [data-cds='chat-stream'] .ref-msg-sticky-user-wrap,
+:root.cds .ref-center--agent-layout [data-cds='chat-stream'] .ref-msg-row-measure,
+:root.cds[data-ui-style='mac-codex'] .ref-center--agent-layout [data-cds='chat-stream'] .ref-msg-slot,
+:root.cds[data-ui-style='mac-codex'] .ref-center--agent-layout [data-cds='chat-stream'] .ref-msg-sticky-user-wrap,
+:root.cds[data-ui-style='mac-codex'] .ref-center--agent-layout [data-cds='chat-stream'] .ref-msg-row-measure {
 	align-self: stretch;
 	width: 100%;
 	max-width: 100%;
+	box-sizing: border-box;
+}
+
+/*
+ * Empty agent preflight rows: ChatMarkdown(preflight) returns null, leaving an
+ * empty slot/body. The old :has(.ref-md-root:empty) rule never matched, so the
+ * hollow row + flex gap floated the assistant away from the user bubble.
+ */
+:root.cds [data-cds='chat-stream'] .ref-msg-preflight-row:not(:has(.ref-md-root)),
+:root.cds [data-cds='chat-stream'] .ref-msg-preflight-row:has(.ref-md-root--agent-chat:empty) {
+	display: none !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	height: 0 !important;
+	min-height: 0 !important;
+	overflow: hidden;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -94,10 +125,11 @@
 }
 
 .cds-user-message-row {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	align-items: flex-end;
-	gap: 4px;
+	gap: 0;
 	width: 100%;
 	min-width: 0;
 }
@@ -153,16 +185,23 @@
 }
 
 .cds-user-message-row .cds-message-actions {
+	/* Out of flow so opacity:0 Copy/Edit does not invent a gap under short bubbles */
+	position: absolute;
+	top: calc(100% + 2px);
+	right: 0;
 	opacity: 0;
 	justify-content: flex-end;
 	padding-top: 0;
 	padding-inline: 4px;
+	pointer-events: none;
+	z-index: 2;
 }
 
 .cds-user-message-row:hover .cds-message-actions,
 .cds-user-message-row:focus-within .cds-message-actions,
 .cds-user-message-row .cds-message-actions:focus-within {
 	opacity: 1;
+	pointer-events: auto;
 }
 
 @keyframes cds-message-fade-up {

@@ -1500,6 +1500,20 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 		if (!useAgentSplit) return null;
 
 		const { agentOrPlanStreaming, liveThoughtMeta } = computeAssistantRuntime(assistantIdx);
+		/**
+		 * Finished prose-only agent turns: ChatMarkdown(preflight) returns null.
+		 * Do not mount a hollow preflight row — flex gap would separate the user
+		 * bubble from the assistant outcome (the post-#88 “floating greeting” look).
+		 * Streaming / live thought / tool-protocol turns still mount preflight.
+		 */
+		if (
+			!agentOrPlanStreaming &&
+			!liveThoughtMeta &&
+			!assistantMessageUsesAgentToolProtocol(m.content) &&
+			composerMode === 'agent'
+		) {
+			return null;
+		}
 
 		// 完整复用 assistant 气泡的双层 DOM（slot + body），让浏览器自动产出与下方
 		// assistant 气泡 .ref-md-root--agent-chat 完全相同的内容宽度，无须任何手动计算。
