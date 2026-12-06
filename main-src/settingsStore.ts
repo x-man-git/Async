@@ -213,7 +213,7 @@ type PluginMcpServerOverride = {
 };
 
 export type ShellSettings = {
-	/** 界面语言：zh-CN 简体中文（默认）、en 英文 */
+	/** 界面语言：en 英文（默认）、zh-CN 简体中文 */
 	language?: 'zh-CN' | 'en';
 	/** @deprecated 已由每条模型的 paradigm 取代，保留仅兼容旧 settings.json */
 	llm?: {
@@ -302,7 +302,7 @@ export type ShellSettings = {
 };
 
 const defaultSettings: ShellSettings = {
-	language: 'zh-CN',
+	language: 'en',
 	thinkingLevel: 'medium',
 	recentWorkspaces: [],
 	lastOpenedWorkspace: null,
