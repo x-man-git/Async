@@ -51,7 +51,7 @@ nvm use 20
 ssh licl@192.168.1.201
 
 cd ~
-git clone https://github.com/ZYKJShadow/Async.git Async
+git clone https://github.com/x-man-git/Async.git Async
 cd Async
 git checkout feat/macos-auto-update-support
 ```

@@ -246,16 +246,7 @@ The renderer may use `localStorage` for lightweight UI state, but the authoritat
 ### Install and Run
 
 ```bash
-git clone https://github.com/ZYKJShadow/Async.git
-cd Async
-npm install
-npm run desktop
-```
-
-If you prefer Gitee:
-
-```bash
-git clone https://gitee.com/shadowsocks_z/Async.git
+git clone https://github.com/x-man-git/Async.git
 cd Async
 npm install
 npm run desktop
@@ -279,9 +270,11 @@ We are grateful to the open-source community and projects like Claude Code that 
 
 ## Community
 
-Have questions, ideas, or just want to chat with a community of developers?
+Questions, ideas, or bug reports? Please open a GitHub Issue:
 
-- **Forum**: [linux.do](https://linux.do/) — Join the discussion, share your setup, report issues, and stick around.
+- **Issues**: [github.com/x-man-git/Async/issues](https://github.com/x-man-git/Async/issues)
+
+Maintained by [X](https://github.com/x-man-git), based in Singapore.
 
 ---
 

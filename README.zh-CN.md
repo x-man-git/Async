@@ -254,16 +254,7 @@ Async/
 ### 安装与运行
 
 ```bash
-git clone https://github.com/ZYKJShadow/Async.git
-cd Async
-npm install
-npm run desktop
-```
-
-如果你更习惯 Gitee：
-
-```bash
-git clone https://gitee.com/shadowsocks_z/Async.git
+git clone https://github.com/x-man-git/Async.git
 cd Async
 npm install
 npm run desktop
@@ -287,9 +278,11 @@ npm run icons        # 从 SVG 生成应用图标
 
 ## 社区交流
 
-有问题、有想法，或者就是想和一群搞开发的人聊聊？
+有问题、想法或缺陷反馈，请通过 GitHub Issues 联系：
 
-- **论坛**：[linux.do](https://linux.do/) —— 来这里讨论、分享你的配置、反馈问题，欢迎常驻。
+- **Issues**：[github.com/x-man-git/Async/issues](https://github.com/x-man-git/Async/issues)
+
+由 [X](https://github.com/x-man-git) 维护，常驻新加坡。
 
 ---
 
