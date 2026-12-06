@@ -36,6 +36,9 @@ import { TeamPlanReviewPanel } from './TeamPlanReviewPanel';
 import { TeamPlanRevisionCard } from './TeamPlanRevisionCard';
 import { TeamRoleAvatar } from './TeamRoleAvatar';
 import { UserMessageRich } from './UserMessageRich';
+import { AssistantMessageHeader } from './cds/chat/AssistantMessageHeader';
+import { MessageActions } from './cds/chat/MessageActions';
+import { useScrollFadeMask } from './cds/chat/useScrollFadeMask';
 import {
 	assistantMessageUsesAgentToolProtocol,
 	extractLastTodosFromContent,
@@ -1373,7 +1376,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 						<button
 							type="button"
 							className="ref-msg-user"
-							data-cds="user-message"
+							data-cds="UserMessage"
 							disabled={awaitingReply}
 							title={awaitingReply ? t('app.userMsgGenerating') : t('app.userMsgEditHint')}
 							onClick={() => {
@@ -1405,18 +1408,22 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 				: 'all';
 
 			return (
-				<div key={`a-${convoKey}-${i}`} data-cds="assistant" className="ref-msg-slot ref-msg-slot--assistant">
-					<div className="ref-msg-assistant-body">
+				<div
+					key={`a-${convoKey}-${i}`}
+					data-cds="AssistantMessage"
+					className="ref-msg-slot ref-msg-slot--assistant cds-assistant-message"
+				>
+					<div className="ref-msg-assistant-body cds-assistant-message-body">
 						{pendingEmptyAssistant ? (
 							<>
-								<span className="ref-bubble-pending" aria-hidden>
+								<span className="ref-bubble-pending timeline-quiet-dots" aria-hidden>
 									<span className="ref-bubble-pending-dot" />
 									<span className="ref-bubble-pending-dot" />
 									<span className="ref-bubble-pending-dot" />
 								</span>
 								{assistantTurnFocusFillPx > 0 ? (
 									<div
-										className="ref-md-root ref-md-root--agent-chat"
+										className="cds-prose cds-assistant-stream ref-md-root ref-md-root--agent-chat"
 										data-turn-focus-fill-px={String(assistantTurnFocusFillPx)}
 										style={{ paddingBottom: `${assistantTurnFocusFillPx}px` }}
 										aria-hidden
@@ -1424,37 +1431,45 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 								) : null}
 							</>
 						) : (
-							<ChatMarkdown
-								content={m.content}
-								agentUi={
-									composerMode === 'plan' ||
-									composerMode === 'agent' ||
-									assistantMessageUsesAgentToolProtocol(m.content)
-								}
-								assistantBubbleVariant={
-									m.role === 'assistant' && isChatAssistantErrorLine(m.content, t)
-										? 'error'
-										: 'default'
-								}
-								planUi={composerMode === 'plan'}
-								workspaceRoot={workspace}
-								onOpenAgentFile={onOpenAgentConversationFile}
-								onRunCommand={onRunCommand}
-								streamingToolPreview={agentOrPlanStreaming ? streamingToolPreview : null}
-								showAgentWorking={agentOrPlanStreaming}
-								hidePendingActivityTextCluster
-								liveAgentBlocksState={agentOrPlanStreaming ? liveAssistantBlocks : null}
-								liveThoughtMeta={agentOrPlanStreaming ? liveThoughtMeta : null}
-								revertedPaths={revertedFiles}
-								revertedChangeKeys={revertedChangeKeys}
-								allowAgentFileActions={
-									composerMode === 'agent' && !awaitingReply && i === lastAssistantMessageIndex
-								}
-								skipPlanTodo
-								renderMode={chatRenderMode}
-								typewriter={isLast && awaitingReply}
-								turnFocusFillPx={assistantTurnFocusFillPx}
-							/>
+							<>
+								{!useAgentSplit || chatRenderMode === 'outcome' || chatRenderMode === 'all' ? (
+									<AssistantMessageHeader modelName={composerMode === 'agent' || composerMode === 'plan' ? 'Codex' : null} />
+								) : null}
+								<ChatMarkdown
+									content={m.content}
+									agentUi={
+										composerMode === 'plan' ||
+										composerMode === 'agent' ||
+										assistantMessageUsesAgentToolProtocol(m.content)
+									}
+									assistantBubbleVariant={
+										m.role === 'assistant' && isChatAssistantErrorLine(m.content, t)
+											? 'error'
+											: 'default'
+									}
+									planUi={composerMode === 'plan'}
+									workspaceRoot={workspace}
+									onOpenAgentFile={onOpenAgentConversationFile}
+									onRunCommand={onRunCommand}
+									streamingToolPreview={agentOrPlanStreaming ? streamingToolPreview : null}
+									showAgentWorking={agentOrPlanStreaming}
+									hidePendingActivityTextCluster
+									liveAgentBlocksState={agentOrPlanStreaming ? liveAssistantBlocks : null}
+									liveThoughtMeta={agentOrPlanStreaming ? liveThoughtMeta : null}
+									revertedPaths={revertedFiles}
+									revertedChangeKeys={revertedChangeKeys}
+									allowAgentFileActions={
+										composerMode === 'agent' && !awaitingReply && i === lastAssistantMessageIndex
+									}
+									skipPlanTodo
+									renderMode={chatRenderMode}
+									typewriter={isLast && awaitingReply}
+									turnFocusFillPx={assistantTurnFocusFillPx}
+								/>
+								{!awaitingReply || !isLast ? (
+									<MessageActions text={m.content} ariaLabel="Assistant message actions" />
+								) : null}
+							</>
 						)}
 					</div>
 				</div>
@@ -1496,8 +1511,11 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 			className: 'ref-msg-row-measure ref-msg-preflight-row',
 			dataPreflightFor: assistantIdx,
 			content: (
-				<div data-cds="assistant" className="ref-msg-slot ref-msg-slot--assistant ref-msg-slot--preflight">
-					<div className="ref-msg-assistant-body">
+				<div
+					data-cds="AssistantMessage"
+					className="ref-msg-slot ref-msg-slot--assistant ref-msg-slot--preflight cds-assistant-message"
+				>
+					<div className="ref-msg-assistant-body cds-assistant-message-body">
 						<ChatMarkdown
 							content={m.content}
 							agentUi
@@ -1554,8 +1572,11 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 		stickyUserIndex: null,
 		className: 'ref-msg-row-measure ref-msg-row-measure--assistant',
 		content: (
-			<div data-cds="assistant" className="ref-msg-slot ref-msg-slot--assistant ref-msg-slot--sub-agents">
-				<div className="ref-msg-assistant-body">{subAgentTaskCards}</div>
+			<div
+				data-cds="AssistantMessage"
+				className="ref-msg-slot ref-msg-slot--assistant ref-msg-slot--sub-agents cds-assistant-message"
+			>
+				<div className="ref-msg-assistant-body cds-assistant-message-body">{subAgentTaskCards}</div>
 			</div>
 		),
 	});
@@ -1649,8 +1670,12 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 			className: 'ref-msg-row-measure ref-msg-row-measure--team-leader',
 			dataContentBottom: true,
 			content: (
-				<div data-cds="assistant" className="ref-msg-slot ref-msg-slot--assistant">
-					<div className="ref-msg-assistant-body">
+				<div
+					data-cds="AssistantMessage"
+					className="ref-msg-slot ref-msg-slot--assistant cds-assistant-message"
+				>
+					<div className="ref-msg-assistant-body cds-assistant-message-body">
+						<AssistantMessageHeader modelName="Codex" />
 						<ChatMarkdown
 							content={content}
 							agentUi
@@ -1666,6 +1691,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 							skipPlanTodo
 							typewriter={isWorking}
 						/>
+						{!isWorking ? <MessageActions text={content} /> : null}
 					</div>
 				</div>
 			),
@@ -1688,8 +1714,12 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 			className: 'ref-msg-row-measure ref-msg-row-measure--team-leader',
 			dataContentBottom: true,
 			content: (
-				<div data-cds="assistant" className="ref-msg-slot ref-msg-slot--assistant">
-					<div className="ref-msg-assistant-body">
+				<div
+					data-cds="AssistantMessage"
+					className="ref-msg-slot ref-msg-slot--assistant cds-assistant-message"
+				>
+					<div className="ref-msg-assistant-body cds-assistant-message-body">
+						<AssistantMessageHeader modelName="Codex" />
 						<ChatMarkdown
 							content={content}
 							agentUi
@@ -1701,6 +1731,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 							revertedChangeKeys={revertedChangeKeys}
 							skipPlanTodo
 						/>
+						<MessageActions text={content} />
 					</div>
 				</div>
 			),
@@ -1733,7 +1764,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 			className: 'ref-msg-row-measure ref-msg-row-measure--team-item',
 			dataContentBottom: true,
 			content: (
-				<div data-cds="assistant" className="ref-msg-slot ref-msg-slot--assistant ref-msg-slot--team-item">
+				<div data-cds="AssistantMessage" className="ref-msg-slot ref-msg-slot--assistant ref-msg-slot--team-item cds-assistant-message">
 					<button
 						type="button"
 						className={`ref-team-timeline-item ${teamSession?.selectedTaskId === item.id ? 'is-active' : ''}`}
@@ -1789,7 +1820,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 						className: 'ref-msg-row-measure ref-msg-row-measure--team-plan',
 						dataContentBottom: true,
 						content: (
-							<div data-cds="assistant" className="ref-msg-slot ref-msg-slot--assistant ref-msg-slot--team-plan">
+							<div data-cds="AssistantMessage" className="ref-msg-slot ref-msg-slot--assistant ref-msg-slot--team-plan cds-assistant-message">
 								<TeamPlanReviewPanel
 									proposal={entry.proposal}
 									hideSummary={entry.hideSummary}
@@ -1815,7 +1846,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 						className: 'ref-msg-row-measure ref-msg-row-measure--team-plan',
 						dataContentBottom: true,
 						content: (
-							<div data-cds="assistant" className="ref-msg-slot ref-msg-slot--assistant ref-msg-slot--team-plan">
+							<div data-cds="AssistantMessage" className="ref-msg-slot ref-msg-slot--assistant ref-msg-slot--team-plan cds-assistant-message">
 								<TeamPlanRevisionCard
 									revision={entry.revision}
 									onHeightMayChange={notifyTeamCardLayoutChange}
@@ -2033,8 +2064,20 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 		setChatPanelFileDragOver(false);
 	};
 
+	const scrollFade = useScrollFadeMask(messagesViewportRef, { enabled: hasConversation });
+	const handleMessagesScroll = useCallback(() => {
+		onMessagesScroll();
+		scrollFade.onScroll();
+	}, [onMessagesScroll, scrollFade]);
+
 	const messagesEl = hasConversation ? (
-		<div className="ref-messages" data-cds="chat-stream" ref={messagesViewportRef} onScroll={onMessagesScroll}>
+		<div
+			className="ref-messages cds-messages-scroll-fade"
+			data-cds="chat-stream"
+			ref={messagesViewportRef}
+			onScroll={handleMessagesScroll}
+			style={scrollFade.style}
+		>
 			<div
 				key={`messages-track-${conversationRenderKey}`}
 				className="ref-messages-track"

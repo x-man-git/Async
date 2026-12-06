@@ -27,9 +27,22 @@ Theme **product** UI (presets, accent/background pickers, Appearance nav) is rem
 
 `runCodexChatTurn` maps App Server `item/*` onto `async-shell:chat`. Approvals use Allow once / Always allow / Deny. Team / ask / debug may still use the legacy loop.
 
+## Agent reply stream (CDS modules)
+
+Assistant turns render as `data-cds="AssistantMessage"` (not a `.ref-md-*` skin):
+
+| Concern | Module |
+| --- | --- |
+| Prose + fences | `src/cds/chat/cdsMarkdownComponents.tsx` + `cds-prose` |
+| Code blocks | `src/cds/chat/CodeBlock.tsx` + warm Shiki (`cdsWarmShikiTheme`) |
+| Thinking | `src/cds/chat/ThinkingAccordion.tsx` (quiet-dots / Thought for Xs) |
+| Actions | `src/cds/chat/MessageActions.tsx` |
+| Scroll fade | `src/cds/chat/useScrollFadeMask.ts` (7-stop; top fade zeros near sticky users) |
+
 ## Known leftovers vs AGENTS.md
 
 - Terminal window and built-in browser panel still carry older control chrome (tokens updated; not rebuilt control-by-control).
 - Some settings subforms still use hardcoded neutrals.
-- Message list does not use the full 7-stop scroll-fade mask (conflicts with sticky user bubble).
-- Shiki still uses GitHub syntax themes (blue keywords).
+- Top edge of the message-list scroll fade is suppressed while sticky user bubbles are active (bottom/mid fade still apply).
+- Sidebar file-preview Shiki may still use GitHub themes; **in-stream** chat fences use the warm CDS theme.
+- Springs remain CSS cubic-bezier equivalents (no framer-motion dependency).
