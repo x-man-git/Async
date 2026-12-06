@@ -33,8 +33,8 @@ export function useScrollFadeMask(
 		const isAtBottom = scrollTop + clientHeight >= scrollHeight - 2;
 
 		// Sticky user bubbles occupy the top; keep top fade off near top and
-		// when a sticky row is actively pinned (data-sticky-active).
-		const stickyActive = Boolean(el.querySelector('.ref-msg-row-measure.is-sticky-active, .ref-turn-container.is-sticky-user'));
+		// while a sticky user wrap is present in the viewport.
+		const stickyActive = Boolean(el.querySelector('.ref-msg-sticky-user-wrap'));
 		setFadeTop(isAtTop || stickyActive ? 0 : fadeSize);
 		setFadeBottom(isAtBottom ? 0 : fadeSize);
 	}, [viewportRef, fadeSize, enabled]);

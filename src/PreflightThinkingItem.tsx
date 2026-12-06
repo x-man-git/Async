@@ -47,6 +47,7 @@ export const PreflightThinkingItem = memo(function PreflightThinkingItem({
 			isThinkingLive={isLive}
 			elapsedSeconds={elapsedSeconds}
 			thoughtText={reasoningBody}
+			defaultCollapsed
 		>
 			{hasBody ? (
 				<div className="cds-prose cds-thinking-md">

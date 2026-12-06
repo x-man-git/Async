@@ -3,8 +3,9 @@
  * Live: clay 3-dot `.timeline-quiet-dots` (1.9s). Done: “Thought for Xs”.
  * CSS Grid 0fr↔1fr expand; left clay hairline on thought body.
  * While live, expansion is locked open (mutex) to avoid viewport jumps.
+ * Copy as quote mirrors open-claude-ui ThinkingAccordion.
  */
-import { memo, useCallback, useState, type ReactNode } from 'react';
+import { memo, useCallback, useState, type MouseEvent, type ReactNode } from 'react';
 import { useI18n } from '../../i18n';
 
 export type ThinkingAccordionProps = {
@@ -20,7 +21,10 @@ export type ThinkingAccordionProps = {
 	defaultCollapsed?: boolean;
 	/** Force collapsed when following tool-like work unless user toggled */
 	preferCollapsed?: boolean;
+	onCopyQuote?: (text: string) => void;
 };
+
+const COPY_DECAY_MS = 2000;
 
 export const ThinkingAccordion = memo(function ThinkingAccordion({
 	thoughtText = '',
@@ -31,13 +35,14 @@ export const ThinkingAccordion = memo(function ThinkingAccordion({
 	className = '',
 	defaultCollapsed = false,
 	preferCollapsed = false,
+	onCopyQuote,
 }: ThinkingAccordionProps) {
 	const { t } = useI18n();
 	const [userExpanded, setUserExpanded] = useState(!defaultCollapsed && !preferCollapsed);
 	const [userToggled, setUserToggled] = useState(false);
+	const [didCopy, setDidCopy] = useState(false);
 
-	const hasBody =
-		Boolean(children) || thoughtText.trim().length > 0;
+	const hasBody = Boolean(children) || thoughtText.trim().length > 0;
 
 	if (!hasBody && !isThinkingLive) {
 		return null;
@@ -54,6 +59,23 @@ export const ThinkingAccordion = memo(function ThinkingAccordion({
 		setUserExpanded((prev) => !prev);
 	}, [isThinkingLive]);
 
+	const handleCopyQuote = useCallback(
+		(e: MouseEvent) => {
+			e.stopPropagation();
+			const raw = thoughtText.trim();
+			if (!raw) {
+				return;
+			}
+			const quoted = `> ${raw.split('\n').join('\n> ')}`;
+			void navigator.clipboard.writeText(quoted).then(() => {
+				setDidCopy(true);
+				onCopyQuote?.(raw);
+				window.setTimeout(() => setDidCopy(false), COPY_DECAY_MS);
+			});
+		},
+		[thoughtText, onCopyQuote]
+	);
+
 	const sec = Math.max(0, elapsedSeconds);
 	const secLabel = sec < 10 ? sec.toFixed(1) : String(Math.round(sec));
 	const headline = isThinkingLive
@@ -69,32 +91,44 @@ export const ThinkingAccordion = memo(function ThinkingAccordion({
 				isThinkingLive ? ' is-live' : ' is-done'
 			}${className ? ` ${className}` : ''}`}
 		>
-			<button
-				type="button"
-				className="cds-thinking-toggle"
-				disabled={isThinkingLive}
-				aria-expanded={isOpen}
-				onClick={handleToggle}
-			>
-				{isThinkingLive ? (
-					<span className="timeline-quiet-dots" aria-hidden>
-						<span />
-						<span />
-						<span />
-					</span>
-				) : (
-					<span className="cds-thinking-dot" aria-hidden />
-				)}
-				<span className="cds-thinking-label">{headline}</span>
-				{!isThinkingLive ? (
-					<span
-						className={`cds-thinking-chevron${isOpen ? ' is-open' : ''}`}
-						aria-hidden
+			<div className="cds-thinking-head">
+				<button
+					type="button"
+					className="cds-thinking-toggle"
+					disabled={isThinkingLive}
+					aria-expanded={isOpen}
+					onClick={handleToggle}
+				>
+					{isThinkingLive ? (
+						<span className="timeline-quiet-dots" aria-hidden>
+							<span />
+							<span />
+							<span />
+						</span>
+					) : (
+						<span className="cds-thinking-dot" aria-hidden />
+					)}
+					<span className="cds-thinking-label">{headline}</span>
+					{!isThinkingLive ? (
+						<span
+							className={`cds-thinking-chevron${isOpen ? ' is-open' : ''}`}
+							aria-hidden
+						>
+							▾
+						</span>
+					) : null}
+				</button>
+				{thoughtText.trim() ? (
+					<button
+						type="button"
+						className="cds-thinking-copy-quote"
+						onClick={handleCopyQuote}
+						title="Copy as quote"
 					>
-						▾
-					</span>
+						{didCopy ? '✓ Copied' : 'Copy as quote'}
+					</button>
 				) : null}
-			</button>
+			</div>
 
 			<div
 				className="cds-thinking-grid"
