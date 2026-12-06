@@ -50,5 +50,6 @@ describe('CDS thread layout contracts', () => {
 		expect(css).toContain("[data-cds='chat-stream'] .ref-messages-track");
 		expect(css).toContain('align-items: stretch');
 		expect(css).toContain('--cds-bg-user-message: rgba(255, 255, 255, 0.1)');
+		expect(css).toContain('width: min(100%, 760px)');
 	});
 });
