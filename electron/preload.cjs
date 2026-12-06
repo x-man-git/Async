@@ -118,6 +118,13 @@ const INVOKE_CHANNELS = new Set([
 	'chat:send',
 	'chat:editResend',
 	'chat:abort',
+	'codex:status',
+	'codex:ensure',
+	'codex:loginApiKey',
+	'codex:threadStart',
+	'codex:turnStart',
+	'codex:respondServerRequest',
+	'codex:stop',
 	'fs:readFile',
 	'fs:readTextPreview',
 	'fs:writeFile',
@@ -544,5 +551,19 @@ contextBridge.exposeInMainWorld('asyncShell', {
 		const id = ++trayCommandSeq;
 		trayCommandHandlers.set(id, callback);
 		return () => trayCommandHandlers.delete(id);
+	},
+	subscribeCodexEvent(callback) {
+		const handler = (_e, payload) => {
+			callback(payload);
+		};
+		ipcRenderer.on('codex:event', handler);
+		return () => ipcRenderer.removeListener('codex:event', handler);
+	},
+	subscribeCodexStatus(callback) {
+		const handler = (_e, payload) => {
+			callback(payload);
+		};
+		ipcRenderer.on('codex:status', handler);
+		return () => ipcRenderer.removeListener('codex:status', handler);
 	},
 });

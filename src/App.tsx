@@ -99,7 +99,6 @@ import { useAgentFileReview } from './hooks/useAgentFileReview';
 import { useComposer } from './hooks/useComposer';
 import { streamingStore, useStreaming } from './streamingStore';
 import { ensureDraftHasLiveBlocks } from './streamInflightSnapshot';
-import { DevProfiler } from './devProfiler';
 import { useEditorTabs, type EditorInlineDiffState, clampEditorTerminalHeight } from './hooks/useEditorTabs';
 import { useResizeRails } from './hooks/useResizeRails';
 import { useUiZoom } from './hooks/useUiZoom';
@@ -169,7 +168,6 @@ import {
 	workspaceLauncherLabel,
 } from './app/workspaceLaunchers';
 
-const EditorMainPanel = lazy(() => import('./EditorMainPanel').then((m) => ({ default: m.EditorMainPanel })));
 const AgentBrowserWindowSurface = lazy(() =>
 	import('./AgentBrowserWindowSurface').then((m) => ({ default: m.AgentBrowserWindowSurface }))
 );
@@ -927,9 +925,11 @@ function AppMainWorkspaceInner() {
 		markThreadUnread: markAgentThreadUnread,
 	});
 
-	const [layoutMode, setLayoutMode] = useState<LayoutMode>(() =>
-		layoutPinnedBySurface && appSurface ? appSurface : 'agent'
-	);
+	const [layoutMode] = useState<LayoutMode>('agent');
+	const setLayoutMode = useCallback((mode: LayoutMode | ((prev: LayoutMode) => LayoutMode)) => {
+		void (typeof mode === 'function' ? mode('agent') : mode);
+		/* Agent-only workspace: layout switches to editor are ignored. */
+	}, []);
 	const [layoutWindowAvailability, setLayoutWindowAvailability] = useState<Record<LayoutMode, boolean>>({
 		agent: false,
 		editor: false,
@@ -1160,7 +1160,7 @@ function AppMainWorkspaceInner() {
 
 	const visibleThreads = useMemo(() => threads.filter((thread) => thread.hasUserMessages), [threads]);
 
-	const { todayThreads, archivedThreads } = useMemo(() => {
+	const { todayThreads: _todayThreads, archivedThreads: _archivedThreads } = useMemo(() => {
 		const q = threadSearch.trim().toLowerCase();
 		const list = q
 			? visibleThreads.filter(
@@ -1382,8 +1382,8 @@ function AppMainWorkspaceInner() {
 		}
 		return agentReviewPendingByThread[currentId] ?? EMPTY_AGENT_PENDING_PATCHES;
 	}, [currentId, agentReviewPendingByThread]);
-	const canToggleTerminal = layoutMode === 'editor' && !!workspace;
-	const canToggleDiffPanel = layoutMode === 'agent';
+	const canToggleTerminal = false;
+	const canToggleDiffPanel = true;
 	const currentThreadIndex = currentId ? threadsChrono.findIndex((thread) => thread.id === currentId) : -1;
 	const canGoPrevThread = currentThreadIndex >= 0 && currentThreadIndex < threadsChrono.length - 1;
 	const canGoNextThread = currentThreadIndex > 0;
@@ -2360,23 +2360,32 @@ function AppMainWorkspaceInner() {
 
 	const handleOpenWorkspaceSkillFile = useCallback(
 		(rel: string) => {
-			setLayoutMode('editor');
-			void openFileInTab(rel);
+			void openAgentSidebarFilePreview(rel);
 		},
-		[openFileInTab]
+		[openAgentSidebarFilePreview]
 	);
 
 	const {
 		handleOpenAgentLayoutWindow,
 		handleOpenEditorLayoutWindow,
+		handleReturnToAgentLayout,
+		handleEnterEditorLayout,
 	} = useLayoutWindows({
 		shell,
 		shellLayoutStorageKey,
-		setLayoutMode,
 		composerRichBottomRef,
 		composerRichHeroRef,
 		refreshLayoutWindowAvailability,
 	});
+	void handleOpenEditorLayoutWindow;
+	void handleEnterEditorLayout;
+	void handleReturnToAgentLayout;
+	void handleOpenAgentLayoutWindow;
+	void layoutWindowAvailability;
+	void terminalMenuOpen;
+	void fileMenuNewEditorWindow;
+	void spawnEditorTerminal;
+	void setThreadSearch;
 
 	const handleDeleteWorkspaceSkillDisk = useCallback(async (skillMdRel: string): Promise<boolean> => {
 		if (!shell) return false;
@@ -4060,56 +4069,42 @@ function AppMainWorkspaceInner() {
 		]
 	);
 
+	void handleCloseEditorChatMore;
+	void renderThreadItem;
+	void editorMainPanelProps;
+	void editorLeftSidebarProps;
+
 	const shellWorkspaceCenterMain = useMemo(() => {
-		if (layoutMode === 'agent') {
-			return (
-				<AgentAgentCenterColumn
-					t={t}
-					hasConversation={hasConversation}
-					workspace={workspace}
-					workspaceBasename={workspaceBasename}
-					currentThreadTitle={currentThreadTitle}
-					onPlanNewIdea={onPlanNewIdea}
-					hasAgentPlanSidebarContent={hasAgentPlanSidebarContent}
-					agentRightSidebarOpen={agentRightSidebarOpen}
-					agentRightSidebarView={agentRightSidebarView}
-					toggleAgentRightSidebarView={toggleAgentRightSidebarView}
-					onOpenWorkspaceFolder={revealWorkspaceInOs}
-					onOpenBrowserWindow={() => {
-						void shell?.invoke('browser:openWindow').catch(() => {
-							/* ignore */
-						});
-					}}
-					onLaunchWorkspaceWithTool={(tool) => {
-						void launchWorkspaceWithTool(tool);
-					}}
-					chatPanelProps={agentChatPanelProps}
-				/>
-			);
-		}
 		return (
-			<Suspense
-				fallback={
-					<main
-						className="ref-center ref-center--editor-workspace ref-center--editor-shell"
-						aria-label={t('app.editorWorkspaceMainAria')}
-						aria-busy="true"
-					>
-						<div className="ref-editor-center-split" />
-					</main>
-				}
-			>
-				<DevProfiler id="EditorMainPanel">
-					<EditorMainPanel {...editorMainPanelProps} />
-				</DevProfiler>
-			</Suspense>
+			<AgentAgentCenterColumn
+				t={t}
+				hasConversation={hasConversation}
+				workspace={workspace}
+				workspaceBasename={workspaceBasename}
+				currentThreadTitle={currentThreadTitle}
+				onPlanNewIdea={onPlanNewIdea}
+				hasAgentPlanSidebarContent={hasAgentPlanSidebarContent}
+				agentRightSidebarOpen={agentRightSidebarOpen}
+				agentRightSidebarView={agentRightSidebarView}
+				toggleAgentRightSidebarView={toggleAgentRightSidebarView}
+				onOpenWorkspaceFolder={revealWorkspaceInOs}
+				onOpenBrowserWindow={() => {
+					void shell?.invoke('browser:openWindow').catch(() => {
+						/* ignore */
+					});
+				}}
+				onLaunchWorkspaceWithTool={(tool) => {
+					void launchWorkspaceWithTool(tool);
+				}}
+				chatPanelProps={agentChatPanelProps}
+			/>
 		);
 	}, [
-		layoutMode,
 		t,
 		hasConversation,
 		workspace,
 		workspaceBasename,
+		currentThreadTitle,
 		onPlanNewIdea,
 		revealWorkspaceInOs,
 		hasAgentPlanSidebarContent,
@@ -4119,96 +4114,37 @@ function AppMainWorkspaceInner() {
 		shell,
 		launchWorkspaceWithTool,
 		agentChatPanelProps,
-		editorMainPanelProps,
 	]);
 
 	const shellLeftRailGroupProps = useMemo(
 		(): ShellLeftRailGroupProps => ({
-			layoutMode,
 			leftSidebarOpen,
 			t,
 			beginResizeLeft,
 			resetRailWidths,
 			agentLeftSidebarProps,
-			editorLeftSidebarProps,
 		}),
-		[
-			layoutMode,
-			leftSidebarOpen,
-			t,
-			beginResizeLeft,
-			resetRailWidths,
-			agentLeftSidebarProps,
-			editorLeftSidebarProps,
-		]
+		[leftSidebarOpen, t, beginResizeLeft, resetRailWidths, agentLeftSidebarProps]
 	);
 
 	const shellCenterRightGroupProps = useMemo(
 		(): ShellCenterRightGroupProps => ({
-			layoutMode,
 			agentRightSidebarOpen,
 			t,
 			centerMain: shellWorkspaceCenterMain,
-			hasConversation,
-			onPlanNewIdea,
 			agentChatPanelProps,
 			agentRightSidebarProps,
 			beginResizeRight,
 			resetRailWidths,
-			threadsChrono,
-			currentId,
-			onSelectThread,
-			confirmDeleteId,
-			onDeleteThread,
-			editorThreadHistoryOpen,
-			setEditorThreadHistoryOpen,
-			editorChatMoreOpen,
-			setEditorChatMoreOpen,
-			editorHistoryMenuRef,
-			editorMoreMenuRef,
-			threadSearch,
-			setThreadSearch,
-			todayThreads,
-			archivedThreads,
-			renderThreadItem,
-			setComposerModePersist,
-			onNewThread,
-			setWorkspaceToolsOpen,
-			handleCloseEditorChatMore,
-			handleOpenSettingsGeneral,
 		}),
 		[
-			layoutMode,
 			agentRightSidebarOpen,
 			t,
 			shellWorkspaceCenterMain,
-			hasConversation,
-			onPlanNewIdea,
 			agentChatPanelProps,
 			agentRightSidebarProps,
 			beginResizeRight,
 			resetRailWidths,
-			threadsChrono,
-			currentId,
-			onSelectThread,
-			confirmDeleteId,
-			onDeleteThread,
-			editorThreadHistoryOpen,
-			setEditorThreadHistoryOpen,
-			editorChatMoreOpen,
-			setEditorChatMoreOpen,
-			editorHistoryMenuRef,
-			editorMoreMenuRef,
-			threadSearch,
-			setThreadSearch,
-			todayThreads,
-			archivedThreads,
-			renderThreadItem,
-			setComposerModePersist,
-			onNewThread,
-			setWorkspaceToolsOpen,
-			handleCloseEditorChatMore,
-			handleOpenSettingsGeneral,
 		]
 	);
 
@@ -4371,8 +4307,6 @@ function AppMainWorkspaceInner() {
 			/>
 			<AppShellMenubar
 				layoutMode={layoutMode}
-				hasAgentLayout={layoutWindowAvailability.agent}
-				hasEditorLayout={layoutWindowAvailability.editor}
 				t={t}
 				shell={shell}
 				workspace={workspace}
@@ -4383,13 +4317,11 @@ function AppMainWorkspaceInner() {
 				editMenuRef={editMenuRef}
 				viewMenuRef={viewMenuRef}
 				windowMenuRef={windowMenuRef}
-				terminalMenuRef={terminalMenuRef}
 				helpMenuRef={helpMenuRef}
 				fileMenuOpen={fileMenuOpen}
 				editMenuOpen={editMenuOpen}
 				viewMenuOpen={viewMenuOpen}
 				windowMenuOpen={windowMenuOpen}
-				terminalMenuOpen={terminalMenuOpen}
 				helpMenuOpen={helpMenuOpen}
 				handleToggleFileMenu={handleToggleFileMenu}
 				handleToggleEditMenu={handleToggleEditMenu}
@@ -4397,7 +4329,6 @@ function AppMainWorkspaceInner() {
 				toggleMenubarMenu={toggleMenubarMenu}
 				fileMenuNewFile={fileMenuNewFile}
 				fileMenuNewWindow={fileMenuNewWindow}
-				fileMenuNewEditorWindow={fileMenuNewEditorWindow}
 				fileMenuOpenFile={fileMenuOpenFile}
 				fileMenuOpenFolder={fileMenuOpenFolder}
 				openWorkspaceByPath={openWorkspaceByPath}
@@ -4434,9 +4365,6 @@ function AppMainWorkspaceInner() {
 				windowMenuMinimize={windowMenuMinimize}
 				windowMenuToggleMaximize={windowMenuToggleMaximize}
 				windowMenuCloseWindow={windowMenuCloseWindow}
-				spawnEditorTerminal={spawnEditorTerminal}
-				onReturnToAgentLayout={() => void handleOpenAgentLayoutWindow()}
-				onEnterEditorLayout={() => void handleOpenEditorLayoutWindow()}
 				handleOpenSettingsGeneral={handleOpenSettingsGeneral}
 				handleOpenAutoUpdate={handleOpenAutoUpdate}
 			/>
@@ -4450,7 +4378,6 @@ function AppMainWorkspaceInner() {
 				/>
 			) : (
 				<ShellWorkspaceGrid
-					layoutMode={layoutMode}
 					leftSidebarOpen={leftSidebarOpen}
 					agentRightSidebarOpen={agentRightSidebarOpen}
 					railWidths={railWidths}

@@ -16,14 +16,25 @@
 | `async-shell:ping` | 连通性探测 |
 | `app:getPaths` | 常用路径（userData 等） |
 | `app:getVersion` | 应用版本号 |
-| `app:newWindow` / `app:newEditorWindow` | 新开窗口 |
-| `app:openOrFocusWindowSurface` | 聚焦或打开指定 Surface 窗口 |
+| `app:newWindow` / `app:newEditorWindow` | 新开窗口（`newEditorWindow` 现已折叠为 agent 窗口） |
+| `app:openOrFocusWindowSurface` | 聚焦或打开指定 Surface 窗口（`editor` 请求折叠为 `agent`） |
 | `app:windowGetState` / `app:windowMinimize` / `app:windowToggleMaximize` / `app:windowClose` | 窗口状态与 chrome 控制 |
 | `app:windowSurfaceStatus` | 窗口 Surface 状态上报 |
 | `app:setUnreadBadgeCount` | 设置未读角标 |
 | `app:quit` | 退出应用 |
 | `app:requestOpenSettings` | 请求打开设置页并可带导航 id |
 | `theme:applyChrome` | 按窗口应用原生标题栏主题色 |
+
+## Codex App Server
+
+| 通道 | 职责摘要 | 注册位置 |
+| --- | --- | --- |
+| `codex:status` / `codex:ensure` / `codex:stop` | App Server 生命周期与状态 | `ipc/handlers/codexHandlers.ts` |
+| `codex:loginApiKey` | BYOK / API key 登录 | 同上 |
+| `codex:threadStart` / `codex:turnStart` | 线程与回合 | 同上 |
+| `codex:respondServerRequest` | 回复审批等 server→client 请求 | 同上 |
+
+推送：`codex:event`、`codex:status`（preload：`subscribeCodexEvent` / `subscribeCodexStatus`）。
 
 ## 工作区
 

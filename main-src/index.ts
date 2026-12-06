@@ -16,6 +16,7 @@ import {
 } from '../src/appearanceSettings.js';
 import { initAutoUpdate } from './autoUpdate.js';
 import { disposeBotController, initBotController, syncBotControllerFromSettings } from './bots/botController.js';
+import { disposeCodexAppServer } from './codex/appServerHost.js';
 import { flushBotSessionStore, initBotSessionStore } from './bots/botSessionStore.js';
 import { disposeAppTray, initAppTray } from './appTray.js';
 import { disposeBrowserCaptureProxy } from './browser/browserMitmProxy.js';
@@ -97,6 +98,7 @@ app.on('before-quit', (e) => {
 	void Promise.allSettled([
 		flushPendingSave(),
 		disposeBotController(),
+		disposeCodexAppServer(),
 		disposeBrowserCaptureProxy(),
 		disposePlaywrightBridge(),
 		BrowserSystemProxy.hasSavedState() ? BrowserSystemProxy.disable() : Promise.resolve(),

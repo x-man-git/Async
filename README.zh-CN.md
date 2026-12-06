@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <strong>开源的 Agent-first 桌面工作区 —— Agent、编辑器、Git、终端，一体成型。</strong><br/>
+  <strong>开源的纯 Agent 桌面工作区 —— Agent、Git、终端与工作区产物，一体成型。</strong><br/>
   本地优先、自带模型、完全可控，你的 AI 工作流由你自己做主。
 </p>
 

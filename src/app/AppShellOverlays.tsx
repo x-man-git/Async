@@ -9,7 +9,6 @@ import {
 	type RefObject,
 	type SetStateAction,
 } from 'react';
-import { BrandLogo } from '../BrandLogo';
 import { ComposerAtMenu } from '../ComposerAtMenu';
 import {
 	ComposerPlusMenu,
@@ -216,8 +215,8 @@ export const AppShellOverlays = memo(function AppShellOverlays({
 	settingsOpenPending,
 	closeSettingsPage,
 	settingsPageProps,
-	layoutSwitchPending,
-	layoutSwitchTarget,
+	layoutSwitchPending: _layoutSwitchPending,
+	layoutSwitchTarget: _layoutSwitchTarget,
 	plusMenuOpen,
 	handleClosePlusMenu,
 	plusMenuAnchorRefForDropdown,
@@ -385,19 +384,6 @@ export const AppShellOverlays = memo(function AppShellOverlays({
 					</div>
 				</div>
 			</Activity>
-
-			{layoutSwitchPending && layoutSwitchTarget === 'editor' ? (
-				<div className="ref-layout-switch-loading" role="status" aria-live="polite">
-					<div className="ref-layout-switch-loading-card">
-						<BrandLogo className="ref-layout-switch-loading-logo" size={34} />
-						<div className="ref-layout-switch-loading-copy">
-							<strong>{t('app.switchingToEditor')}</strong>
-							<span>{t('app.switchingToEditorHint')}</span>
-						</div>
-						<span className="ref-layout-switch-loading-spinner" aria-hidden />
-					</div>
-				</div>
-			) : null}
 
 			<ComposerPlusMenu
 				open={plusMenuOpen}

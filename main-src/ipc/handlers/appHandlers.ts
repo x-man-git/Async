@@ -62,15 +62,18 @@ export function registerAppHandlers(): void {
 	});
 
 	ipcMain.handle('app:newEditorWindow', () => {
-		createAppWindow({ blank: true, surface: 'editor' });
+		// Agent-only workspace: former "editor window" entry points open an agent window.
+		createAppWindow({ blank: true, surface: 'agent' });
 		return { ok: true as const };
 	});
 
 	ipcMain.handle('app:windowSurfaceStatus', (event, rawSurface: unknown) => {
-		const surface = parseAppWindowSurface(rawSurface);
-		if (!surface) {
+		const requested = parseAppWindowSurface(rawSurface);
+		if (!requested) {
 			return { ok: false as const, error: 'invalid-surface' as const };
 		}
+		// Collapse legacy editor surface queries onto agent windows.
+		const surface = requested === 'editor' ? 'agent' : requested;
 		const existing = findAppWindowBySurface(surface, {
 			workspaceRoot: senderWorkspaceRoot(event),
 			excludeWebContentsId: event.sender.id,
@@ -79,10 +82,11 @@ export function registerAppHandlers(): void {
 	});
 
 	ipcMain.handle('app:openOrFocusWindowSurface', (event, rawSurface: unknown) => {
-		const surface = parseAppWindowSurface(rawSurface);
-		if (!surface) {
+		const requested = parseAppWindowSurface(rawSurface);
+		if (!requested) {
 			return { ok: false as const, error: 'invalid-surface' as const };
 		}
+		const surface = requested === 'editor' ? 'agent' : requested;
 		const initialWorkspace = senderWorkspaceRoot(event);
 		const existing = findAppWindowBySurface(surface, {
 			workspaceRoot: initialWorkspace,

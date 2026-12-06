@@ -10,7 +10,8 @@ function getMainWindow(): BrowserWindow | null {
 	if (agentWindow) {
 		return agentWindow;
 	}
-	return windows.find((win) => getAppWindowSurfaceForWebContents(win.webContents) === 'editor') ?? null;
+	// Legacy editor-surface windows (pre agent-only) still count as a host window.
+	return windows.find((win) => getAppWindowSurfaceForWebContents(win.webContents) === 'editor') ?? windows[0] ?? null;
 }
 
 function ensureMainWindow(): BrowserWindow {

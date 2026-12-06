@@ -1,48 +1,40 @@
-import { useCallback, type Dispatch, type RefObject, type SetStateAction } from 'react';
+import { useCallback, type RefObject } from 'react';
 import {
 	syncDesktopShellLayoutMode,
 	writeStoredShellLayoutMode,
-	type ShellLayoutMode,
 } from '../app/shellLayoutStorage';
 
 export type UseLayoutWindowsParams = {
 	shell: NonNullable<Window['asyncShell']> | undefined;
 	shellLayoutStorageKey: string;
-	setLayoutMode: Dispatch<SetStateAction<ShellLayoutMode>>;
 	composerRichBottomRef: RefObject<HTMLDivElement | null>;
 	composerRichHeroRef: RefObject<HTMLDivElement | null>;
 	refreshLayoutWindowAvailability: () => Promise<void> | void;
 };
 
 export type UseLayoutWindowsResult = {
+	/** Kept for call-site compatibility; always focuses the agent composer. */
 	handleReturnToAgentLayout: () => void;
+	/** No-op: editor IDE layout has been removed. */
 	handleEnterEditorLayout: () => void;
 	handleOpenAgentLayoutWindow: () => Promise<void>;
+	/** Alias of agent window open — editor surface is collapsed to agent. */
 	handleOpenEditorLayoutWindow: () => Promise<void>;
 };
 
 /**
- * 在「Agent 布局」与「Editor 布局」之间切换；优先打开/聚焦独立窗口，无 shell 时降级为同窗内切布局。
- *
- * 行为与 App.tsx 保持一致：
- *  - 进入 Agent 时下一个微任务把焦点送到 composer（底/英雄区任一存在的）；
- *  - localStorage + IPC 同步双写；
- *  - openOrFocusWindowSurface 失败静默忽略，不抛给 UI。
+ * Agent-only window helpers. Former editor-layout switches are no-ops / redirects.
  */
 export function useLayoutWindows(params: UseLayoutWindowsParams): UseLayoutWindowsResult {
 	const {
 		shell,
 		shellLayoutStorageKey,
-		setLayoutMode,
 		composerRichBottomRef,
 		composerRichHeroRef,
 		refreshLayoutWindowAvailability,
 	} = params;
 
-	const handleReturnToAgentLayout = useCallback(() => {
-		setLayoutMode('agent');
-		writeStoredShellLayoutMode('agent', shellLayoutStorageKey);
-		syncDesktopShellLayoutMode(shell, 'agent');
+	const focusComposer = useCallback(() => {
 		queueMicrotask(() => {
 			if (composerRichBottomRef.current) {
 				composerRichBottomRef.current.focus();
@@ -50,13 +42,18 @@ export function useLayoutWindows(params: UseLayoutWindowsParams): UseLayoutWindo
 				composerRichHeroRef.current?.focus();
 			}
 		});
-	}, [shell, shellLayoutStorageKey, setLayoutMode, composerRichBottomRef, composerRichHeroRef]);
+	}, [composerRichBottomRef, composerRichHeroRef]);
+
+	const handleReturnToAgentLayout = useCallback(() => {
+		writeStoredShellLayoutMode('agent', shellLayoutStorageKey);
+		syncDesktopShellLayoutMode(shell, 'agent');
+		focusComposer();
+	}, [shell, shellLayoutStorageKey, focusComposer]);
 
 	const handleEnterEditorLayout = useCallback(() => {
-		setLayoutMode('editor');
-		writeStoredShellLayoutMode('editor', shellLayoutStorageKey);
-		syncDesktopShellLayoutMode(shell, 'editor');
-	}, [shell, shellLayoutStorageKey, setLayoutMode]);
+		// Editor IDE mode removed — stay on agent workspace.
+		handleReturnToAgentLayout();
+	}, [handleReturnToAgentLayout]);
 
 	const handleOpenAgentLayoutWindow = useCallback(async () => {
 		if (!shell) {
@@ -72,17 +69,9 @@ export function useLayoutWindows(params: UseLayoutWindowsParams): UseLayoutWindo
 	}, [handleReturnToAgentLayout, refreshLayoutWindowAvailability, shell]);
 
 	const handleOpenEditorLayoutWindow = useCallback(async () => {
-		if (!shell) {
-			handleEnterEditorLayout();
-			return;
-		}
-		try {
-			await shell.invoke('app:openOrFocusWindowSurface', 'editor');
-			await refreshLayoutWindowAvailability();
-		} catch {
-			/* ignore */
-		}
-	}, [handleEnterEditorLayout, refreshLayoutWindowAvailability, shell]);
+		// Redirect former editor layout window requests to the agent surface.
+		await handleOpenAgentLayoutWindow();
+	}, [handleOpenAgentLayoutWindow]);
 
 	return {
 		handleReturnToAgentLayout,

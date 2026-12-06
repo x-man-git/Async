@@ -324,9 +324,7 @@ export function useFileOperations(p: UseFileOperationsParams) {
 			}
 			setActiveTabId(tid);
 			setFilePath(rel);
-			if (layoutMode === 'agent') {
-				setLayoutMode('editor');
-			}
+			// Agent-only workspace: do not switch into a Monaco/IDE layout.
 			const s =
 				typeof revealLine === 'number' && Number.isFinite(revealLine) && revealLine > 0
 					? Math.floor(revealLine)

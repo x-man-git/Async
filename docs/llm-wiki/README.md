@@ -20,6 +20,7 @@
 - 想找代码入口和目录职责：看 [仓库地图](./repo-map.md)。
 - 想理解 Electron 主进程、渲染进程和 IPC：看 [运行时架构](./architecture/runtime-architecture.md)；要按通道名查全表：看 [IPC 通道地图](./architecture/ipc-channel-map.md)。
 - 想改 Agent、工具调用、模型路由、Team 模式：看 [Agent 系统](./architecture/agent-system.md)。
+- 想了解 agent-only 壳层、CDS 与 Codex App Server 迁移：看 [Agent-only + Codex 迁移](./architecture/agent-only-codex-migration.md)。
 - 想查线程、设置、计划、`.async/memory`、工作区级 AI 配置：看 [状态与记忆](./architecture/state-and-memory.md)。
 - 想改文件搜索、符号索引、LSP、浏览器工具：看 [工作区智能](./architecture/workspace-intelligence.md)。
 - 想直接修改核心文件：看 [模块页索引](./modules/README.md)。
