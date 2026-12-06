@@ -9,9 +9,15 @@ import {
 } from 'react';
 import type { ChatMessage } from '../threadTypes';
 
-export const MESSAGES_FOLLOW_BOTTOM_BUFFER_PX = 120;
+/** CDS useClaudeScrollPinning: pin when distanceFromBottom <= 40px. */
+export const MESSAGES_PIN_TOLERANCE_PX = 40;
+/** Legacy alias kept for imports; pin physics uses MESSAGES_PIN_TOLERANCE_PX. */
+export const MESSAGES_FOLLOW_BOTTOM_BUFFER_PX = MESSAGES_PIN_TOLERANCE_PX;
 const MESSAGES_MIN_SCROLLABLE_OVERFLOW_PX = 120;
-export const MESSAGES_SCROLL_TO_BOTTOM_BUTTON_DISTANCE_PX = 180;
+/** CDS shows jump control past ~120px from bottom. */
+export const MESSAGES_SCROLL_TO_BOTTOM_BUTTON_DISTANCE_PX = 120;
+/** CDS streaming re-pin cooldown after user input. */
+export const MESSAGES_USER_SCROLL_COOLDOWN_MS = 150;
 const MESSAGES_THREAD_OPEN_SETTLE_DELAY_MS = 420;
 const MESSAGES_THREAD_OPEN_SETTLE_MID_DELAY_MS = 180;
 
@@ -143,7 +149,7 @@ export function measureMessagesScroll(
 		maxScroll,
 		clampedTop,
 		distanceFromBottom,
-		nearBottom: distanceFromBottom < MESSAGES_FOLLOW_BOTTOM_BUFFER_PX,
+		nearBottom: distanceFromBottom <= MESSAGES_PIN_TOLERANCE_PX,
 		canJumpToBottom: maxScroll > MESSAGES_MIN_SCROLLABLE_OVERFLOW_PX,
 	};
 }
@@ -275,8 +281,8 @@ export function useMessagesScroll(params: UseMessagesScrollParams): UseMessagesS
 				clampedTop: rawMetrics.clampedTop,
 				distanceFromBottom: Math.max(0, contentMaxScroll - rawMetrics.clampedTop),
 				nearBottom:
-					Math.max(0, contentMaxScroll - rawMetrics.clampedTop) <
-					MESSAGES_FOLLOW_BOTTOM_BUFFER_PX,
+					Math.max(0, contentMaxScroll - rawMetrics.clampedTop) <=
+					MESSAGES_PIN_TOLERANCE_PX,
 				canJumpToBottom: contentMaxScroll > MESSAGES_MIN_SCROLLABLE_OVERFLOW_PX,
 			};
 			pinMessagesToBottomRef.current = derivePinnedBottomIntent(
@@ -345,6 +351,12 @@ export function useMessagesScroll(params: UseMessagesScrollParams): UseMessagesS
 		[syncMessagesScrollState]
 	);
 
+	const markUserInput = useCallback(() => {
+		lastUserScrollAtRef.current = Date.now();
+		pinMessagesToBottomRef.current = false;
+		clearProgrammaticBottomScrollGuard();
+	}, [clearProgrammaticBottomScrollGuard]);
+
 	const onMessagesScroll = useCallback(() => {
 		if (!programmaticBottomScrollRef.current) {
 			lastUserScrollAtRef.current = Date.now();
@@ -389,7 +401,7 @@ export function useMessagesScroll(params: UseMessagesScrollParams): UseMessagesS
 		if (!pinMessagesToBottomRef.current) {
 			return;
 		}
-		if (Date.now() - lastUserScrollAtRef.current < 150) {
+		if (Date.now() - lastUserScrollAtRef.current < MESSAGES_USER_SCROLL_COOLDOWN_MS) {
 			return;
 		}
 		if (messagesScrollToBottomRafRef.current !== null) {
@@ -400,7 +412,7 @@ export function useMessagesScroll(params: UseMessagesScrollParams): UseMessagesS
 			if (!pinMessagesToBottomRef.current) {
 				return;
 			}
-			if (Date.now() - lastUserScrollAtRef.current < 150) {
+			if (Date.now() - lastUserScrollAtRef.current < MESSAGES_USER_SCROLL_COOLDOWN_MS) {
 				return;
 			}
 			applyResolvedBottomScroll('auto');
@@ -614,18 +626,33 @@ export function useMessagesScroll(params: UseMessagesScrollParams): UseMessagesS
 		if (!outer) {
 			return;
 		}
-		const cancelProgrammaticGuard = () => {
+		const onKeyDown = (event: KeyboardEvent) => {
+			const keys = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Spacebar'];
+			if (!keys.includes(event.key)) {
+				return;
+			}
+			markUserInput();
+			syncMessagesScrollState('user');
+		};
+		const onPointerDown = () => {
 			clearProgrammaticBottomScrollGuard();
 		};
-		outer.addEventListener('wheel', cancelProgrammaticGuard, { passive: true });
-		outer.addEventListener('touchstart', cancelProgrammaticGuard, { passive: true });
-		outer.addEventListener('pointerdown', cancelProgrammaticGuard, { passive: true });
+		outer.addEventListener('wheel', markUserInput, { passive: true });
+		outer.addEventListener('touchstart', markUserInput, { passive: true });
+		outer.addEventListener('pointerdown', onPointerDown, { passive: true });
+		outer.addEventListener('keydown', onKeyDown);
 		return () => {
-			outer.removeEventListener('wheel', cancelProgrammaticGuard);
-			outer.removeEventListener('touchstart', cancelProgrammaticGuard);
-			outer.removeEventListener('pointerdown', cancelProgrammaticGuard);
+			outer.removeEventListener('wheel', markUserInput);
+			outer.removeEventListener('touchstart', markUserInput);
+			outer.removeEventListener('pointerdown', onPointerDown);
+			outer.removeEventListener('keydown', onKeyDown);
 		};
-	}, [hasConversation, clearProgrammaticBottomScrollGuard]);
+	}, [
+		hasConversation,
+		markUserInput,
+		syncMessagesScrollState,
+		clearProgrammaticBottomScrollGuard,
+	]);
 
 	useEffect(() => {
 		if (!hasConversation) {

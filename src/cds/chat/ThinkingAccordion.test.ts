@@ -11,7 +11,7 @@ function render(props: React.ComponentProps<typeof ThinkingAccordion>): string {
 }
 
 describe('ThinkingAccordion', () => {
-	it('shows quiet-dots while live and locks expansion', () => {
+	it('shows quiet-dots while live, locks expansion, and offers copy-as-quote', () => {
 		const html = render({
 			isThinkingLive: true,
 			thoughtText: 'step one',
@@ -22,16 +22,20 @@ describe('ThinkingAccordion', () => {
 		expect(html).toContain('Thinking');
 		expect(html).toContain('disabled');
 		expect(html).toContain('grid-template-rows:1fr');
+		expect(html).toContain('Copy as quote');
 	});
 
-	it('shows Thought for Xs when done', () => {
+	it('shows Thought for Xs when done and starts collapsed when defaultCollapsed', () => {
 		const html = render({
 			isThinkingLive: false,
 			thoughtText: 'finished reasoning',
 			elapsedSeconds: 3.2,
+			defaultCollapsed: true,
 		});
 		expect(html).toContain('Thought for 3.2s');
 		expect(html).toContain('cds-thinking-dot');
 		expect(html).toContain('finished reasoning');
+		expect(html).toContain('grid-template-rows:0fr');
+		expect(html).toContain('Copy as quote');
 	});
 });

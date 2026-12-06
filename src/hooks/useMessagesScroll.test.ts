@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+	MESSAGES_PIN_TOLERANCE_PX,
+	MESSAGES_SCROLL_TO_BOTTOM_BUTTON_DISTANCE_PX,
+	MESSAGES_USER_SCROLL_COOLDOWN_MS,
 	derivePinnedBottomIntent,
 	deriveShowScrollToBottomButton,
 	measureMessagesScroll,
@@ -81,6 +84,26 @@ describe('useMessagesScroll helpers', () => {
 			nearBottom: true,
 			canJumpToBottom: true,
 		});
+	});
+
+	it('uses CDS 40px pin tolerance (not the old 120px buffer)', () => {
+		expect(MESSAGES_PIN_TOLERANCE_PX).toBe(40);
+		expect(MESSAGES_SCROLL_TO_BOTTOM_BUTTON_DISTANCE_PX).toBe(120);
+		expect(MESSAGES_USER_SCROLL_COOLDOWN_MS).toBe(150);
+		expect(
+			measureMessagesScroll({
+				scrollHeight: 1000,
+				clientHeight: 400,
+				scrollTop: 560, // distanceFromBottom = 40
+			}).nearBottom
+		).toBe(true);
+		expect(
+			measureMessagesScroll({
+				scrollHeight: 1000,
+				clientHeight: 400,
+				scrollTop: 550, // distanceFromBottom = 50
+			}).nearBottom
+		).toBe(false);
 	});
 
 	it('resolves the bottom scroll target from the last rendered message row', () => {

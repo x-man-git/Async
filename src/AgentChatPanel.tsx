@@ -38,6 +38,7 @@ import { TeamRoleAvatar } from './TeamRoleAvatar';
 import { UserMessageRich } from './UserMessageRich';
 import { AssistantMessageHeader } from './cds/chat/AssistantMessageHeader';
 import { MessageActions } from './cds/chat/MessageActions';
+import { UserMessageBubble } from './cds/chat/UserMessageBubble';
 import { useScrollFadeMask } from './cds/chat/useScrollFadeMask';
 import {
 	assistantMessageUsesAgentToolProtocol,
@@ -1373,13 +1374,13 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 
 				return (
 					<div className="ref-msg-slot ref-msg-slot--user">
-						<button
-							type="button"
-							className="ref-msg-user"
-							data-cds="UserMessage"
-							disabled={awaitingReply}
-							title={awaitingReply ? t('app.userMsgGenerating') : t('app.userMsgEditHint')}
-							onClick={() => {
+						<UserMessageBubble
+							copyText={m.content}
+							editDisabled={awaitingReply}
+							editTitle={
+								awaitingReply ? t('app.userMsgGenerating') : t('app.userMsgEditHint')
+							}
+							onEdit={() => {
 								if (awaitingReply) {
 									return;
 								}
@@ -1387,7 +1388,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 							}}
 						>
 							<UserMessageRich segments={userSegs} onFileClick={onOpenWorkspaceFile} />
-						</button>
+						</UserMessageBubble>
 					</div>
 				);
 			}
@@ -1466,9 +1467,11 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 									typewriter={isLast && awaitingReply}
 									turnFocusFillPx={assistantTurnFocusFillPx}
 								/>
-								{!awaitingReply || !isLast ? (
-									<MessageActions text={m.content} ariaLabel="Assistant message actions" />
-								) : null}
+								<MessageActions
+									text={m.content}
+									ariaLabel="Assistant message actions"
+									forceVisible={Boolean(awaitingReply && isLast)}
+								/>
 							</>
 						)}
 					</div>

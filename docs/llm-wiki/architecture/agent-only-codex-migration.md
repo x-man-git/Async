@@ -39,10 +39,23 @@ Assistant turns render as `data-cds="AssistantMessage"` (not a `.ref-md-*` skin)
 | Actions | `src/cds/chat/MessageActions.tsx` |
 | Scroll fade | `src/cds/chat/useScrollFadeMask.ts` (7-stop; top fade zeros near sticky users) |
 
+## Reply-stream interaction physics (post-#86 follow-up)
+
+Compared against open-claude-ui `useClaudeScrollPinning` / `ChatMessageBubbles` / `ThinkingAccordion`:
+
+| Interaction | Async behavior |
+| --- | --- |
+| Scroll pin tolerance | 40px (`MESSAGES_PIN_TOLERANCE_PX`) |
+| Streaming re-pin cooldown | 150ms; wheel/touch/keyboard `markUserInput` releases pin immediately |
+| Jump control | shown past 120px from bottom |
+| User bubble | 300px collapse mask + Show more/less; MessageActions Copy/Edit (not a wrapping `<button>`) |
+| Thinking | live lock-open + Copy as quote; preflight done starts collapsed |
+| Scroll fade sticky | top fade zeros when `.ref-msg-sticky-user-wrap` is present |
+
 ## Known leftovers vs AGENTS.md
 
 - Terminal window and built-in browser panel still carry older control chrome (tokens updated; not rebuilt control-by-control).
 - Some settings subforms still use hardcoded neutrals.
-- Top edge of the message-list scroll fade is suppressed while sticky user bubbles are active (bottom/mid fade still apply).
+- User send-failure bubble + Retry is not wired (failures still toast via composer); needs a persisted message `failed` state.
 - Sidebar file-preview Shiki may still use GitHub themes; **in-stream** chat fences use the warm CDS theme.
 - Springs remain CSS cubic-bezier equivalents (no framer-motion dependency).
