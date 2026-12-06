@@ -1,43 +1,35 @@
-# Agent-only workspace + Codex App Server (slice 1)
+# Agent-only workspace + Codex App Server
 
-- Status: in progress (first PR foundation)
-- Related: `AGENTS.md` in [open-claude-ui](https://github.com/Caho1/open-claude-ui), Codex [App Server docs](https://learn.chatgpt.com/docs/app-server)
+- Status: foundation landed in #83; chat routing / CDS / IDE removal in follow-up PR
+- Related: open-claude-ui `AGENTS.md`, [Codex App Server](https://learn.chatgpt.com/docs/app-server)
 
 ## Product invariants
 
-1. Async is an **agent-only** desktop workspace. Monaco/IDE editor layout mode is removed from the shell entry points.
-2. Visual language follows **Claude Design System (CDS)** tokens from open-claude-ui (MIT clean-room): clay/terracotta brand, surface/text/border tokens, four spring presets.
-3. Agent turns for the new path go through **Codex App Server** (JSON-RPC over stdio), not a CLI TUI wrap.
+1. Async is an **agent-only** desktop workspace (no Monaco/IDE editing layout).
+2. Visual language follows **CDS** tokens and adapted components from open-claude-ui (MIT).
+3. Agent/plan turns go through **Codex App Server** (JSON-RPC over stdio), not a CLI TUI wrap.
 
-## What this slice delivers
+## Auth
 
-| Area | Change |
+| Path | Notes |
 | --- | --- |
-| Shell | Force `layoutMode === 'agent'`; remove menubar Editor/Agent layout switch; collapse `surface=editor` / `app:newEditorWindow` to agent |
-| CDS | Vendor `vendor/open-claude-ui/cds-theme.css` + `src/styles/cds-bridge.css` + `cdsMotionPresets.ts` |
-| Codex | Main-process `CodexAppServerClient` / `appServerHost` + IPC `codex:*` (ensure, API-key login, thread/start, turn/start) |
+| BYOK / API key | Default for turns (`settings.codex.apiKey` → `openAI.apiKey` → `OPENAI_API_KEY`) |
+| ChatGPT browser | Settings → Codex → login; opens `authUrl` |
+| Device code | Settings → Codex; shows user code + verification URL |
 
-## Auth tradeoffs (Codex)
+`settings.codex.enabled` defaults to **true**. Set `fallbackToLegacy: true` to use the built-in agent loop when the Codex CLI is missing. Team / ask / debug stay on the legacy path.
 
-App Server supports:
+## Chat event bridge
 
-- **API key / BYOK** via `account/login/start { type: "apiKey", apiKey }` — default path for this slice; reuses Async `settings.openAI.apiKey` / `OPENAI_API_KEY`.
-- **ChatGPT sign-in** (browser managed or device code) — available on the protocol; not locked as the only product path.
-- **External ChatGPT tokens** — experimental; Async already has Codex OAuth helpers (`main-src/llm/codexLogin.ts`) that could feed this later.
+`runCodexChatTurn` maps App Server notifications to existing `async-shell:chat` events (`delta`, `thinking_delta`, `tool_call`, `tool_result`, `tool_approval_request`, `done`, `error`). Approvals reuse `agent:toolApprovalRespond` (Allow once / Always allow / Deny).
 
-Commercial/hosted products should review OpenAI’s Sign-in-with-ChatGPT partner guidance; local OSS BYOK remains the practical default here.
+## CDS surface
 
-## Explicitly out of scope (next PRs)
+- Tokens: `vendor/open-claude-ui/cds-theme.css` + `src/styles/cds-bridge.css`
+- Components: `src/cds/CdsButton.tsx`, `StatusIndicators.tsx`, composer clay send / 20px radius / IME guard, approval cards
 
-1. Delete unreferenced `EditorMainPanel` / Monaco IDE surface files and settings nav.
-2. Replace the legacy `agentLoop.ts` chat send path with Codex turns end-to-end in the UI.
-3. Full CDS component adoption (composer, message bubbles, tool approval cards).
-4. ChatGPT device-code / SIWC UX in Settings.
-5. Approval modal wiring for `item/*/requestApproval` server requests.
-6. Packaging / bundling platform Codex binaries for release builds.
+## Remaining known gaps
 
-## Next PR should
-
-- Route `chat:send` (or a parallel composer path) through `codex:threadStart` + `codex:turnStart` and map streamed `item/*` notifications into the existing chat timeline.
-- Add Settings UI for Codex status + BYOK + optional ChatGPT login.
-- Begin deleting dead editor modules once no imports remain.
+- Codex file edits do not yet seed Async revert snapshots / line-usage stats.
+- Multimodal (image) user parts are not forwarded to App Server turns.
+- Dead CSS for `.monaco-*` may remain in stylesheets until a cleanup pass.

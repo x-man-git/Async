@@ -75,7 +75,10 @@ export const agentRevertSnapshotsByThread = new Map<string, Map<string, string |
 const threadTitleGenerationVersion = new Map<string, number>();
 
 /** 工具执行前用户确认：approvalId → resolve(allowed) */
-export const toolApprovalWaiters = new Map<string, (approved: boolean) => void>();
+export const toolApprovalWaiters = new Map<
+	string,
+	import('../agent/toolApprovalGate.js').ToolApprovalDecisionFn
+>();
 /** 连续失败后恢复：recoveryId → resolve(decision) */
 export const mistakeLimitWaiters = new Map<string, (d: MistakeLimitDecision) => void>();
 

@@ -76,7 +76,7 @@ export type RunCodexChatTurnParams = {
 	modelSelection: string;
 	signal: AbortSignal;
 	send: (event: AsyncCodexChatEvent) => void;
-	approvalWaiters: Map<string, (approved: boolean) => void>;
+	approvalWaiters: Map<string, (approved: boolean, acceptForSession?: boolean) => void>;
 };
 
 type PendingApproval = {
@@ -345,7 +345,7 @@ async function driveCodexTurn(
 					const decision = !approved ? 'decline' : acceptForSession ? 'acceptForSession' : 'accept';
 					respondApproval(entry, decision);
 				};
-				params.approvalWaiters.set(approvalId, onDecision as (approved: boolean) => void);
+				params.approvalWaiters.set(approvalId, onDecision);
 				safeSend(params, event);
 				if (params.signal.aborted) {
 					const entry = pending.get(approvalId);

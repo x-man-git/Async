@@ -22,6 +22,9 @@ export function isSafeShellCommandForAutoApprove(cmd: string): boolean {
 
 export type ToolApprovalSend = (obj: unknown) => void;
 
+/** Waiter may accept a second `acceptForSession` flag (Codex App Server decisions). */
+export type ToolApprovalDecisionFn = (approved: boolean, acceptForSession?: boolean) => void;
+
 /** Tool names the user accepted for the rest of this process session. */
 const sessionAllowedToolNames = new Set<string>();
 const approvalToolNames = new Map<string, string>();
@@ -50,7 +53,7 @@ export function createToolApprovalBeforeExecute(
 	threadId: string,
 	signal: AbortSignal,
 	getAgent: () => AgentCustomization | undefined,
-	waiters: Map<string, (approved: boolean) => void>,
+	waiters: Map<string, ToolApprovalDecisionFn>,
 	options?: { avoidPermissionPrompts?: boolean }
 ): (call: ToolCall) => Promise<BeforeExecuteToolResult> {
 	let seq = 0;
@@ -169,7 +172,7 @@ export function createToolApprovalBeforeExecute(
 
 /** 由 IPC 调用：解析用户对弹窗的选择。`acceptForSession` 记住工具名，本进程后续同类调用不再询问。 */
 export function resolveToolApproval(
-	waiters: Map<string, (approved: boolean) => void>,
+	waiters: Map<string, ToolApprovalDecisionFn>,
 	approvalId: string,
 	approved: boolean,
 	acceptForSession = false
@@ -181,6 +184,6 @@ export function resolveToolApproval(
 	const fn = waiters.get(approvalId);
 	if (fn) {
 		waiters.delete(approvalId);
-		fn(approved);
+		fn(approved, acceptForSession);
 	}
 }

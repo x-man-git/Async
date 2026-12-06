@@ -26,7 +26,6 @@ import {
 	readPersistedAgentFileChanges,
 } from './agentFileChangesPersist';
 import { normalizeWorkspaceRelPath, workspaceRelPathsEqual } from './agentFileChangesFromGit';
-import { CodexApprovalHost } from './CodexApprovalHost';
 import { ALL_SETTINGS_NAV_IDS, type SettingsNavId, type SettingsPageProps } from './SettingsPage';
 import { normalizeAppearanceSettings } from './appearanceSettings';
 import {
@@ -3964,7 +3963,7 @@ function AppMainWorkspaceInner() {
 					</button>
 				</div>
 			) : null}
-			<CodexApprovalHost shell={shell} />
+			{/* Codex approvals stream as tool_approval_request into AgentChatPanel. */}
 		</div>
 		</ComposerActionsProvider>
 		</AppProvider>
