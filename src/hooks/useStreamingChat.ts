@@ -374,8 +374,8 @@ export function useStreamingChatControls(runtime: StreamingSendRuntime) {
 		const partsPayload =
 			structuredParts && structuredParts.length > 0 ? structuredParts : undefined;
 		const optimisticUserMessage = partsPayload
-			? { role: 'user' as const, content: text, parts: partsPayload }
-			: { role: 'user' as const, content: text };
+			? { role: 'user' as const, content: text, parts: partsPayload, createdAt: Date.now() }
+			: { role: 'user' as const, content: text, createdAt: Date.now() };
 
 		if (rt.resendFromUserIndex !== null) {
 			const resendIdx = rt.resendFromUserIndex;
@@ -863,7 +863,7 @@ export function useStreamingChatSubscription(runtime: StreamingSubscriptionRunti
 						if (last?.role === 'assistant' && last.content === fullText) {
 							return messages;
 						}
-						return [...messages, { role: 'assistant', content: fullText }];
+						return [...messages, { role: 'assistant', content: fullText, createdAt: Date.now() }];
 					});
 
 					const question = parseQuestions(textForPlanMarkers);
@@ -934,7 +934,7 @@ export function useStreamingChatSubscription(runtime: StreamingSubscriptionRunti
 						if (last?.role === 'assistant' && last.content === errorLine) {
 							return messages;
 						}
-						return [...messages, { role: 'assistant', content: errorLine }];
+						return [...messages, { role: 'assistant', content: errorLine, createdAt: Date.now() }];
 					});
 				} else {
 					void rt.loadMessages(payload.threadId);

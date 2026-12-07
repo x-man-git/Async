@@ -21,6 +21,7 @@ import { AgentResultCard } from './AgentResultCard';
 import { ComposerThoughtBlock } from './ComposerThoughtBlock';
 import { ThinkingAccordion } from './cds/chat/ThinkingAccordion';
 import { cdsMarkdownComponents } from './cds/chat/cdsMarkdownComponents';
+import { AgentToolCard } from './AgentToolCard';
 import {
 	buildStreamingToolSegments,
 	fileEditChangeKey,
@@ -320,19 +321,24 @@ function ActivityLine({
 }
 
 function LiveThinkingStatus({
+	phase = 'thinking',
 	elapsedSeconds = 0,
 	streamingThinking = '',
 }: {
+	phase?: 'thinking' | 'streaming' | 'done';
 	elapsedSeconds?: number;
 	streamingThinking?: string;
 }) {
+	const isLive = phase === 'thinking';
 	return (
 		<ThinkingAccordion
-			variant="inline"
+			/* Official ThinkingAccordion card chrome (xs/mono body); hairline still used for inline variant elsewhere. */
+			variant="card"
 			className="cds-thinking--live-tail"
-			isThinkingLive
+			isThinkingLive={isLive}
 			elapsedSeconds={elapsedSeconds}
 			thoughtText={streamingThinking}
+			defaultCollapsed={!isLive}
 		/>
 	);
 }
@@ -526,6 +532,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
 	const liveThinkingNode = (
 		<LiveThinkingStatus
 			key="live-thinking-tail"
+			phase={liveThoughtMeta?.phase ?? 'thinking'}
 			elapsedSeconds={liveThoughtMeta?.elapsedSeconds ?? 0}
 			streamingThinking={liveThoughtMeta?.streamingThinking ?? ''}
 		/>
@@ -649,18 +656,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
 				if (hidePendingActivityTextCluster && showAgentWorking) {
 					return null;
 				}
-				return (
-					<div
-						key={`u-${i}`}
-						data-cds="McpToolDecisionCard"
-						className="ref-agent-activity ref-agent-activity--pending cds-tool-card"
-					>
-						<span className="ref-agent-activity-dot" aria-hidden />
-						<span className="ref-agent-activity-text">
-							{t('agent.toolPending', { name: seg.name })}
-						</span>
-					</div>
-				);
+				return <AgentToolCard key={`u-${i}`} segment={seg} />;
 			case 'plan_todo':
 				if (skipPlanTodo) return null;
 				return (

@@ -92,10 +92,18 @@ describe('CDS thread column contracts', () => {
 		expect(css).toContain('display: none !important');
 	});
 
-	it('keeps user MessageActions out of document flow so opacity:0 cannot invent a gap', () => {
+	it('keeps user time + MessageActions in a compact meta row under the bubble', () => {
+		expect(css).toContain('.cds-user-message-meta');
+		expect(css).toContain('.cds-user-message-time');
 		expect(css).toMatch(
-			/\.cds-user-message-row \.cds-message-actions\s*\{[^}]*position:\s*absolute/s
+			/\.cds-user-message-row \.cds-message-actions\s*\{[^}]*opacity:\s*0/s
 		);
+	});
+
+	it('uses CDS ~5% dark user bubble fill and max-w-2xl assistant measure', () => {
+		expect(css).toContain('--cds-bg-user-message: rgba(255, 255, 255, 0.05)');
+		expect(css).toContain('--cds-assistant-measure: 42rem');
+		expect(css).toContain('--chat-item-gap: 10px');
 	});
 
 	it('skips mounting prose-only finished agent/plan preflight rows in AgentChatPanel', () => {

@@ -30,6 +30,8 @@ export type ChatMessage = {
 	/** Present on v2 user messages. When set, `parts` is the source of truth for
 	 * rendering / send / estimate; `content` is a derived display cache. */
 	parts?: UserMessagePart[];
+	/** Wall-clock ms when the message was created (CDS time under bubble / header). */
+	createdAt?: number;
 };
 
 function sameUserParts(a: UserMessagePart[] | undefined, b: UserMessagePart[] | undefined): boolean {

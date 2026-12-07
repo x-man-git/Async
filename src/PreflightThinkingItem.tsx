@@ -35,7 +35,8 @@ export const PreflightThinkingItem = memo(function PreflightThinkingItem({
 		[renderChunks]
 	);
 	const hasBody = reasoningBody.trim().length > 0;
-	const isLive = phase === 'thinking' || phase === 'streaming';
+	/* Live only while still thinking — once answer prose streams (phase=streaming), settle. */
+	const isLive = phase === 'thinking';
 
 	if (!hasBody && !isLive) {
 		return null;
@@ -47,7 +48,7 @@ export const PreflightThinkingItem = memo(function PreflightThinkingItem({
 			isThinkingLive={isLive}
 			elapsedSeconds={elapsedSeconds}
 			thoughtText={reasoningBody}
-			defaultCollapsed
+			defaultCollapsed={!isLive}
 		>
 			{hasBody ? (
 				<div className="cds-prose cds-thinking-md">

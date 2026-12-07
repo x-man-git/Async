@@ -30,6 +30,8 @@ export type ChatMessage = {
 	 * is a derived display/fallback cache that must not be edited independently.
 	 */
 	parts?: UserMessagePart[];
+	/** Wall-clock ms when the message was created (CDS time chrome). */
+	createdAt?: number;
 };
 
 export type ThreadTokenUsage = {
@@ -529,7 +531,7 @@ export function updateLastAssistant(threadId: string, fullContent: string): void
 	if (last && last.role === 'assistant') {
 		last.content = fullContent;
 	} else {
-		thread.messages.push({ role: 'assistant', content: fullContent });
+		thread.messages.push({ role: 'assistant', content: fullContent, createdAt: Date.now() });
 	}
 	thread.updatedAt = Date.now();
 	save();
@@ -627,8 +629,8 @@ export function replaceFromUserVisibleIndex(
 	const kept = rest.slice(0, visibleIndex);
 	const base: ChatMessage =
 		newUserParts && newUserParts.length > 0
-			? { role: 'user', content: newUserContent, parts: newUserParts }
-			: { role: 'user', content: newUserContent };
+			? { role: 'user', content: newUserContent, parts: newUserParts, createdAt: Date.now() }
+			: { role: 'user', content: newUserContent, createdAt: Date.now() };
 	const replacement = normalizeUserMessageForWrite(base);
 	thread.messages = [...system, ...kept, replacement];
 	thread.updatedAt = Date.now();

@@ -43,7 +43,8 @@ export function ComposerThoughtBlock({
 	}, [chunks, streamingThinking]);
 	const reasoningBody = useMemo(() => renderChunks.map((chunk) => chunk.text).join('\n\n'), [renderChunks]);
 	const hasBody = reasoningBody.trim().length > 0;
-	const isLive = phase === 'thinking' || phase === 'streaming';
+	/* Settle when answer text has started (phase=streaming) or the turn is done. */
+	const isLive = phase === 'thinking';
 
 	const [preferCollapsed, setPreferCollapsed] = useState(Boolean(followingToolLikeWork) && !defaultOpen);
 	const userToggledRef = useRef(false);

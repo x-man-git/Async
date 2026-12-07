@@ -4,12 +4,12 @@
 	data-ui-style="mac-codex"
 	data-color-scheme="dark"
 	data-mode="dark"
-	lang="zh-CN"
+	lang="en"
 >
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<title>CDS thread column fixture</title>
+		<title>CDS conversation UI fixture</title>
 		<!-- Real cascade (same order as src/main.tsx) -->
 		<link rel="stylesheet" href="../../src/index.css" />
 		<link rel="stylesheet" href="../../vendor/open-claude-ui/cds-theme.css" />
@@ -19,7 +19,6 @@
 		<link rel="stylesheet" href="../../src/cds/cds-components.css" />
 		<link rel="stylesheet" href="../../src/cds/chat/cds-chat.css" />
 		<style>
-			/* Shell chrome for a 1920×1080 agent-center canvas without Electron. */
 			html,
 			body {
 				margin: 0;
@@ -35,9 +34,6 @@
 				background: #141414;
 				border-right: 1px solid #222;
 			}
-			.ref-body--agent-shell {
-				display: contents;
-			}
 			.ref-center--agent-layout {
 				height: 100%;
 				min-height: 0;
@@ -45,6 +41,8 @@
 			.ref-chat-drop-zone {
 				flex: 1 1 auto;
 				min-height: 0;
+				display: flex;
+				flex-direction: column;
 			}
 			.ref-command-stack {
 				margin-top: auto;
@@ -59,6 +57,22 @@
 				border-radius: 20px;
 				background: #1a1a1a;
 				border: 1px solid #2a2a2a;
+			}
+			.fixture-caption {
+				position: fixed;
+				left: 12px;
+				bottom: 8px;
+				font: 11px/1.2 ui-monospace, monospace;
+				color: rgba(255, 255, 255, 0.35);
+				pointer-events: none;
+			}
+			.fixture-caret {
+				display: inline-block;
+				width: 2px;
+				height: 1em;
+				margin-left: 1px;
+				background: var(--cds-clay, #d97757);
+				vertical-align: text-bottom;
 			}
 		</style>
 	</head>
@@ -76,44 +90,7 @@
 						data-testid="messages"
 					>
 						<div class="ref-messages-track" data-testid="messages-track">
-							<div class="ref-turn-container" data-testid="turn">
-								<!--
-								  Short-thread state: sticky class OFF (shouldEnableStickyUserForViewport=false).
-								  Toggle ?sticky=1 to also assert sticky wrap stays inside the column.
-								-->
-								<div
-									class="ref-msg-row-measure"
-									id="user-row"
-									data-turn-start="true"
-									data-testid="user-row"
-								>
-									<div class="ref-msg-slot ref-msg-slot--user" data-testid="user-slot">
-										<div data-cds="UserMessage" class="cds-user-message-row">
-											<div class="ref-msg-user cds-user-bubble" data-testid="user-bubble">
-												<div class="cds-user-bubble-body">
-													<span class="ref-msg-user-rich ref-msg-user-rich-text">hi</span>
-												</div>
-											</div>
-										</div>
-									</div>
-								</div>
-								<div class="ref-msg-row-measure" data-testid="assistant-row">
-									<div
-										data-cds="AssistantMessage"
-										class="ref-msg-slot ref-msg-slot--assistant cds-assistant-message"
-										data-testid="assistant-slot"
-									>
-										<div class="ref-msg-assistant-body cds-assistant-message-body">
-											<div class="cds-assistant-header" data-testid="assistant-header">
-												<span class="cds-assistant-header-mark">A</span>
-												<span class="cds-assistant-header-product">Async</span>
-												<span class="cds-assistant-header-model">Codex</span>
-											</div>
-											<p data-testid="assistant-prose">你好！有什么需要我帮忙的？</p>
-										</div>
-									</div>
-								</div>
-							</div>
+							<div class="ref-turn-container" data-testid="turn" id="turn"></div>
 						</div>
 					</div>
 					<div class="ref-command-stack" data-testid="composer">
@@ -122,10 +99,265 @@
 				</div>
 			</main>
 		</div>
+		<div class="fixture-caption" id="caption"></div>
 		<script>
 			const params = new URLSearchParams(location.search);
+			const state = params.get('state') || 'short-hi';
+			document.getElementById('caption').textContent = `state-${state}`;
+
+			function userRow(text, opts = {}) {
+				const sticky = opts.sticky ? ' ref-msg-sticky-user-wrap' : '';
+				const time = opts.time ? `<span class="cds-user-message-time tabular-nums">${opts.time}</span>` : '';
+				return `
+				<div class="ref-msg-row-measure${sticky}" id="user-row" data-turn-start="true" data-testid="user-row">
+					<div class="ref-msg-slot ref-msg-slot--user" data-testid="user-slot">
+						<div data-cds="UserMessage" class="cds-user-message-row">
+							<div class="ref-msg-user cds-user-bubble" data-testid="user-bubble">
+								<div class="cds-user-bubble-body">
+									<span class="ref-msg-user-rich ref-msg-user-rich-text">${text}</span>
+								</div>
+							</div>
+							<div class="cds-user-message-meta">
+								${time}
+								<div data-cds="MessageActions" class="cds-message-actions is-force-visible" role="toolbar">
+									<button type="button" class="cds-message-action">Copy</button>
+									<button type="button" class="cds-message-action">Edit</button>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>`;
+			}
+
+			function assistantHeader(time = '10:01') {
+				return `
+					<div class="cds-assistant-header" data-testid="assistant-header">
+						<span class="cds-assistant-header-mark">A</span>
+						<span class="cds-assistant-header-product">Async</span>
+						<span class="cds-assistant-header-model">Codex</span>
+						<span class="cds-assistant-header-sep">•</span>
+						<span class="cds-assistant-header-time tabular-nums">${time}</span>
+					</div>`;
+			}
+
+			function thinkingLive(body) {
+				return `
+					<div data-cds="ThinkingAccordion" data-live="true" data-variant="card" class="cds-thinking is-live cds-thinking--live-tail" data-testid="thinking">
+						<div class="cds-thinking-head">
+							<button type="button" class="cds-thinking-toggle" disabled aria-expanded="true">
+								<span class="timeline-quiet-dots" aria-hidden><span></span><span></span><span></span></span>
+								<span class="cds-thinking-label">Thinking…</span>
+							</button>
+						</div>
+						<div class="cds-thinking-grid" style="grid-template-rows:1fr">
+							<div class="cds-thinking-grid-inner">
+								<div class="cds-thinking-body">
+									<pre class="cds-thinking-plain">${body}</pre>
+								</div>
+							</div>
+						</div>
+					</div>`;
+			}
+
+			function thinkingSettled(body, sec = '3.2') {
+				return `
+					<div data-cds="ThinkingAccordion" data-live="false" data-variant="card" class="cds-thinking is-done" data-testid="thinking">
+						<div class="cds-thinking-head">
+							<button type="button" class="cds-thinking-toggle" aria-expanded="true">
+								<span class="cds-thinking-dot" aria-hidden></span>
+								<span class="cds-thinking-label">Thought for ${sec}s</span>
+								<span class="cds-thinking-chevron is-open" aria-hidden>▾</span>
+							</button>
+						</div>
+						<div class="cds-thinking-grid" style="grid-template-rows:1fr">
+							<div class="cds-thinking-grid-inner">
+								<div class="cds-thinking-body">
+									<pre class="cds-thinking-plain">${body}</pre>
+								</div>
+							</div>
+						</div>
+					</div>`;
+			}
+
+			function activityPending(summary, lines) {
+				const rows = lines
+					.map(
+						(line) => `
+					<div class="ref-activity-group-row ref-activity-group-row--pending">
+						<div class="ref-activity-group-row-top">
+							<span class="ref-activity-group-row-dot-wrap" aria-hidden><span class="ref-activity-group-row-dot"></span></span>
+							<div class="ref-activity-group-row-main">
+								<span class="ref-activity-group-row-text-cluster">${line}</span>
+							</div>
+						</div>
+					</div>`
+					)
+					.join('');
+				return `
+					<div class="ref-activity-group is-pending" data-state="preview" data-testid="activity-group">
+						<button type="button" class="ref-activity-group-header" aria-expanded="true">
+							<span class="ref-activity-group-icon" aria-hidden>⌕</span>
+							<span class="ref-activity-group-summary">${summary}</span>
+							<span class="ref-activity-group-chevron" aria-hidden>▾</span>
+						</button>
+						<div class="ref-activity-group-collapse is-open">
+							<div class="ref-activity-group-body ref-activity-group-body--live">${rows}</div>
+						</div>
+					</div>`;
+			}
+
+			function toolCards() {
+				return `
+					<div class="ref-tool-card ref-tool-card--pending" data-testid="tool-card-pending">
+						<button type="button" class="ref-tool-card-header" aria-expanded="false">
+							<span class="ref-tool-card-icon">⌕</span>
+							<span class="ref-tool-card-label">Grep</span>
+							<span class="ref-tool-card-summary">cds-user-bubble</span>
+							<span class="ref-tool-card-spinner"></span>
+							<svg class="ref-tool-card-chevron" width="14" height="14" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+						</button>
+					</div>
+					<div class="ref-tool-card ref-tool-card--ok" data-testid="tool-card-ok">
+						<button type="button" class="ref-tool-card-header" aria-expanded="true">
+							<span class="ref-tool-card-icon">📄</span>
+							<span class="ref-tool-card-label">Read</span>
+							<span class="ref-tool-card-summary">src/cds/chat/cds-chat.css</span>
+							<span class="ref-tool-card-status ref-tool-card-status--ok">✓</span>
+							<svg class="ref-tool-card-chevron ref-tool-card-chevron--open" width="14" height="14" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+						</button>
+						<div class="ref-tool-card-body">
+							<div class="ref-tool-card-section">
+								<div class="ref-tool-card-section-title">Args</div>
+								<pre class="ref-tool-card-pre">file_path: src/cds/chat/cds-chat.css</pre>
+							</div>
+							<div class="ref-tool-card-section">
+								<div class="ref-tool-card-section-title">Result</div>
+								<pre class="ref-tool-card-pre">... padding: 12px 16px; ...</pre>
+							</div>
+						</div>
+					</div>
+					<div class="ref-tool-card ref-tool-card--err" data-testid="tool-card-err">
+						<button type="button" class="ref-tool-card-header" aria-expanded="true">
+							<span class="ref-tool-card-icon">⚡</span>
+							<span class="ref-tool-card-label">Bash</span>
+							<span class="ref-tool-card-summary">npm run lint</span>
+							<span class="ref-tool-card-status ref-tool-card-status--err">✗</span>
+							<svg class="ref-tool-card-chevron ref-tool-card-chevron--open" width="14" height="14" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+						</button>
+						<div class="ref-tool-card-body">
+							<div class="ref-tool-card-section">
+								<div class="ref-tool-card-section-title">Args</div>
+								<pre class="ref-tool-card-pre">npm run lint</pre>
+							</div>
+							<div class="ref-tool-card-section">
+								<div class="ref-tool-card-section-title">Result</div>
+								<pre class="ref-tool-card-pre">error Unexpected any</pre>
+							</div>
+						</div>
+					</div>`;
+			}
+
+			function assistantWrap(inner) {
+				return `
+				<div class="ref-msg-row-measure" data-testid="assistant-row">
+					<div data-cds="AssistantMessage" class="ref-msg-slot ref-msg-slot--assistant cds-assistant-message" data-testid="assistant-slot">
+						<div class="ref-msg-assistant-body cds-assistant-message-body">
+							${assistantHeader()}
+							${inner}
+						</div>
+					</div>
+				</div>`;
+			}
+
+			const states = {
+				'short-hi': () =>
+					userRow('hi', { time: '10:01' }) +
+					assistantWrap(`<p data-testid="assistant-prose">Hello! How can I help?</p>`),
+				streaming: () =>
+					userRow('Fill in the multi-state mock', { time: '10:01' }) +
+					assistantWrap(
+						/* Live only — no answer prose yet (answer prose settles thinking). */
+						thinkingLive('Looking at cds-chat.css padding tokens and activity row structure…')
+					),
+				'thinking-settled': () =>
+					userRow('Continue the answer', { time: '10:01' }) +
+					assistantWrap(
+						thinkingSettled('Need to settle once answer prose starts.') +
+							`<p data-testid="assistant-prose">Answer text is streaming now, so thinking is settled and collapsible.<span class="fixture-caret" aria-hidden></span></p>`
+					),
+				'long-reply': () =>
+					userRow('Walk through the CDS conversation gaps in detail', { time: '10:01' }) +
+					assistantWrap(
+						thinkingSettled('Plan a long prose reply with a code shell.') +
+							`<div class="cds-prose" data-testid="assistant-prose">
+								<p>The shared reading column stays ~760px with the composer. User bubbles stay soft-tint and right-aligned; assistant prose uses the max-w-2xl measure.</p>
+								<p>Live thinking uses Thinking… plus the clay quiet-dots wave, then settles to Thought for Xs once answer text begins.</p>
+							</div>`
+					),
+				'file-search-pending': () =>
+					userRow('Search conversation column and activity card code', { time: '10:01' }) +
+					assistantWrap(
+						thinkingLive('Searching chat CSS and activity group components.') +
+							activityPending('Exploring 2 files', [
+								'src/cds/chat/cds-chat.css',
+								'src/AgentActivityGroup.tsx',
+							])
+					),
+				'file-search-done': () =>
+					userRow('Search conversation column and activity card code', { time: '10:01' }) +
+					assistantWrap(
+						thinkingSettled('Matched the activity rows.') +
+							activityPending('Explored 2 files', [
+								'src/cds/chat/cds-chat.css',
+								'src/AgentActivityGroup.tsx',
+							]).replace('is-pending', 'is-done').replaceAll('row--pending', 'row--success')
+					),
+				'command-pending': () =>
+					userRow('Run the unit test for CDS column geometry', { time: '10:01' }) +
+					assistantWrap(
+						thinkingLive('Need to run the fixture test for the reading column.') +
+							`<div class="ref-tool-approval-inline cds-approval-card" data-testid="approval">
+								<div class="ref-tool-approval-inline-inner">
+									<div class="cds-approval-card-head"><div class="ref-tool-approval-inline-title">Allow Bash?</div></div>
+									<pre class="ref-tool-approval-inline-cmd">npm test -- cdsThreadColumn</pre>
+									<div class="ref-tool-approval-inline-actions">
+										<button type="button">Deny</button>
+										<button type="button">Allow</button>
+									</div>
+								</div>
+							</div>
+							<div class="ref-agent-activity ref-agent-activity--pending" data-testid="command-pending">
+								<span class="ref-agent-activity-dot" aria-hidden></span>
+								<span class="ref-agent-activity-text">Running command npm test -- cdsThreadColumn</span>
+							</div>`
+					),
+				'command-done': () =>
+					userRow('Run the unit test for CDS column geometry', { time: '10:01' }) +
+					assistantWrap(
+						thinkingSettled('Fixture geometry assertions passed.') +
+							`<div class="ref-agent-command-card" data-testid="command-card">
+								<div class="ref-agent-command-head">Ran npm test -- cdsThreadColumn</div>
+								<pre class="ref-agent-command-body">✓ fixtures/cds-thread-column (2)</pre>
+							</div>`
+					),
+				'tool-cards': () =>
+					userRow('Mock another version with tool cards', { time: '10:01' }) +
+					assistantWrap(
+						`<p data-testid="assistant-prose">Below are Async AgentToolCard states (pending / ok / err), alongside activity groups.</p>` +
+							toolCards()
+					),
+				'combo-overflow': () => {
+					const filler = Array.from({ length: 18 }, (_, i) =>
+						assistantWrap(`<p>Overflow line ${i + 1} — sticky wrap must stay inside the 760px column.</p>`)
+					).join('');
+					return userRow('Combo overflow sticky check', { time: '10:01', sticky: true }) + filler;
+				},
+			};
+
+			const render = states[state] || states['short-hi'];
+			document.getElementById('turn').innerHTML = render();
 			if (params.get('sticky') === '1') {
-				document.getElementById('user-row').classList.add('ref-msg-sticky-user-wrap');
+				document.getElementById('user-row')?.classList.add('ref-msg-sticky-user-wrap');
 			}
 		</script>
 	</body>

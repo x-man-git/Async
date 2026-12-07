@@ -39,7 +39,13 @@ const liveBlocksWithInterleavedThinking: LiveAgentBlocksState = {
 	],
 };
 
-const liveThoughtMeta: NonNullable<ComponentProps<typeof ChatMarkdown>['liveThoughtMeta']> = {
+const liveThoughtMetaThinking: NonNullable<ComponentProps<typeof ChatMarkdown>['liveThoughtMeta']> = {
+	phase: 'thinking',
+	elapsedSeconds: 1.2,
+	streamingThinking: 'Prepare the final response.',
+};
+
+const liveThoughtMetaStreaming: NonNullable<ComponentProps<typeof ChatMarkdown>['liveThoughtMeta']> = {
 	phase: 'streaming',
 	elapsedSeconds: 1.2,
 	streamingThinking: 'Prepare the final response.',
@@ -52,14 +58,15 @@ describe('ChatMarkdown live thinking status', () => {
 			agentUi: true,
 			showAgentWorking: true,
 			liveAgentBlocksState: liveBlocksWithInterleavedThinking,
-			liveThoughtMeta,
+			liveThoughtMeta: liveThoughtMetaThinking,
 			renderMode: 'preflight',
 			preserveLivePreflight: true,
 		});
 
 		expect(html).toContain('data-cds="ThinkingAccordion"');
 		expect(html).toContain('timeline-quiet-dots');
-		expect(html).toContain('Thinking');
+		expect(html).toContain('Thinking…');
+		expect(html).toContain('data-live="true"');
 		expect(html).toContain('cds-prose');
 		expect(html).toContain('我正在整理结果');
 		// Live tail may show the active streaming thought body; sealed prior chunks stay hidden.
@@ -74,7 +81,7 @@ describe('ChatMarkdown live thinking status', () => {
 			content: '',
 			agentUi: true,
 			showAgentWorking: true,
-			liveThoughtMeta,
+			liveThoughtMeta: liveThoughtMetaThinking,
 			renderMode: 'preflight',
 			preserveLivePreflight: true,
 		});
@@ -90,17 +97,34 @@ describe('ChatMarkdown live thinking status', () => {
 			agentUi: true,
 			showAgentWorking: true,
 			liveAgentBlocksState: liveBlocksWithInterleavedThinking,
-			liveThoughtMeta,
+			liveThoughtMeta: liveThoughtMetaThinking,
 		});
 
 		expect(html).toContain('data-cds="ThinkingAccordion"');
-		expect(html).toContain('Thinking');
+		expect(html).toContain('Thinking…');
 		expect(html).toContain('Prepare the final response');
 		expect(html).not.toContain('ref-thought-block');
 		expect(html).not.toContain('Inspect the current UI state');
 	});
 
-	it('moves the live thinking accordion to the outcome tail once the reply has started', () => {
+	it('settles thinking once answer prose has started streaming', () => {
+		const html = renderChatMarkdown({
+			content: '',
+			agentUi: true,
+			showAgentWorking: true,
+			liveThoughtMeta: liveThoughtMetaStreaming,
+			renderMode: 'preflight',
+			preserveLivePreflight: true,
+		});
+
+		expect(html).toContain('data-cds="ThinkingAccordion"');
+		expect(html).toContain('data-live="false"');
+		expect(html).toContain('Thought for 1.2s');
+		expect(html).not.toContain('timeline-quiet-dots');
+		expect(html).toContain('Prepare the final response');
+	});
+
+	it('moves the thinking accordion to the outcome tail once the reply has started', () => {
 		const content = [
 			'先检查上下文。',
 			'<tool_call tool="begin_outcome">{}</tool_call>',
@@ -111,7 +135,7 @@ describe('ChatMarkdown live thinking status', () => {
 			content,
 			agentUi: true,
 			showAgentWorking: true,
-			liveThoughtMeta,
+			liveThoughtMeta: liveThoughtMetaStreaming,
 			renderMode: 'preflight',
 			preserveLivePreflight: true,
 		});
@@ -119,7 +143,7 @@ describe('ChatMarkdown live thinking status', () => {
 			content,
 			agentUi: true,
 			showAgentWorking: true,
-			liveThoughtMeta,
+			liveThoughtMeta: liveThoughtMetaStreaming,
 			renderMode: 'outcome',
 			preserveLivePreflight: true,
 		});
@@ -127,6 +151,7 @@ describe('ChatMarkdown live thinking status', () => {
 		expect(preflightHtml).not.toContain('data-cds="ThinkingAccordion"');
 		expect(outcomeHtml).toContain('这是正在流式输出的正式回复。');
 		expect(outcomeHtml).toContain('data-cds="ThinkingAccordion"');
+		expect(outcomeHtml).toContain('Thought for 1.2s');
 		expect(outcomeHtml.indexOf('这是正在流式输出的正式回复。')).toBeLessThan(
 			outcomeHtml.indexOf('data-cds="ThinkingAccordion"')
 		);
