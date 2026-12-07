@@ -50,59 +50,43 @@ Async IDE 是一款基于 **Electron + React + Monaco 从零搭建**的 AI 原�
 ## 界面预览
 
 ### Agent 布局
+Agent 布局 — agent-only 工作区中的 CDS 对话列（Codex 运行时）。
 <p align="center">
-  <img src="docs/assets/workspace_1.png" width="3062" alt="Async Agent 布局" />
+  <img src="docs/assets/workspace_1.png" width="1920" alt="Async Agent 布局" />
 </p>
 
-### 模型设置
+### Codex（App Server）
+Codex（App Server）— 使用 Codex CLI 登录。Async 不会为 agent 回合另行存储 API key。
 <p align="center">
-  <img src="docs/assets/setting_1.png" width="1824" alt="Async 模型设置" />
+  <img src="docs/assets/setting_1.png" width="1920" alt="Async Codex App Server 设置" />
 </p>
 
-### 外观调色盘
+### 浏览器工具
+浏览器工具 — 内置浏览器，支持自定义请求头 / 指纹预设。
 <p align="center">
-  <img src="docs/assets/setting_2.png" width="1829" alt="Async 外观调色盘" />
+  <img src="docs/assets/browser_1.png" width="1920" alt="Async 浏览器工具" />
 </p>
 
-#### Mac Codex 主题
+### 多 Agent 团队
+多 Agent 团队 — 主控规划、专家执行、评审核验。
 <p align="center">
-  <img src="docs/assets/setting_3.png" width="1828" alt="Async Mac Codex 主题" />
+  <img src="docs/assets/multi_agent_1.png" width="1920" alt="Async 多 Agent 团队" />
 </p>
 
-### 浏览器工具调用（AI 可自动模拟请求头 + 指纹伪装）
+### 外部聊天机器人
+外部聊天机器人 — Telegram、Slack、Discord、飞书共用同一套 Agent / Team 工具链。
 <p align="center">
-  <img src="docs/assets/browser_1.png" width="2871" alt="Async 浏览器工具" />
+  <img src="docs/assets/bot_1.png" width="1920" alt="Async 机器人桥接" />
 </p>
 
+### 全能终端
+全能终端 — 本地 Shell 与 SSH 配置；Agent 与机器人可调用同一 PTY。
 <p align="center">
-  <img src="docs/assets/browser_2.png" width="2880" alt="Async 浏览器工具 2" />
-</p>
-
-### 多 Agent 协作专家团
-<p align="center">
-  <img src="docs/assets/multi_agent_1.png" width="2871" alt="Async 多 Agent 协作" />
-</p>
-
-<p align="center">
-  <img src="docs/assets/multi_agent_2.png" width="2871" alt="Async 多 Agent 协作 2" />
-</p>
-
-### 通过外部机器人以对话方式控制整个应用
-<p align="center">
-  <img src="docs/assets/bot_1.png" width="2871" alt="Async 机器人集成" />
-</p>
-
-### 全能终端（内部命令可被 Agent 和机器人直接调用）
-<p align="center">
-  <img src="docs/assets/terminal_1.png" width="2859" alt="Async 终端" />
+  <img src="docs/assets/terminal_1.png" width="1920" alt="Async 全能终端启动" />
 </p>
 
 <p align="center">
-  <img src="docs/assets/terminal_2.png" width="2871" alt="Async 终端 2" />
-</p>
-
-<p align="center">
-  <img src="docs/assets/terminal_3.png" width="2865" alt="Async 终端 3" />
+  <img src="docs/assets/terminal_2.png" width="1920" alt="Async 全能终端会话" />
 </p>
 
 ---

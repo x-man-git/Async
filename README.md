@@ -50,51 +50,43 @@ The central idea is simple: **the agent is the center of gravity**, not a chat p
 ## Screenshots
 
 ### Agent Layout
+Agent Layout — CDS conversation column in the agent-only workspace (Codex runtime).
 <p align="center">
-  <img src="docs/assets/workspace_1.png" width="3062" alt="Async Agent Layout" />
+  <img src="docs/assets/workspace_1.png" width="1920" alt="Async Agent Layout" />
 </p>
 
-### Model Settings
+### Codex (App Server)
+Codex (App Server) — Sign in with the Codex CLI. Async does not store a separate API key for agent turns.
 <p align="center">
-  <img src="docs/assets/setting_1.png" width="1824" alt="Async Model Settings" />
+  <img src="docs/assets/setting_1.png" width="1920" alt="Async Codex App Server settings" />
 </p>
 
-### Appearance Color Palette
+### Browser Tool
+Browser Tool — Built-in browser with custom headers / fingerprint presets.
 <p align="center">
-  <img src="docs/assets/setting_2.png" width="1829" alt="Async Appearance Color Palette" />
+  <img src="docs/assets/browser_1.png" width="1920" alt="Async Browser Tool" />
 </p>
 
-#### Mac Codex Theme
+### Multi-Agent Team
+Multi-Agent Team — Lead planning, specialist execution, reviewer verification.
 <p align="center">
-  <img src="docs/assets/setting_3.png" width="1829" alt="Async Mac Codex Theme" />
+  <img src="docs/assets/multi_agent_1.png" width="1920" alt="Async Multi-Agent Team" />
 </p>
 
-### Browser Tool Invocation (customizable request headers)
+### External Chat Bots
+External Chat Bots — Telegram, Slack, Discord, and Feishu on the same Agent / Team toolchain.
 <p align="center">
-  <img src="docs/assets/browser_1.png" width="2868" alt="Async Browser Tool" />
+  <img src="docs/assets/bot_1.png" width="1920" alt="Async Bot Bridge" />
 </p>
 
-### Multi-Agent Collaborative Expert Group
+### Universal Terminal
+Universal Terminal — Local shells and SSH profiles; agents and bots can invoke the same PTY.
 <p align="center">
-  <img src="docs/assets/multi_agent_1.png" width="2871" alt="Async Multi-Agent" />
-</p>
-
-### Control the App via External Chat Bots
-<p align="center">
-  <img src="docs/assets/bot_1.png" width="2871" alt="Async Bot Integration" />
-</p>
-
-### All-in-One Terminal (commands invokable by Agents and bots)
-<p align="center">
-  <img src="docs/assets/terminal_1.png" width="2859" alt="Async Terminal" />
+  <img src="docs/assets/terminal_1.png" width="1920" alt="Async Universal Terminal start" />
 </p>
 
 <p align="center">
-  <img src="docs/assets/terminal_2.png" width="2871" alt="Async Terminal 2" />
-</p>
-
-<p align="center">
-  <img src="docs/assets/terminal_3.png" width="2865" alt="Async Terminal 3" />
+  <img src="docs/assets/terminal_2.png" width="1920" alt="Async Universal Terminal session" />
 </p>
 
 ---
