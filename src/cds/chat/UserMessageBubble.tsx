@@ -13,6 +13,8 @@ export type UserMessageBubbleProps = {
 	editDisabled?: boolean;
 	editTitle?: string;
 	onEdit?: () => void;
+	/** CDS puts a clock under the user bubble (e.g. "10:01"). */
+	timeLabel?: string | null;
 	collapseThreshold?: number;
 	className?: string;
 };
@@ -23,6 +25,7 @@ export const UserMessageBubble = memo(function UserMessageBubble({
 	editDisabled = false,
 	editTitle,
 	onEdit,
+	timeLabel = null,
 	collapseThreshold = USER_MESSAGE_COLLAPSE_THRESHOLD_PX,
 	className = '',
 }: UserMessageBubbleProps) {
@@ -82,13 +85,18 @@ export const UserMessageBubble = memo(function UserMessageBubble({
 					</button>
 				) : null}
 			</div>
-			<MessageActions
-				text={copyText}
-				ariaLabel="User message actions"
-				onEdit={onEdit}
-				editDisabled={editDisabled}
-				editTitle={editTitle}
-			/>
+			<div className="cds-user-message-meta">
+				{timeLabel ? (
+					<span className="cds-user-message-time tabular-nums">{timeLabel}</span>
+				) : null}
+				<MessageActions
+					text={copyText}
+					ariaLabel="User message actions"
+					onEdit={onEdit}
+					editDisabled={editDisabled}
+					editTitle={editTitle}
+				/>
+			</div>
 		</div>
 	);
 });

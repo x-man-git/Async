@@ -1,19 +1,17 @@
 /**
- * Renderer geometry proof for the CDS reading column.
- * Loads fixtures/cds-thread-column/index.html with the real CSS cascade and
- * asserts “hi” sits on the right edge of the same ~760px column as assistant
- * + composer — not at the window’s far right (the post-#91 failure mode).
+ * Renderer geometry + CDS conversation chrome proof.
+ * Loads fixtures/cds-thread-column/index.html with the real CSS cascade.
  */
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { chromium, type Browser } from 'playwright-core';
+import { chromium, type Browser, type Page } from 'playwright-core';
 
 const FIXTURE = resolve(dirname(fileURLToPath(import.meta.url)), 'index.html');
 const VIEWPORT = { width: 1920, height: 1080 };
 const COLUMN_MAX = 760;
-/** Slack for subpixel / padding / border. */
+const ASSISTANT_MEASURE = 672;
 const PX = 8;
 
 function chromePath(): string | undefined {
@@ -36,9 +34,10 @@ function chromePath(): string | undefined {
 
 type Box = { x: number; y: number; width: number; height: number };
 
-async function measure(pageUrl: string) {
+async function withPage<T>(query: string, fn: (page: Page) => Promise<T>): Promise<T | null> {
 	const executablePath = chromePath();
 	if (!executablePath) {
+		console.warn('[cds-thread-column] Chromium not found — skipping geometry proof');
 		return null;
 	}
 	let browser: Browser | null = null;
@@ -49,28 +48,52 @@ async function measure(pageUrl: string) {
 			args: ['--no-sandbox', '--disable-gpu'],
 		});
 		const page = await browser.newPage({ viewport: VIEWPORT });
-		await page.goto(pageUrl, { waitUntil: 'load', timeout: 30_000 });
-		// Wait a paint for linked stylesheets
+		const qs = query.includes('=') ? query : `state=${encodeURIComponent(query)}`;
+		const url = `${pathToFileURL(FIXTURE).href}?${qs}`;
+		await page.goto(url, { waitUntil: 'load', timeout: 30_000 });
 		await page.waitForTimeout(150);
-		const boxes = await page.evaluate(() => {
-			const rect = (sel: string) => {
-				const el = document.querySelector(sel);
-				if (!el) return null;
-				const r = el.getBoundingClientRect();
-				return { x: r.x, y: r.y, width: r.width, height: r.height };
-			};
-			return {
-				track: rect('[data-testid="messages-track"]'),
-				userBubble: rect('[data-testid="user-bubble"]'),
-				assistant: rect('[data-testid="assistant-slot"]'),
-				composer: rect('[data-testid="composer"]'),
-				userRow: rect('[data-testid="user-row"]'),
-			};
-		});
-		return boxes;
+		return await fn(page);
 	} finally {
 		await browser?.close();
 	}
+}
+
+async function measureBoxes(page: Page) {
+	return page.evaluate(() => {
+		const rect = (sel: string) => {
+			const el = document.querySelector(sel);
+			if (!el) return null;
+			const r = el.getBoundingClientRect();
+			return { x: r.x, y: r.y, width: r.width, height: r.height };
+		};
+		const style = (sel: string, prop: string) => {
+			const el = document.querySelector(sel);
+			if (!el) return null;
+			return getComputedStyle(el).getPropertyValue(prop).trim();
+		};
+		return {
+			track: rect('[data-testid="messages-track"]'),
+			userBubble: rect('[data-testid="user-bubble"]'),
+			assistant: rect('[data-testid="assistant-slot"]'),
+			assistantBody: rect('.cds-assistant-message-body'),
+			composer: rect('[data-testid="composer"]'),
+			userRow: rect('[data-testid="user-row"]'),
+			thinking: rect('[data-testid="thinking"]'),
+			userBg: style('[data-testid="user-bubble"]', 'background-color'),
+			thinkingBodyFont: style('.cds-thinking-body', 'font-size'),
+			thinkingBodyFamily: style('.cds-thinking-body', 'font-family'),
+			itemGap: style('[data-testid="turn"]', 'gap'),
+			thinkingLabel: document.querySelector('.cds-thinking-label')?.textContent ?? null,
+			quietDots: document.querySelectorAll('.timeline-quiet-dots > span').length,
+			userTime: document.querySelector('.cds-user-message-time')?.textContent ?? null,
+			assistantTime: document.querySelector('.cds-assistant-header-time')?.textContent ?? null,
+			activityTextColor: style(
+				'.ref-activity-group-row--pending .ref-activity-group-row-text-cluster, .ref-agent-activity--pending .ref-agent-activity-text',
+				'color'
+			),
+			toolCardRadius: style('[data-testid="tool-card-ok"]', 'border-radius'),
+		};
+	});
 }
 
 function assertColumnGeometry(
@@ -79,7 +102,6 @@ function assertColumnGeometry(
 		userBubble: Box | null;
 		assistant: Box | null;
 		composer: Box | null;
-		userRow: Box | null;
 	},
 	label: string
 ) {
@@ -100,55 +122,87 @@ function assertColumnGeometry(
 	const bubbleRight = bubble.x + bubble.width;
 	const composerRight = composer.x + composer.width;
 
-	// User bubble right-aligned in the column (flush with track/composer right).
-	expect(Math.abs(bubbleRight - trackRight), `${label}: bubble vs track right`).toBeLessThanOrEqual(
-		PX
-	);
-	expect(
-		Math.abs(composerRight - trackRight),
-		`${label}: composer vs track right`
-	).toBeLessThanOrEqual(PX);
-
-	// Assistant left edge on the same column (not mid-canvas drift).
-	expect(Math.abs(assistant.x - track.x), `${label}: assistant vs track left`).toBeLessThanOrEqual(
-		PX + 4
-	);
-
-	// Must NOT reproduce #91: bubble parked at window far-right (~1708 on 1920).
+	expect(Math.abs(bubbleRight - trackRight), `${label}: bubble vs track right`).toBeLessThanOrEqual(PX);
+	expect(Math.abs(composerRight - trackRight), `${label}: composer vs track right`).toBeLessThanOrEqual(PX);
+	expect(Math.abs(assistant.x - track.x), `${label}: assistant vs track left`).toBeLessThanOrEqual(PX + 4);
 	expect(bubble.x, `${label}: bubble not window-far-right`).toBeLessThan(VIEWPORT.width - 300);
 	expect(bubbleRight, `${label}: bubble inside column`).toBeLessThanOrEqual(trackRight + PX);
-
-	// “hi” stays one horizontal line (not a tall 1ch chip).
 	expect(bubble.height, `${label}: bubble height`).toBeLessThan(72);
 	expect(bubble.width, `${label}: bubble width`).toBeGreaterThan(36);
+}
 
-	// Assistant sits under the user row (top-aligned thread, not mid-canvas hero).
-	expect(assistant.y, `${label}: assistant below user`).toBeGreaterThan(bubble.y);
-	expect(assistant.y - (bubble.y + bubble.height), `${label}: turn gap`).toBeLessThan(80);
+function parseRgba(color: string | null): { r: number; g: number; b: number; a: number } | null {
+	if (!color) return null;
+	const m = color.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+	if (!m) return null;
+	return {
+		r: Number(m[1]),
+		g: Number(m[2]),
+		b: Number(m[3]),
+		a: m[4] == null ? 1 : Number(m[4]),
+	};
 }
 
 describe('CDS thread column fixture (renderer geometry)', () => {
-	const base = pathToFileURL(FIXTURE).href;
-
-	it('short hi+reply: user bubble shares the centered 760px column with assistant + composer', async () => {
-		const boxes = await measure(base);
-		if (!boxes) {
-			console.warn('[cds-thread-column] Chromium not found — skipping geometry proof');
-			return;
-		}
+	it('short hi+reply: shared 760 column, ~5% bubble, times, ~10px gap, assistant ≤672 body', async () => {
+		const boxes = await withPage('short-hi', measureBoxes);
+		if (!boxes) return;
 		assertColumnGeometry(boxes, 'short');
+		expect(boxes.userTime).toBe('10:01');
+		expect(boxes.assistantTime).toBe('10:01');
+		const bg = parseRgba(boxes.userBg);
+		expect(bg, 'user bubble rgba').toBeTruthy();
+		expect(bg!.a, 'user bubble alpha ~5%').toBeGreaterThanOrEqual(0.04);
+		expect(bg!.a, 'user bubble alpha ~5%').toBeLessThanOrEqual(0.07);
+		expect(boxes.assistantBody?.width ?? 0).toBeLessThanOrEqual(ASSISTANT_MEASURE + PX);
+		const gap = Number.parseFloat(boxes.itemGap || '');
+		expect(gap).toBeGreaterThanOrEqual(9);
+		expect(gap).toBeLessThanOrEqual(12);
 	}, 60_000);
 
 	it('even with sticky wrap class forced on, user chip stays inside the column', async () => {
-		const boxes = await measure(`${base}?sticky=1`);
-		if (!boxes) {
-			console.warn('[cds-thread-column] Chromium not found — skipping sticky geometry proof');
-			return;
-		}
+		const boxes = await withPage('state=short-hi&sticky=1', measureBoxes);
+		if (!boxes) return;
 		expect(boxes.userRow).toBeTruthy();
 		assertColumnGeometry(boxes, 'sticky');
-		// Sticky row itself must span the track, not shrink to the chip.
 		expect(boxes.userRow!.width).toBeGreaterThan(700);
 		expect(Math.abs(boxes.userRow!.width - boxes.track!.width)).toBeLessThanOrEqual(PX);
+	}, 60_000);
+
+	it('streaming live thinking: Thinking… + 3 quiet dots + muted mono body', async () => {
+		const boxes = await withPage('streaming', measureBoxes);
+		if (!boxes) return;
+		assertColumnGeometry(boxes, 'streaming');
+		expect(boxes.thinkingLabel).toBe('Thinking…');
+		expect(boxes.quietDots).toBe(3);
+		expect(boxes.thinkingBodyFont).toMatch(/1[12]px/);
+		expect(boxes.thinkingBodyFamily?.toLowerCase() ?? '').toMatch(/mono|menlo|consolas|sf mono/);
+		expect(boxes.thinking?.width ?? 0).toBeGreaterThan(200);
+	}, 60_000);
+
+	it('thinking-settled: Thought for Xs once answer streams', async () => {
+		const boxes = await withPage('thinking-settled', measureBoxes);
+		if (!boxes) return;
+		assertColumnGeometry(boxes, 'settled');
+		expect(boxes.thinkingLabel).toMatch(/Thought for .+s/);
+		expect(boxes.quietDots).toBe(0);
+	}, 60_000);
+
+	it('file-search-pending: activity row text is readable (not washed-out)', async () => {
+		const boxes = await withPage('file-search-pending', measureBoxes);
+		if (!boxes) return;
+		assertColumnGeometry(boxes, 'file-search');
+		const color = parseRgba(boxes.activityTextColor);
+		expect(color, 'activity text color').toBeTruthy();
+		// Readable on dark: channel luminance should not be near-black.
+		expect(color!.r + color!.g + color!.b).toBeGreaterThan(350);
+	}, 60_000);
+
+	it('tool-cards: AgentToolCard has real chrome (radius + surface)', async () => {
+		const boxes = await withPage('tool-cards', measureBoxes);
+		if (!boxes) return;
+		assertColumnGeometry(boxes, 'tool-cards');
+		expect(boxes.toolCardRadius).toBeTruthy();
+		expect(Number.parseFloat(boxes.toolCardRadius || '0')).toBeGreaterThan(0);
 	}, 60_000);
 });

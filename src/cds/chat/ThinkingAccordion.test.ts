@@ -19,10 +19,11 @@ describe('ThinkingAccordion', () => {
 		});
 		expect(html).toContain('data-cds="ThinkingAccordion"');
 		expect(html).toContain('timeline-quiet-dots');
-		expect(html).toContain('Thinking');
+		expect(html).toContain('Thinking…');
 		expect(html).toContain('disabled');
 		expect(html).toContain('grid-template-rows:1fr');
 		expect(html).toContain('Copy as quote');
+		expect(html).toContain('cds-thinking-plain');
 	});
 
 	it('shows Thought for Xs when done and starts collapsed when defaultCollapsed', () => {

@@ -35,9 +35,11 @@ Assistant turns render as `data-cds="AssistantMessage"` (not a `.ref-md-*` skin)
 | --- | --- |
 | Prose + fences | `src/cds/chat/cdsMarkdownComponents.tsx` + `cds-prose` |
 | Code blocks | `src/cds/chat/CodeBlock.tsx` + warm Shiki (`cdsWarmShikiTheme`) |
-| Thinking | `src/cds/chat/ThinkingAccordion.tsx` (quiet-dots / Thought for Xs) |
-| Actions | `src/cds/chat/MessageActions.tsx` |
+| Thinking | `src/cds/chat/ThinkingAccordion.tsx` (live `Thinking…` + quiet-dots; settles to Thought for Xs once answer prose streams) |
+| Actions | `src/cds/chat/MessageActions.tsx` + user/assistant time labels |
+| Tool cards | `src/AgentToolCard.tsx` (wired for `tool_call`; ActivityGroup remains primary stream) |
 | Scroll fade | `src/cds/chat/useScrollFadeMask.ts` (7-stop; top fade zeros near sticky users) |
+| Multi-state fixture | `fixtures/cds-thread-column/index.html?state=…` |
 
 ## Reply-stream interaction physics (post-#86 follow-up)
 

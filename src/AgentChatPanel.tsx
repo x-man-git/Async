@@ -37,6 +37,7 @@ import { TeamPlanRevisionCard } from './TeamPlanRevisionCard';
 import { TeamRoleAvatar } from './TeamRoleAvatar';
 import { UserMessageRich } from './UserMessageRich';
 import { AssistantMessageHeader } from './cds/chat/AssistantMessageHeader';
+import { formatMessageTimeLabel } from './cds/chat/formatMessageTime';
 import { MessageActions } from './cds/chat/MessageActions';
 import { UserMessageBubble } from './cds/chat/UserMessageBubble';
 import { useScrollFadeMask } from './cds/chat/useScrollFadeMask';
@@ -1318,11 +1319,17 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 
 		let liveThoughtMeta: ComponentProps<typeof ChatMarkdown>['liveThoughtMeta'] = null;
 		if (showLiveThought && stAt) {
-			const assistantTurnHasOutput =
-				streaming.trim().length > 0 ||
-				streamingToolPreview != null ||
-				(agentOrPlanStreaming && liveAssistantBlocks.blocks.length > 0);
-			const phase = assistantTurnHasOutput ? 'streaming' : 'thinking';
+			/*
+			 * Settle thinking only once assistant *answer prose* has started.
+			 * Tool/activity blocks alone keep phase=thinking so the accordion stays live.
+			 */
+			const liveBlocksHaveAnswerProse =
+				agentOrPlanStreaming &&
+				liveAssistantBlocks.blocks.some(
+					(b) => b.type === 'text' && typeof b.text === 'string' && b.text.trim().length > 0
+				);
+			const hasAnswerProse = streaming.trim().length > 0 || liveBlocksHaveAnswerProse;
+			const phase = hasAnswerProse ? 'streaming' : 'thinking';
 			const elapsed =
 				phase === 'thinking'
 					? Math.max(0, (Date.now() - stAt) / 1000)
@@ -1387,11 +1394,13 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 
 			if (m.role === 'user') {
 				const userSegs = cachedUserMessageToSegments(m.content, m.parts);
+				const userTimeLabel = formatMessageTimeLabel(m.createdAt);
 
 				return (
 					<div className="ref-msg-slot ref-msg-slot--user">
 						<UserMessageBubble
 							copyText={m.content}
+							timeLabel={userTimeLabel}
 							editDisabled={awaitingReply}
 							editTitle={
 								awaitingReply ? t('app.userMsgGenerating') : t('app.userMsgEditHint')
@@ -1450,7 +1459,10 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 						) : (
 							<>
 								{!useAgentSplit || chatRenderMode === 'outcome' || chatRenderMode === 'all' ? (
-									<AssistantMessageHeader modelName={composerMode === 'agent' || composerMode === 'plan' ? 'Codex' : null} />
+									<AssistantMessageHeader
+										modelName={composerMode === 'agent' || composerMode === 'plan' ? 'Codex' : null}
+										timeLabel={formatMessageTimeLabel(m.createdAt) ?? (isLast && awaitingReply ? formatMessageTimeLabel(Date.now()) : null)}
+									/>
 								) : null}
 								<ChatMarkdown
 									content={m.content}
@@ -1689,7 +1701,13 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 		const liveThoughtMeta =
 			isWorking || workflow?.streamingThinking
 				? {
-						phase: (workflow?.streaming?.trim() ? 'streaming' : 'thinking') as 'thinking' | 'streaming' | 'done',
+						phase: (workflow?.streaming?.trim() ||
+						(workflow?.liveBlocks?.blocks.some(
+							(b) => b.type === 'text' && typeof b.text === 'string' && b.text.trim().length > 0
+						) ??
+							false)
+							? 'streaming'
+							: 'thinking') as 'thinking' | 'streaming' | 'done',
 						elapsedSeconds: 0,
 						streamingThinking: workflow?.streamingThinking ?? '',
 						tokenUsage: workflow?.lastTurnUsage ?? null,
@@ -1712,7 +1730,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 					className="ref-msg-slot ref-msg-slot--assistant cds-assistant-message"
 				>
 					<div className="ref-msg-assistant-body cds-assistant-message-body">
-						<AssistantMessageHeader modelName="Codex" />
+						<AssistantMessageHeader modelName="Codex" timeLabel={formatMessageTimeLabel(Date.now())} />
 						<ChatMarkdown
 							content={content}
 							agentUi
@@ -1756,7 +1774,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 					className="ref-msg-slot ref-msg-slot--assistant cds-assistant-message"
 				>
 					<div className="ref-msg-assistant-body cds-assistant-message-body">
-						<AssistantMessageHeader modelName="Codex" />
+						<AssistantMessageHeader modelName="Codex" timeLabel={formatMessageTimeLabel(Date.now())} />
 						<ChatMarkdown
 							content={content}
 							agentUi

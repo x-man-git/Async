@@ -13,6 +13,7 @@ describe('UserMessageBubble', () => {
 				null,
 				React.createElement(UserMessageBubble, {
 					copyText: 'hello world',
+					timeLabel: '10:01',
 					onEdit,
 					children: React.createElement('span', null, 'hello world'),
 				})
@@ -20,6 +21,9 @@ describe('UserMessageBubble', () => {
 		);
 		expect(html).toContain('data-cds="UserMessage"');
 		expect(html).toContain('cds-user-message-row');
+		expect(html).toContain('cds-user-message-meta');
+		expect(html).toContain('cds-user-message-time');
+		expect(html).toContain('10:01');
 		expect(html).toContain('data-cds="MessageActions"');
 		expect(html).toContain('Copy');
 		expect(html).toContain('Edit');

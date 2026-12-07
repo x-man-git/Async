@@ -78,8 +78,11 @@ export const ThinkingAccordion = memo(function ThinkingAccordion({
 
 	const sec = Math.max(0, elapsedSeconds);
 	const secLabel = sec < 10 ? sec.toFixed(1) : String(Math.round(sec));
+	const thinkingLabel = t('thought.thinking');
 	const headline = isThinkingLive
-		? t('thought.thinking')
+		? thinkingLabel.includes('…') || thinkingLabel.includes('...')
+			? thinkingLabel
+			: `${thinkingLabel.replace(/\.*$/, '')}…`
 		: t('thought.for', { sec: secLabel });
 
 	return (
