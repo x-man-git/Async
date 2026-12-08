@@ -22,7 +22,8 @@ export const CdsCodeBlock = memo(function CdsCodeBlock({
 	code,
 	language = 'text',
 	filename,
-	showLineNumbers = false,
+	/* CDS CodeBlock shows a tight line-num gutter by default. */
+	showLineNumbers = true,
 	streaming = false,
 	className = '',
 }: CdsCodeBlockProps) {
@@ -102,7 +103,12 @@ export const CdsCodeBlock = memo(function CdsCodeBlock({
 				</button>
 			</div>
 			<div className="cds-code-block-body">
-				{showLineNumbers ? (
+				{highlightedHtml ? (
+					<div
+						className={`cds-code-block-shiki${showLineNumbers ? ' has-line-nums' : ''}`}
+						dangerouslySetInnerHTML={{ __html: highlightedHtml }}
+					/>
+				) : showLineNumbers ? (
 					<table className="cds-code-block-lines">
 						<tbody>
 							{lines.map((line, idx) => (
@@ -115,11 +121,6 @@ export const CdsCodeBlock = memo(function CdsCodeBlock({
 							))}
 						</tbody>
 					</table>
-				) : highlightedHtml ? (
-					<div
-						className="cds-code-block-shiki"
-						dangerouslySetInnerHTML={{ __html: highlightedHtml }}
-					/>
 				) : (
 					<pre className="cds-code-block-plain">
 						<code>{code}</code>

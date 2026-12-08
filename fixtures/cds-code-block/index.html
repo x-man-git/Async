@@ -1,0 +1,51 @@
+<!doctype html>
+<html class="cds dark" data-ui-style="mac-codex" data-color-scheme="dark" lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>CDS CodeBlock line gutter fixture</title>
+		<link rel="stylesheet" href="../../src/index.css" />
+		<link rel="stylesheet" href="../../vendor/open-claude-ui/cds-theme.css" />
+		<link rel="stylesheet" href="../../src/styles/tokens.css" />
+		<link rel="stylesheet" href="../../src/styles/mac-codex.css" />
+		<link rel="stylesheet" href="../../src/styles/cds-bridge.css" />
+		<link rel="stylesheet" href="../../src/cds/cds-components.css" />
+		<link rel="stylesheet" href="../../src/cds/chat/cds-chat.css" />
+		<style>
+			body {
+				margin: 24px;
+				background: #0b0b0b;
+			}
+			.ref-md-root {
+				max-width: 720px;
+			}
+		</style>
+	</head>
+	<body>
+		<!-- Nested under .ref-md-root so index.css table/td rules would leak without the reset -->
+		<div class="cds-prose ref-md-root ref-md-root--agent-chat">
+			<div data-cds="CodeBlock" class="cds-code-block" data-testid="code-block">
+				<div class="cds-code-block-header">
+					<div class="cds-code-block-header-left">
+						<span class="cds-code-block-glyph">{ }</span>
+						<span class="cds-code-block-lang">typescript</span>
+					</div>
+					<button type="button" class="cds-code-block-copy">Copy code</button>
+				</div>
+				<div class="cds-code-block-body">
+					<table class="cds-code-block-lines" data-testid="lines-table">
+						<tbody id="rows"></tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+		<script>
+			const tbody = document.getElementById('rows');
+			for (let i = 1; i <= 14; i++) {
+				const tr = document.createElement('tr');
+				tr.innerHTML = `<td class="cds-code-block-line-num tabular-nums" data-testid="ln-${i}">${i}</td><td class="cds-code-block-line-text"><pre>const line${i} = ${i};</pre></td>`;
+				tbody.appendChild(tr);
+			}
+		</script>
+	</body>
+</html>

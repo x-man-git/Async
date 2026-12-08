@@ -26,5 +26,23 @@ describe('CdsCodeBlock', () => {
 		expect(html).toContain('typescript');
 		expect(html).toContain('Copy code');
 		expect(html).toContain('#0d0d0c');
+		expect(html).toContain('cds-code-block-header');
+	});
+
+	it('table fallback keeps double-digit line nums in a dedicated gutter cell', () => {
+		const code = Array.from({ length: 12 }, (_, i) => `line ${i + 1}`).join('\n');
+		const html = renderToStaticMarkup(
+			React.createElement(CdsCodeBlock, {
+				code,
+				language: 'text',
+				showLineNumbers: true,
+			})
+		);
+		/* highlighter mock throws → table fallback */
+		expect(html).toContain('cds-code-block-lines');
+		expect(html).toContain('>10</td>');
+		expect(html).toContain('>11</td>');
+		expect(html).toContain('>12</td>');
+		expect(html).toContain('cds-code-block-line-num');
 	});
 });

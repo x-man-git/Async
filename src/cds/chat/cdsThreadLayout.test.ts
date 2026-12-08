@@ -53,5 +53,10 @@ describe('CDS thread layout contracts', () => {
 		expect(css).toContain('--cds-assistant-measure: 42rem');
 		expect(css).toContain('--chat-item-gap: 10px');
 		expect(css).toContain('width: min(100%, 760px)');
+		/* CodeBlock line gutter must reset markdown table cell padding */
+		expect(css).toContain('.cds-code-block td');
+		expect(css).toContain('.cds-code-block-line-num');
+		expect(css).toContain('white-space: nowrap');
+		expect(css).toContain('.cds-code-block-shiki.has-line-nums .line::before');
 	});
 });

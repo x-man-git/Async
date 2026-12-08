@@ -1,5 +1,7 @@
 /**
  * CDS MessageActions toolbar (copy + optional edit).
+ * Assistant: Copy only — no like/dislike / thumbs.
+ * User: Copy + Edit when `onEdit` is provided.
  * Opacity is driven by parent group-hover / focus-within CSS.
  */
 import { memo, useCallback, useState } from 'react';
