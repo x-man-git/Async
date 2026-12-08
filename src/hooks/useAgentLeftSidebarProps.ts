@@ -2,12 +2,23 @@ import { useCallback, useMemo, type Dispatch, type MutableRefObject, type ReactN
 import type { SettingsNavId } from '../SettingsPage';
 import type { TFunction } from '../i18n';
 import type { ThreadInfo } from '../threadTypes';
-import type { AgentLeftSidebarProps, AgentSidebarWorkspace } from '../AgentLeftSidebar';
+import type {
+	AgentLeftSidebarProps,
+	AgentSidebarThreadRenderOptions,
+	AgentSidebarWorkspace,
+} from '../AgentLeftSidebar';
+import type { AgentSidebarPinState } from '../app/agentSidebarSessionList';
 
 export type UseAgentLeftSidebarPropsParams = {
 	t: TFunction;
 	agentSidebarWorkspaces: AgentSidebarWorkspace[];
-	renderThreadItem: (thread: ThreadInfo, threadListWorkspace: string) => ReactNode;
+	renderThreadItem: (
+		thread: ThreadInfo,
+		threadListWorkspace: string,
+		options?: AgentSidebarThreadRenderOptions
+	) => ReactNode;
+	pinState: AgentSidebarPinState;
+	onPinStateChange: (next: AgentSidebarPinState) => void;
 	editingWorkspacePath: string | null;
 	editingWorkspaceNameDraft: string;
 	setEditingWorkspaceNameDraft: Dispatch<SetStateAction<string>>;
@@ -78,6 +89,8 @@ export function useAgentLeftSidebarProps(p: UseAgentLeftSidebarPropsParams): Age
 			t: p.t,
 			agentSidebarWorkspaces: p.agentSidebarWorkspaces,
 			renderThreadItem: p.renderThreadItem,
+			pinState: p.pinState,
+			onPinStateChange: p.onPinStateChange,
 			editingWorkspacePath: p.editingWorkspacePath,
 			editingWorkspaceNameDraft: p.editingWorkspaceNameDraft,
 			workspaceNameInputRef: p.workspaceNameInputRef,
@@ -101,6 +114,8 @@ export function useAgentLeftSidebarProps(p: UseAgentLeftSidebarPropsParams): Age
 			p.t,
 			p.agentSidebarWorkspaces,
 			p.renderThreadItem,
+			p.pinState,
+			p.onPinStateChange,
 			p.editingWorkspacePath,
 			p.editingWorkspaceNameDraft,
 			p.workspaceNameInputRef,

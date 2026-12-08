@@ -88,6 +88,16 @@ import { useWorkspaceManager } from './hooks/useWorkspaceManager';
 import { useThreads } from './hooks/useThreads';
 import { type ChatMessage, type ThreadInfo } from './threadTypes';
 import { normWorkspaceRootKey } from './workspaceRootKey';
+import {
+	flattenAgentSidebarSessions,
+	pruneAgentSidebarPinState,
+	type AgentSidebarPinState,
+} from './app/agentSidebarSessionList';
+import {
+	readAgentSidebarPinState,
+	writeAgentSidebarPinState,
+} from './app/agentSidebarPinStorage';
+import type { AgentSidebarThreadRenderOptions } from './AgentLeftSidebar';
 import { useAgentFileReview } from './hooks/useAgentFileReview';
 import { useComposer } from './hooks/useComposer';
 import { streamingStore, useStreaming } from './streamingStore';
@@ -425,6 +435,10 @@ function AppMainWorkspaceInner() {
 		collapsedAgentWorkspacePaths,
 		setCollapsedAgentWorkspacePaths,
 	} = useAppShellWorkspace();
+
+	const [agentSidebarPinState, setAgentSidebarPinState] = useState<AgentSidebarPinState>(
+		() => readAgentSidebarPinState()
+	);
 
 	const [atFileIndexReadyTick, setAtFileIndexReadyTick] = useState(0);
 	useEffect(() => {
@@ -1206,6 +1220,15 @@ function AppMainWorkspaceInner() {
 		workspaceAliases,
 		collapsedAgentWorkspacePaths,
 	]);
+
+	useEffect(() => {
+		writeAgentSidebarPinState(agentSidebarPinState);
+	}, [agentSidebarPinState]);
+
+	useEffect(() => {
+		const liveIds = flattenAgentSidebarSessions(agentSidebarWorkspaces).map((s) => s.id);
+		setAgentSidebarPinState((prev) => pruneAgentSidebarPinState(prev, liveIds));
+	}, [agentSidebarWorkspaces]);
 
 	const hasConversation = messages.length > 0 || awaitingReply;
 
@@ -3237,7 +3260,7 @@ function AppMainWorkspaceInner() {
 	);
 
 	const renderAgentSidebarThreadItem = useCallback(
-		(th: ThreadInfo, threadListWorkspace?: string | null) => (
+		(th: ThreadInfo, threadListWorkspace?: string | null, options?: AgentSidebarThreadRenderOptions) => (
 			<AgentSidebarThreadItem
 				key={th.id}
 				th={th}
@@ -3262,6 +3285,12 @@ function AppMainWorkspaceInner() {
 				confirmDeleteId={confirmDeleteId}
 				onDeleteThread={onDeleteThread}
 				t={t}
+				isPinned={options?.isPinned}
+				onTogglePin={options?.onTogglePin}
+				onSessionKeyDown={options?.onSessionKeyDown}
+				onRowPointerDown={options?.onRowPointerDown}
+				isDragSource={options?.isDragSource}
+				section={options?.section}
 			/>
 		),
 		[
@@ -3290,6 +3319,8 @@ function AppMainWorkspaceInner() {
 		t,
 		agentSidebarWorkspaces,
 		renderThreadItem: renderAgentSidebarThreadItem,
+		pinState: agentSidebarPinState,
+		onPinStateChange: setAgentSidebarPinState,
 		editingWorkspacePath,
 		editingWorkspaceNameDraft,
 		setEditingWorkspaceNameDraft,

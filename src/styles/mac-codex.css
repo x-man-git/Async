@@ -3567,38 +3567,45 @@
 }
 
 :root[data-ui-style='mac-codex'] .ref-left--agent-layout .ref-agent-thread-item:hover {
-	background: color-mix(in srgb, var(--color-text-tertiary) 10%, transparent);
+	background: #20201f;
 	box-shadow: none;
 }
 
 :root[data-ui-style='mac-codex'] .ref-left--agent-layout .ref-agent-thread-item.is-active {
-	background: color-mix(in srgb, var(--color-accent) 12%, transparent);
-	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 24%, transparent);
+	/* CDS DraggableSessionList selected clay tint */
+	background: #3a2c27;
+	box-shadow: none;
+	color: var(--cds-clay, #d97757);
 }
 
 :root[data-ui-style='mac-codex'] .ref-left--agent-layout .ref-agent-thread-item.is-active:hover {
-	background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+	background: #3a2c27;
 }
 
 :root[data-ui-style='mac-codex'] .ref-left--agent-layout .ref-agent-thread-item.is-awaiting-reply {
-	background: color-mix(in srgb, var(--color-accent) 6%, transparent);
-	box-shadow: inset 2px 0 0 color-mix(in srgb, var(--color-accent) 56%, transparent);
+	background: color-mix(in srgb, var(--cds-clay, #d97757) 8%, transparent);
+	box-shadow: inset 2px 0 0 color-mix(in srgb, var(--cds-clay, #d97757) 56%, transparent);
 }
 
 :root[data-ui-style='mac-codex'] .ref-left--agent-layout .ref-agent-thread-item.is-active.is-awaiting-reply {
-	background: color-mix(in srgb, var(--color-accent) 12%, transparent);
-	box-shadow:
-		inset 2px 0 0 color-mix(in srgb, var(--color-accent) 64%, transparent),
-		inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 24%, transparent);
+	background: #3a2c27;
+	box-shadow: inset 2px 0 0 color-mix(in srgb, var(--cds-clay, #d97757) 72%, transparent);
 }
 
 :root[data-ui-style='mac-codex'] .ref-left--agent-layout .ref-agent-thread-item.is-active.is-awaiting-reply:hover {
-	background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+	background: #3a2c27;
 }
 
 :root[data-ui-style='mac-codex'] .ref-left--agent-layout .ref-agent-thread-item.has-unread-reply {
-	background: color-mix(in srgb, var(--color-accent) 8%, var(--surface-panel-bg-soft));
-	box-shadow: inset 2px 0 0 color-mix(in srgb, var(--color-accent) 64%, transparent);
+	background: color-mix(in srgb, var(--cds-clay, #d97757) 8%, transparent);
+	box-shadow: inset 2px 0 0 color-mix(in srgb, var(--cds-clay, #d97757) 64%, transparent);
+}
+
+:root[data-ui-style='mac-codex'] .ref-left--agent-layout .ref-agent-thread-item.is-drag-source {
+	opacity: 0.4;
+	border: 1px dashed color-mix(in srgb, var(--cds-clay, #d97757) 70%, transparent);
+	background: transparent;
+	box-shadow: none;
 }
 
 :root[data-ui-style='mac-codex'] .ref-left--agent-layout .ref-agent-thread-row {
@@ -3607,9 +3614,13 @@
 	color: var(--color-text-secondary);
 }
 
-:root[data-ui-style='mac-codex'] .ref-left--agent-layout .ref-agent-thread-item:hover .ref-agent-thread-row,
-:root[data-ui-style='mac-codex'] .ref-left--agent-layout .ref-agent-thread-item.is-active .ref-agent-thread-row {
+:root[data-ui-style='mac-codex'] .ref-left--agent-layout .ref-agent-thread-item:hover .ref-agent-thread-row {
 	color: var(--color-text-primary);
+}
+
+:root[data-ui-style='mac-codex'] .ref-left--agent-layout .ref-agent-thread-item.is-active .ref-agent-thread-row,
+:root[data-ui-style='mac-codex'] .ref-left--agent-layout .ref-agent-thread-item.is-active .ref-agent-thread-row-title {
+	color: var(--cds-clay, #d97757);
 }
 
 :root[data-ui-style='mac-codex'] .ref-left--agent-layout .ref-agent-thread-row-time {
@@ -3617,7 +3628,7 @@
 }
 
 :root[data-ui-style='mac-codex'] .ref-left--agent-layout .ref-agent-thread-item.is-active .ref-agent-thread-row-time {
-	color: var(--color-text-secondary);
+	color: color-mix(in srgb, var(--cds-clay, #d97757) 70%, var(--color-text-secondary));
 }
 
 :root[data-ui-style='mac-codex'] .ref-left--agent-layout .ref-agent-thread-title-input {

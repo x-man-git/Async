@@ -661,6 +661,17 @@
 	box-shadow: none;
 }
 
+/* Agent session rows follow CDS DraggableSessionList clay selected tint */
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-left--agent-layout .ref-agent-thread-item.is-active {
+	background: #3a2c27;
+	color: var(--cds-clay, #d97757);
+	box-shadow: none;
+}
+
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-left--agent-layout .ref-agent-thread-item:hover:not(.is-active):not(.is-drag-source) {
+	background: #20201f;
+}
+
 :root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-msg-slot--user {
 	align-items: flex-end;
 	animation: ref-msg-user-enter 0.28s var(--cds-shell-ease-enter) both;

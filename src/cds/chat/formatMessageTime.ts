@@ -3,6 +3,7 @@
  * Returns null when timestamp is missing/invalid so callers can omit the slot.
  */
 export function formatMessageTimeLabel(createdAt?: number | null, now = Date.now()): string | null {
+	void now;
 	if (createdAt == null || !Number.isFinite(createdAt) || createdAt <= 0) {
 		return null;
 	}

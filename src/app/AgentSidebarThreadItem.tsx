@@ -1,9 +1,10 @@
 import { memo, type RefObject } from 'react';
-import { IconPencil, IconTrash } from '../icons';
+import { IconGrip, IconPencil, IconPin, IconTrash } from '../icons';
 import { normWorkspaceRootKey } from '../workspaceRootKey';
 import type { TFunction } from '../i18n';
 import type { ThreadInfo } from '../threadTypes';
 import { threadRowTitle } from './threadRowUi';
+import type { SessionSection } from './agentSidebarSessionList';
 
 function formatRelativeTime(t: TFunction, timestamp: number): string {
 	const now = Date.now();
@@ -47,6 +48,12 @@ export type AgentSidebarThreadItemProps = {
 		threadWorkspaceRoot?: string | null
 	) => Promise<void>;
 	t: TFunction;
+	isPinned?: boolean;
+	onTogglePin?: (e: React.MouseEvent) => void;
+	onSessionKeyDown?: (e: React.KeyboardEvent) => void;
+	onRowPointerDown?: (e: React.PointerEvent) => void;
+	isDragSource?: boolean;
+	section?: SessionSection;
 };
 
 function AgentSidebarThreadItemImpl(props: AgentSidebarThreadItemProps) {
@@ -70,6 +77,11 @@ function AgentSidebarThreadItemImpl(props: AgentSidebarThreadItemProps) {
 		confirmDeleteId,
 		onDeleteThread,
 		t,
+		isPinned = false,
+		onTogglePin,
+		onSessionKeyDown,
+		onRowPointerDown,
+		isDragSource = false,
 	} = props;
 
 	const owningWs = threadListWorkspace ?? workspace;
@@ -91,7 +103,11 @@ function AgentSidebarThreadItemImpl(props: AgentSidebarThreadItemProps) {
 				isWorking ? 'is-awaiting-reply' : ''
 			} ${showUnread ? 'has-unread-reply' : ''} ${
 				editingThreadId === th.id ? 'is-editing-title' : ''
-			}`}
+			} ${isPinned ? 'is-pinned' : ''} ${isDragSource ? 'is-drag-source' : ''}`}
+			role="listitem"
+			tabIndex={0}
+			onPointerDown={onRowPointerDown}
+			onKeyDown={onSessionKeyDown}
 		>
 			{editingThreadId === th.id ? (
 				<input
@@ -128,22 +144,40 @@ function AgentSidebarThreadItemImpl(props: AgentSidebarThreadItemProps) {
 						beginThreadTitleEdit(th, threadListWorkspace);
 					}}
 				>
+					{isPinned ? (
+						<span className="ref-agent-thread-pin-glyph" aria-hidden>
+							<IconPin className="ref-agent-thread-pin-glyph-svg" />
+						</span>
+					) : null}
 					<span className="ref-agent-thread-row-title">{threadRowTitle(t, th)}</span>
 					{isWorking ? (
-						<span className="ref-agent-thread-status ref-agent-thread-status--working" aria-label="Agent 正在回复">
+						<span className="ref-agent-thread-status ref-agent-thread-status--working" aria-label="Agent is replying">
 							<span aria-hidden />
 							<span aria-hidden />
 							<span aria-hidden />
 						</span>
 					) : showUnread ? (
-						<span className="ref-agent-thread-status ref-agent-thread-status--unread" aria-label="有未读回复" />
+						<span className="ref-agent-thread-status ref-agent-thread-status--unread" aria-label="Unread reply" />
 					) : null}
-					<span className="ref-agent-thread-row-time">
-						{formatRelativeTime(t, th.updatedAt)}
-					</span>
+					<span className="ref-agent-thread-row-time">{formatRelativeTime(t, th.updatedAt)}</span>
 				</button>
 			)}
 			<div className="ref-agent-thread-row-actions">
+				{onTogglePin ? (
+					<button
+						type="button"
+						className="ref-agent-thread-action ref-agent-thread-action--pin"
+						title={isPinned ? t('app.unpinThread') : t('app.pinThread')}
+						aria-label={isPinned ? t('app.unpinThread') : t('app.pinThread')}
+						onMouseDown={(e) => e.preventDefault()}
+						onClick={(e) => {
+							e.stopPropagation();
+							onTogglePin(e);
+						}}
+					>
+						<IconPin className="ref-agent-thread-action-svg" />
+					</button>
+				) : null}
 				<button
 					type="button"
 					className="ref-agent-thread-action"
@@ -173,6 +207,9 @@ function AgentSidebarThreadItemImpl(props: AgentSidebarThreadItemProps) {
 						<IconTrash className="ref-agent-thread-action-svg" />
 					)}
 				</button>
+				<span className="ref-agent-thread-drag-grip" title={t('app.dragToReorder')} aria-hidden>
+					<IconGrip className="ref-agent-thread-action-svg" />
+				</span>
 			</div>
 		</div>
 	);
