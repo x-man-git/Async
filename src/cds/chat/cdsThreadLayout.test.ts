@@ -58,5 +58,10 @@ describe('CDS thread layout contracts', () => {
 		expect(css).toContain('.cds-code-block-line-num');
 		expect(css).toContain('white-space: nowrap');
 		expect(css).toContain('.cds-code-block-shiki.has-line-nums .line::before');
+		/* Thinking body: mono on rich children + plain-pre reset against markdown pre leaks */
+		expect(css).toContain('.cds-thinking-body .cds-thinking-md');
+		expect(css).toContain("font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace");
+		expect(css).toContain('.cds-thinking-body > pre.cds-thinking-plain');
+		expect(css).toContain('background: transparent !important');
 	});
 });
