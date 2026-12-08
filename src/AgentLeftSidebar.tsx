@@ -1,9 +1,16 @@
-import { memo, type ReactNode, type RefObject } from 'react';
+import {
+	memo,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+	type ReactNode,
+	type RefObject,
+} from 'react';
 import type { TFunction } from './i18n';
 import type { ThreadInfo } from './threadTypes';
 import {
-	IconChevron,
-	IconDotsHorizontal,
 	IconExplorer,
 	IconPlus,
 	IconPlugin,
@@ -13,6 +20,16 @@ import {
 	IconTerminal,
 	IconNewItem,
 } from './icons';
+import {
+	applySessionDrop,
+	flattenAgentSidebarSessions,
+	moveSessionInSection,
+	partitionAgentSidebarSessions,
+	togglePinnedId,
+	type AgentSidebarPinState,
+	type AgentSidebarSession,
+	type SessionSection,
+} from './app/agentSidebarSessionList';
 
 export type AgentSidebarWorkspace = {
 	path: string;
@@ -25,10 +42,25 @@ export type AgentSidebarWorkspace = {
 	archivedThreads: ThreadInfo[];
 };
 
+export type AgentSidebarThreadRenderOptions = {
+	isPinned?: boolean;
+	onTogglePin?: (e: React.MouseEvent) => void;
+	onSessionKeyDown?: (e: React.KeyboardEvent) => void;
+	onRowPointerDown?: (e: React.PointerEvent) => void;
+	isDragSource?: boolean;
+	section?: SessionSection;
+};
+
 export type AgentLeftSidebarProps = {
 	t: TFunction;
 	agentSidebarWorkspaces: AgentSidebarWorkspace[];
-	renderThreadItem: (thread: ThreadInfo, threadListWorkspace: string) => ReactNode;
+	renderThreadItem: (
+		thread: ThreadInfo,
+		threadListWorkspace: string,
+		options?: AgentSidebarThreadRenderOptions
+	) => ReactNode;
+	pinState: AgentSidebarPinState;
+	onPinStateChange: (next: AgentSidebarPinState) => void;
 	editingWorkspacePath: string | null;
 	editingWorkspaceNameDraft: string;
 	workspaceNameInputRef: RefObject<HTMLInputElement | null>;
@@ -49,22 +81,30 @@ export type AgentLeftSidebarProps = {
 	openUniversalTerminal?: () => void;
 };
 
+const DRAG_DEAD_ZONE_PX = 4;
+
+type DragVisualState = {
+	id: string;
+	title: string;
+	x: number;
+	y: number;
+	width: number;
+	active: boolean;
+};
+
+type DropRailState = {
+	section: SessionSection;
+	index: number;
+	position: 'before' | 'after';
+};
+
 export const AgentLeftSidebar = memo(function AgentLeftSidebar({
 	t,
 	agentSidebarWorkspaces,
 	renderThreadItem,
-	editingWorkspacePath,
-	editingWorkspaceNameDraft,
-	workspaceNameInputRef,
-	onWorkspaceNameDraftChange,
-	commitWorkspaceAliasEdit,
-	cancelWorkspaceAliasEdit,
-	handleWorkspacePrimaryAction,
-	workspaceMenuPath,
-	closeWorkspaceMenu,
-	openWorkspaceMenu,
+	pinState,
+	onPinStateChange,
 	onNewThread,
-	onNewThreadForWorkspace,
 	openWorkspacePicker,
 	openQuickOpen,
 	openPluginSettings,
@@ -72,6 +112,217 @@ export const AgentLeftSidebar = memo(function AgentLeftSidebar({
 	openSkillsSettings,
 	openUniversalTerminal,
 }: AgentLeftSidebarProps) {
+	const sessions = useMemo(
+		() => flattenAgentSidebarSessions(agentSidebarWorkspaces),
+		[agentSidebarWorkspaces]
+	);
+	const { pinned, recents } = useMemo(
+		() => partitionAgentSidebarSessions(sessions, pinState),
+		[sessions, pinState]
+	);
+
+	const pointerStartRef = useRef<{ x: number; y: number; id: string } | null>(null);
+	const dragActiveRef = useRef(false);
+	const [dragVisual, setDragVisual] = useState<DragVisualState | null>(null);
+	const [dropRail, setDropRail] = useState<DropRailState | null>(null);
+	const dropRailRef = useRef<DropRailState | null>(null);
+	const listRef = useRef<HTMLDivElement | null>(null);
+
+	const syncDropRail = useCallback((next: DropRailState | null) => {
+		dropRailRef.current = next;
+		setDropRail(next);
+	}, []);
+
+	const endDrag = useCallback(() => {
+		pointerStartRef.current = null;
+		dragActiveRef.current = false;
+		setDragVisual(null);
+		syncDropRail(null);
+	}, [syncDropRail]);
+
+	const resolveDropFromPoint = useCallback((clientY: number): DropRailState | null => {
+		const root = listRef.current;
+		if (!root) return null;
+		const rows = Array.from(
+			root.querySelectorAll<HTMLElement>('[data-session-row][data-session-id]')
+		).filter((row) => row.dataset.sessionId !== '__pinned-empty__');
+		const emptyPinned = root.querySelector<HTMLElement>(
+			'[data-session-id="__pinned-empty__"]'
+		);
+		if (emptyPinned) {
+			const rect = emptyPinned.getBoundingClientRect();
+			if (clientY >= rect.top && clientY <= rect.bottom) {
+				return { section: 'pinned', index: 0, position: 'before' };
+			}
+		}
+		if (rows.length === 0) {
+			return { section: 'recents', index: 0, position: 'before' };
+		}
+
+		for (const row of rows) {
+			const rect = row.getBoundingClientRect();
+			if (clientY < rect.top || clientY > rect.bottom) continue;
+			const section = (row.dataset.sessionSection === 'pinned' ? 'pinned' : 'recents') as SessionSection;
+			const index = Number(row.dataset.sessionIndex ?? '0');
+			const position = clientY < rect.top + rect.height / 2 ? 'before' : 'after';
+			return { section, index, position };
+		}
+
+		const last = rows[rows.length - 1]!;
+		const first = rows[0]!;
+		if (clientY < first.getBoundingClientRect().top) {
+			const section = (first.dataset.sessionSection === 'pinned' ? 'pinned' : 'recents') as SessionSection;
+			return { section, index: 0, position: 'before' };
+		}
+		const section = (last.dataset.sessionSection === 'pinned' ? 'pinned' : 'recents') as SessionSection;
+		const index = Number(last.dataset.sessionIndex ?? '0');
+		return { section, index, position: 'after' };
+	}, []);
+
+	const commitDrop = useCallback(
+		(draggedId: string, rail: DropRailState | null) => {
+			if (!rail) {
+				endDrag();
+				return;
+			}
+			const insertIndex = rail.index + (rail.position === 'after' ? 1 : 0);
+			const next = applySessionDrop(pinState, sessions, draggedId, {
+				section: rail.section,
+				index: insertIndex,
+			});
+			onPinStateChange(next);
+			endDrag();
+		},
+		[endDrag, onPinStateChange, pinState, sessions]
+	);
+
+	useEffect(() => {
+		if (!dragVisual) return;
+
+		const onMove = (e: PointerEvent) => {
+			if (!pointerStartRef.current) return;
+			const dx = Math.abs(e.clientX - pointerStartRef.current.x);
+			const dy = Math.abs(e.clientY - pointerStartRef.current.y);
+			const crossedDeadZone = dx > DRAG_DEAD_ZONE_PX || dy > DRAG_DEAD_ZONE_PX;
+			if (crossedDeadZone) {
+				dragActiveRef.current = true;
+			}
+			if (!dragActiveRef.current) return;
+
+			setDragVisual((prev) =>
+				prev
+					? {
+							...prev,
+							active: true,
+							x: e.clientX,
+							y: e.clientY,
+						}
+					: prev
+			);
+			syncDropRail(resolveDropFromPoint(e.clientY));
+		};
+
+		const onUp = () => {
+			const id = pointerStartRef.current?.id;
+			const rail = dropRailRef.current;
+			if (id && dragActiveRef.current) {
+				commitDrop(id, rail);
+			} else {
+				endDrag();
+			}
+		};
+
+		window.addEventListener('pointermove', onMove);
+		window.addEventListener('pointerup', onUp);
+		window.addEventListener('pointercancel', onUp);
+		return () => {
+			window.removeEventListener('pointermove', onMove);
+			window.removeEventListener('pointerup', onUp);
+			window.removeEventListener('pointercancel', onUp);
+		};
+	}, [commitDrop, dragVisual, endDrag, resolveDropFromPoint, syncDropRail]);
+
+	const beginPointerDrag = useCallback((session: AgentSidebarSession, e: React.PointerEvent) => {
+		if (e.button !== 0) return;
+		const target = e.target as HTMLElement | null;
+		if (target?.closest('button.ref-agent-thread-action, input, a, textarea')) return;
+		const row = (e.currentTarget as HTMLElement).closest('[data-session-row]') as HTMLElement | null;
+		const width = row?.getBoundingClientRect().width ?? 240;
+		pointerStartRef.current = { x: e.clientX, y: e.clientY, id: session.id };
+		dragActiveRef.current = false;
+		setDragVisual({
+			id: session.id,
+			title: session.thread.title,
+			x: e.clientX,
+			y: e.clientY,
+			width,
+			active: false,
+		});
+	}, []);
+
+	const onTogglePin = useCallback(
+		(id: string, e: React.MouseEvent) => {
+			e.stopPropagation();
+			onPinStateChange(togglePinnedId(pinState, id));
+		},
+		[onPinStateChange, pinState]
+	);
+
+	const onSessionKeyDown = useCallback(
+		(id: string, e: React.KeyboardEvent) => {
+			if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+			e.preventDefault();
+			e.stopPropagation();
+			onPinStateChange(
+				moveSessionInSection(pinState, sessions, id, e.key === 'ArrowUp' ? 'up' : 'down')
+			);
+		},
+		[onPinStateChange, pinState, sessions]
+	);
+
+	const renderSessionRow = (
+		session: AgentSidebarSession,
+		section: SessionSection,
+		index: number,
+		sectionList: AgentSidebarSession[]
+	) => {
+		const isDragSource = Boolean(dragVisual?.active && dragVisual.id === session.id);
+		const showBefore =
+			dropRail?.section === section && dropRail.index === index && dropRail.position === 'before';
+		const showAfter =
+			dropRail?.section === section && dropRail.index === index && dropRail.position === 'after';
+		void sectionList;
+
+		return (
+			<div
+				key={`${section}-${session.id}`}
+				className={`ref-agent-session-slot ${isDragSource ? 'is-drag-source' : ''}`}
+				data-session-row
+				data-session-id={session.id}
+				data-session-section={section}
+				data-session-index={index}
+				data-pin-dragging={isDragSource && section === 'pinned' ? 'true' : undefined}
+				data-session-dragging={isDragSource ? 'true' : undefined}
+			>
+				{showBefore ? <div className="ref-agent-session-drop-rail" aria-hidden /> : null}
+				{renderThreadItem(session.thread, session.workspacePath, {
+					isPinned: section === 'pinned',
+					onTogglePin: (ev) => onTogglePin(session.id, ev),
+					onSessionKeyDown: (ev) => onSessionKeyDown(session.id, ev),
+					onRowPointerDown: (ev) => beginPointerDrag(session, ev),
+					isDragSource,
+					section,
+				})}
+				{showAfter ? (
+					<div className="ref-agent-session-drop-rail ref-agent-session-drop-rail--after" aria-hidden />
+				) : null}
+			</div>
+		);
+	};
+
+	const hasAnyWorkspace = agentSidebarWorkspaces.length > 0;
+	const currentWorkspace = agentSidebarWorkspaces.find((ws) => ws.isCurrent) ?? null;
+
 	return (
 		<div className="ref-left-agent-nest">
 			<div className="ref-left-scroll">
@@ -103,196 +354,93 @@ export const AgentLeftSidebar = memo(function AgentLeftSidebar({
 						) : null}
 					</nav>
 
-					<div className="ref-agent-sidebar-section">
-						<div className="ref-agent-sidebar-section-head">
-							<span className="ref-agent-sidebar-section-title">{t('app.sidebarProjects')}</span>
-							<div className="ref-agent-sidebar-section-actions">
-								<button
-									type="button"
-									className="ref-agent-sidebar-icon-btn"
-									title={t('app.openWorkspace')}
-									aria-label={t('app.openWorkspace')}
-									onClick={openWorkspacePicker}
-								>
-									<IconExplorer />
-								</button>
-								<button
-									type="button"
-									className="ref-agent-sidebar-icon-btn"
-									title={t('common.search')}
-									aria-label={t('common.search')}
-									onClick={openQuickOpen}
-								>
-									<IconSearch />
-								</button>
-								<button
-									type="button"
-									className="ref-agent-sidebar-icon-btn"
-									title={t('app.newAgent')}
-									aria-label={t('app.newAgent')}
-									onClick={onNewThread}
-								>
-									<IconNewItem />
-								</button>
+					{!hasAnyWorkspace ? (
+						<div className="ref-agent-empty-workspace" role="status">
+							<span className="ref-agent-empty-workspace-icon" aria-hidden>
+								<IconExplorer />
+							</span>
+							<div className="ref-agent-empty-workspace-copy">
+								<span className="ref-agent-empty-workspace-title">{t('app.openWorkspace')}</span>
+								<p className="ref-agent-empty-workspace-body">{t('app.explorerPlaceholder')}</p>
 							</div>
+							<button
+								type="button"
+								className="ref-agent-empty-workspace-btn"
+								onClick={openWorkspacePicker}
+							>
+								<IconExplorer />
+								<span>{t('app.openWorkspace')}</span>
+							</button>
 						</div>
-
-						<div className="ref-agent-workspace-stack">
-							{agentSidebarWorkspaces.length === 0 ? (
-								<div className="ref-agent-empty-workspace" role="status">
-									<span className="ref-agent-empty-workspace-icon" aria-hidden>
-										<IconExplorer />
-									</span>
-									<div className="ref-agent-empty-workspace-copy">
-										<span className="ref-agent-empty-workspace-title">{t('app.openWorkspace')}</span>
-										<p className="ref-agent-empty-workspace-body">{t('app.explorerPlaceholder')}</p>
-									</div>
+					) : (
+						<div className="ref-agent-session-stack" ref={listRef}>
+							{currentWorkspace ? (
+								<div className="ref-agent-session-workspace-bar">
 									<button
 										type="button"
-										className="ref-agent-empty-workspace-btn"
-										onClick={openWorkspacePicker}
+										className="ref-agent-session-workspace-chip"
+										title={currentWorkspace.path}
+										onClick={() => openWorkspacePicker()}
 									>
-										<IconExplorer />
-										<span>{t('app.openWorkspace')}</span>
+										<IconExplorer className="ref-agent-session-workspace-chip-icon" />
+										<span className="ref-agent-session-workspace-chip-label">
+											{currentWorkspace.name}
+										</span>
+									</button>
+									<button
+										type="button"
+										className="ref-agent-sidebar-icon-btn"
+										title={t('app.newAgent')}
+										aria-label={t('app.newAgent')}
+										onClick={onNewThread}
+									>
+										<IconNewItem />
 									</button>
 								</div>
-							) : (
-								agentSidebarWorkspaces.map((ws) => {
-									const allThreads = [...ws.todayThreads, ...ws.archivedThreads];
-									const hasThreads = allThreads.length > 0;
-									const showThreads = !ws.isCollapsed;
-									const isEditingWorkspace = editingWorkspacePath === ws.path;
-									return (
-										<div
-											key={ws.path}
-											className={`ref-agent-workspace-group ${ws.isCurrent ? 'is-active' : ''} ${
-												ws.isCollapsed ? 'is-collapsed' : ''
-											} ${workspaceMenuPath === ws.path ? 'is-menu-open' : ''}`}
-										>
-											<div className={`ref-agent-workspace-row-shell ${ws.isCurrent ? 'is-active' : ''}`}>
-												{isEditingWorkspace ? (
-													<div className={`ref-agent-workspace-row is-editing ${ws.isCurrent ? 'is-active' : ''}`}>
-														<span
-															className={`ref-agent-workspace-disclosure ${
-																showThreads ? 'is-open' : ''
-															} is-visible`}
-															aria-hidden
-														>
-															<IconChevron className="ref-agent-workspace-disclosure-icon" />
-														</span>
-														<span className="ref-agent-workspace-row-icon" aria-hidden>
-															<IconExplorer />
-														</span>
-														<span className="ref-agent-workspace-row-copy">
-															<input
-																ref={workspaceNameInputRef}
-																type="text"
-																className="ref-agent-workspace-title-input"
-																value={editingWorkspaceNameDraft}
-																aria-label={t('app.workspaceMenuEditNamePrompt')}
-																onChange={(e) => onWorkspaceNameDraftChange(e.target.value)}
-																onClick={(e) => e.stopPropagation()}
-																onKeyDown={(e) => {
-																	if (e.key === 'Enter') {
-																		e.preventDefault();
-																		commitWorkspaceAliasEdit();
-																	} else if (e.key === 'Escape') {
-																		e.preventDefault();
-																		cancelWorkspaceAliasEdit();
-																	}
-																}}
-																onBlur={commitWorkspaceAliasEdit}
-															/>
-														</span>
-														{ws.threadCount > 0 ? (
-															<span className="ref-agent-workspace-row-badge">{ws.threadCount}</span>
-														) : null}
-													</div>
-												) : (
-													<button
-														type="button"
-														className={`ref-agent-workspace-row ${ws.isCurrent ? 'is-active' : ''}`}
-														onClick={() => handleWorkspacePrimaryAction(ws.path)}
-														aria-expanded={!ws.isCollapsed}
-													>
-														<span
-															className={`ref-agent-workspace-disclosure ${
-																showThreads ? 'is-open' : ''
-															} is-visible`}
-															aria-hidden
-														>
-															<IconChevron className="ref-agent-workspace-disclosure-icon" />
-														</span>
-														<span className="ref-agent-workspace-row-icon" aria-hidden>
-															<IconExplorer />
-														</span>
-														<span className="ref-agent-workspace-row-copy">
-															<span className="ref-agent-workspace-row-label" title={ws.path}>
-																{ws.name}
-															</span>
-														</span>
-														{ws.threadCount > 0 ? (
-															<span className="ref-agent-workspace-row-badge">{ws.threadCount}</span>
-														) : null}
-													</button>
-												)}
+							) : null}
 
-												<div className="ref-agent-workspace-actions">
-													<button
-														type="button"
-														className="ref-agent-workspace-action-btn"
-														title={t('app.newAgent')}
-														aria-label={t('app.newAgent')}
-														onClick={(e) => {
-															e.stopPropagation();
-															onNewThreadForWorkspace(ws.path);
-														}}
-													>
-														<IconPlus />
-													</button>
-													<button
-														type="button"
-														className={`ref-agent-workspace-action-btn ${
-															workspaceMenuPath === ws.path ? 'is-active' : ''
-														}`}
-														title={t('app.editorChatMoreAria')}
-														aria-label={t('app.editorChatMoreAria')}
-														aria-haspopup="menu"
-														aria-expanded={workspaceMenuPath === ws.path}
-														onClick={(e) => {
-															e.stopPropagation();
-															const anchor = e.currentTarget;
-															if (workspaceMenuPath === ws.path) {
-																closeWorkspaceMenu();
-															} else {
-																openWorkspaceMenu(ws.path, anchor);
-															}
-														}}
-													>
-														<IconDotsHorizontal />
-													</button>
-												</div>
-											</div>
+							<section className="ref-agent-session-section" aria-label={t('app.sidebarPinned')}>
+								<div className="ref-agent-session-section-head">
+									<span className="ref-agent-session-section-title">{t('app.sidebarPinned')}</span>
+								</div>
+								{pinned.length > 0 ? (
+									<div className="ref-agent-thread-list" role="list">
+										{pinned.map((session, index) =>
+											renderSessionRow(session, 'pinned', index, pinned)
+										)}
+									</div>
+								) : (
+									<div
+										className="ref-agent-session-empty-drop"
+										data-session-row
+										data-session-id="__pinned-empty__"
+										data-session-section="pinned"
+										data-session-index="0"
+										aria-hidden
+									>
+										{dropRail?.section === 'pinned' ? (
+											<div className="ref-agent-session-drop-rail" />
+										) : null}
+									</div>
+								)}
+							</section>
 
-											<div className={`ref-collapse-grid ${showThreads ? 'is-open' : ''}`}>
-												<div className="ref-collapse-inner">
-													{hasThreads ? (
-														<div className="ref-agent-thread-list" aria-hidden={!showThreads}>
-															{allThreads.map((th) => renderThreadItem(th, ws.path))}
-														</div>
-													) : (
-														<div className="ref-agent-workspace-empty" aria-hidden={!showThreads}>
-															{t('app.noThreads')}
-														</div>
-													)}
-												</div>
-											</div>
-										</div>
-									);
-								})
-							)}
+							<section className="ref-agent-session-section" aria-label={t('app.sidebarRecents')}>
+								<div className="ref-agent-session-section-head">
+									<span className="ref-agent-session-section-title">{t('app.sidebarRecents')}</span>
+								</div>
+								{recents.length > 0 ? (
+									<div className="ref-agent-thread-list" role="list">
+										{recents.map((session, index) =>
+											renderSessionRow(session, 'recents', index, recents)
+										)}
+									</div>
+								) : (
+									<div className="ref-agent-workspace-empty">{t('app.noThreads')}</div>
+								)}
+							</section>
 						</div>
-					</div>
+					)}
 				</div>
 			</div>
 			<div className="ref-left-footer ref-left-footer--agent">
@@ -301,6 +449,22 @@ export const AgentLeftSidebar = memo(function AgentLeftSidebar({
 					<span>{t('app.settings')}</span>
 				</button>
 			</div>
+
+			{dragVisual?.active ? (
+				<div
+					className="ref-agent-session-drag-ghost"
+					style={{
+						width: dragVisual.width,
+						transform: `translate(${dragVisual.x + 12}px, ${dragVisual.y - 14}px) rotate(-1.5deg)`,
+					}}
+					aria-hidden
+				>
+					<span className="ref-agent-session-drag-ghost-title">{dragVisual.title}</span>
+					<span className="ref-agent-session-drag-ghost-grip" aria-hidden>
+						···
+					</span>
+				</div>
+			) : null}
 		</div>
 	);
 });

@@ -1,0 +1,125 @@
+<!doctype html>
+<html class="cds dark" data-ui-style="mac-codex" data-color-scheme="dark" data-mode="dark" lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>CDS DraggableSessionList sidebar fixture</title>
+		<link rel="stylesheet" href="../../src/index.css" />
+		<link rel="stylesheet" href="../../vendor/open-claude-ui/cds-theme.css" />
+		<link rel="stylesheet" href="../../src/styles/tokens.css" />
+		<link rel="stylesheet" href="../../src/styles/mac-codex.css" />
+		<link rel="stylesheet" href="../../src/styles/cds-bridge.css" />
+		<link rel="stylesheet" href="../../src/cds/cds-components.css" />
+		<style>
+			body {
+				margin: 0;
+				background: #0b0b0b;
+				color: #fff;
+				font-family: system-ui, sans-serif;
+			}
+			.fixture-shell {
+				display: flex;
+				min-height: 100vh;
+			}
+			.fixture-left {
+				width: 316px;
+				background: var(--cds-surface-1, #151515);
+				padding: 16px 10px;
+				box-sizing: border-box;
+			}
+			.fixture-main {
+				flex: 1;
+				padding: 24px;
+				color: #888;
+			}
+			.legend {
+				margin-top: 24px;
+				font-size: 12px;
+				line-height: 1.5;
+				color: #aaa;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="fixture-shell">
+			<aside class="fixture-left ref-left ref-left--agent-layout" data-testid="sidebar">
+				<div class="ref-agent-session-stack">
+					<section class="ref-agent-session-section" aria-label="Pinned">
+						<div class="ref-agent-session-section-head">
+							<span class="ref-agent-session-section-title">Pinned</span>
+						</div>
+						<div class="ref-agent-thread-list" role="list">
+							<div class="ref-agent-session-slot">
+								<div
+									class="ref-agent-thread-item is-active is-pinned"
+									data-testid="selected-row"
+									role="listitem"
+								>
+									<button type="button" class="ref-agent-thread-row">
+										<span class="ref-agent-thread-pin-glyph" aria-hidden>📌</span>
+										<span class="ref-agent-thread-row-title">Approval card clay halo</span>
+										<span class="ref-agent-thread-row-time">10m</span>
+									</button>
+								</div>
+							</div>
+							<div class="ref-agent-session-slot" data-testid="drop-rail-host" style="position: relative">
+								<div class="ref-agent-session-drop-rail" data-testid="drop-rail" aria-hidden></div>
+								<div class="ref-agent-thread-item is-pinned" role="listitem">
+									<button type="button" class="ref-agent-thread-row">
+										<span class="ref-agent-thread-pin-glyph" aria-hidden>📌</span>
+										<span class="ref-agent-thread-row-title">Thinking accordion spacing</span>
+										<span class="ref-agent-thread-row-time">2h</span>
+									</button>
+								</div>
+							</div>
+						</div>
+					</section>
+
+					<section class="ref-agent-session-section" aria-label="Recents">
+						<div class="ref-agent-session-section-head">
+							<span class="ref-agent-session-section-title">Recents</span>
+						</div>
+						<div class="ref-agent-thread-list" role="list">
+							<div class="ref-agent-session-slot is-drag-source">
+								<div
+									class="ref-agent-thread-item is-drag-source"
+									data-testid="drag-source"
+									role="listitem"
+								>
+									<button type="button" class="ref-agent-thread-row">
+										<span class="ref-agent-thread-row-title">Sidebar session list redesign</span>
+										<span class="ref-agent-thread-row-time">1h</span>
+									</button>
+								</div>
+							</div>
+							<div class="ref-agent-session-slot">
+								<div class="ref-agent-thread-item has-unread-reply" role="listitem">
+									<button type="button" class="ref-agent-thread-row">
+										<span class="ref-agent-thread-row-title">Composer layout polish</span>
+										<span class="ref-agent-thread-status ref-agent-thread-status--unread"></span>
+										<span class="ref-agent-thread-row-time">3h</span>
+									</button>
+								</div>
+							</div>
+						</div>
+					</section>
+				</div>
+
+				<div
+					class="ref-agent-session-drag-ghost"
+					data-testid="drag-ghost"
+					style="position: relative; transform: rotate(-1.5deg); margin: 28px 8px 0; width: auto"
+					aria-hidden
+				>
+					<span class="ref-agent-session-drag-ghost-title">Sidebar session list redesign</span>
+					<span class="ref-agent-session-drag-ghost-grip">⠿</span>
+				</div>
+
+				<p class="legend">
+					Selected = clay tint #3a2c27 · Ghost −1.5° · Drop rail 2px clay · Source 40% dashed
+				</p>
+			</aside>
+			<main class="fixture-main">CDS DraggableSessionList visual fixture</main>
+		</div>
+	</body>
+</html>
