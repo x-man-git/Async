@@ -682,7 +682,7 @@
 	color: var(--cds-clay);
 }
 
-:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-md-root pre,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-md-root pre:not(.cds-thinking-plain),
 :root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-agent-streaming-fence-pre {
 	background: #0d0d0c !important;
 	color: #f0efec;

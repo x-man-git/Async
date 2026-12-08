@@ -548,9 +548,10 @@
 	border: none;
 }
 
-/* Neutralize leftover IDE markdown chrome when CDS prose owns the stream */
-.cds-prose.ref-md-root pre:not(.cds-code-block-plain):not(.ref-agent-streaming-fence-pre),
-.cds-prose.ref-md-root pre:not(.cds-code-block *) {
+/* Neutralize leftover IDE markdown chrome when CDS prose owns the stream.
+ * Exclude thinking plain-pre — `all:unset` would strip white-space:pre-wrap. */
+.cds-prose.ref-md-root pre:not(.cds-code-block-plain):not(.ref-agent-streaming-fence-pre):not(.cds-thinking-plain),
+.cds-prose.ref-md-root pre:not(.cds-code-block *):not(.cds-thinking-plain) {
 	/* Fences go through CdsCodeBlock; suppress legacy pre chrome if any leak */
 	all: unset;
 	display: block;
@@ -975,6 +976,36 @@
 	word-break: break-word;
 	font: inherit;
 	color: inherit;
+	background: transparent;
+	border: none;
+	border-radius: 0;
+	padding: 0;
+	box-shadow: none;
+}
+
+/*
+ * Plain-pre path sits under `.cds-prose.ref-md-root` / mac-codex pre rules that
+ * paint a dark #0d0d0c code shell + !important code font. Reset so the second
+ * accordion row stays CDS xs/muted/mono thought text — not a nested CodeBlock.
+ */
+.cds-prose.ref-md-root .cds-thinking-body > pre.cds-thinking-plain,
+.cds-assistant-stream .cds-thinking-body > pre.cds-thinking-plain,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-md-root .cds-thinking-body > pre.cds-thinking-plain,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .cds-thinking-body > pre.cds-thinking-plain {
+	all: unset;
+	display: block;
+	white-space: pre-wrap;
+	word-break: break-word;
+	font-family: inherit !important;
+	font-size: inherit !important;
+	line-height: inherit;
+	color: inherit;
+	background: transparent !important;
+	border: none;
+	border-radius: 0;
+	padding: 0;
+	margin: 0;
+	box-shadow: none;
 }
 
 .cds-thinking-usage {
@@ -984,12 +1015,28 @@
 	font-variant-numeric: tabular-nums;
 }
 
+/* Rich children path (ComposerThoughtBlock / PreflightThinkingItem) */
 .cds-thinking-body .ref-md-root,
 .cds-thinking-body .ref-thought-md-root,
-.cds-thinking-body .cds-prose {
+.cds-thinking-body .cds-prose,
+.cds-thinking-body .cds-thinking-md {
 	font-size: 12px;
 	line-height: 1.55;
-	color: var(--cds-text-secondary);
+	color: var(--cds-text-secondary, rgba(255, 255, 255, 0.62));
+	font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+	background: transparent;
+}
+
+.cds-thinking-body .cds-thinking-md p,
+.cds-thinking-body .cds-prose p {
+	margin: 0 0 0.55em;
+	font: inherit;
+	color: inherit;
+}
+
+.cds-thinking-body .cds-thinking-md p:last-child,
+.cds-thinking-body .cds-prose p:last-child {
+	margin-bottom: 0;
 }
 
 /* Live thinking status (stream tail) uses the same accordion chrome */

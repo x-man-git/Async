@@ -1,0 +1,88 @@
+<!doctype html>
+<html class="cds dark" data-ui-style="mac-codex" data-color-scheme="dark" data-mode="dark" lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>CDS Thinking body fixture</title>
+		<link rel="stylesheet" href="../../src/index.css" />
+		<link rel="stylesheet" href="../../vendor/open-claude-ui/cds-theme.css" />
+		<link rel="stylesheet" href="../../src/styles/tokens.css" />
+		<link rel="stylesheet" href="../../src/styles/mac-codex.css" />
+		<link rel="stylesheet" href="../../src/styles/cds-bridge.css" />
+		<link rel="stylesheet" href="../../src/cds/cds-components.css" />
+		<link rel="stylesheet" href="../../src/cds/chat/cds-chat.css" />
+		<style>
+			body {
+				margin: 24px;
+				background: #0b0b0b;
+				color: #fff;
+			}
+			.fixture-wrap {
+				max-width: 672px;
+			}
+		</style>
+	</head>
+	<body>
+		<!-- Mirrors ChatMarkdown agent stream nesting that caused the leak -->
+		<div class="fixture-wrap cds-prose cds-assistant-stream ref-md-root ref-md-root--agent-chat">
+			<div
+				data-cds="ThinkingAccordion"
+				data-live="false"
+				data-variant="card"
+				class="cds-thinking is-done"
+				data-testid="thinking"
+			>
+				<div class="cds-thinking-head">
+					<button type="button" class="cds-thinking-toggle" aria-expanded="true">
+						<span class="cds-thinking-dot" aria-hidden></span>
+						<span class="cds-thinking-label">Thought for 0.8s</span>
+						<span class="cds-thinking-chevron is-open" aria-hidden>▾</span>
+					</button>
+					<button type="button" class="cds-thinking-copy-quote">Copy as quote</button>
+				</div>
+				<div class="cds-thinking-grid" style="grid-template-rows: 1fr">
+					<div class="cds-thinking-grid-inner">
+						<div class="cds-thinking-body" data-testid="thinking-body">
+							<pre class="cds-thinking-plain" data-testid="thinking-plain">
+Header should keep { } + lang on the left and Copy on the right of the same row.
+Line numbers must stay a tight column — not exploded by pre whitespace.
+Nested CodeBlock chrome must not paint this thought body.</pre
+							>
+						</div>
+					</div>
+				</div>
+			</div>
+			<p data-testid="assistant-prose">
+				Header should keep { } + lang on the left and Copy on the right of the same row. Line
+				numbers must stay a tight column — not exploded by pre whitespace.
+			</p>
+
+			<div
+				data-cds="ThinkingAccordion"
+				data-live="false"
+				data-variant="card"
+				class="cds-thinking is-done"
+				data-testid="thinking-rich"
+			>
+				<div class="cds-thinking-head">
+					<button type="button" class="cds-thinking-toggle" aria-expanded="true">
+						<span class="cds-thinking-dot" aria-hidden></span>
+						<span class="cds-thinking-label">Thought for 1.2s</span>
+						<span class="cds-thinking-chevron is-open" aria-hidden>▾</span>
+					</button>
+				</div>
+				<div class="cds-thinking-grid" style="grid-template-rows: 1fr">
+					<div class="cds-thinking-grid-inner">
+						<div class="cds-thinking-body" data-testid="thinking-body-rich">
+							<div class="cds-prose cds-thinking-md" data-testid="thinking-md">
+								<p>
+									The question is about the shared reading column, not the window width.
+								</p>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</body>
+</html>
