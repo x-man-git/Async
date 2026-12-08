@@ -3248,14 +3248,15 @@ html[data-theme-switching='true'] .ref-editor-welcome-panel {
 	color: var(--void-fg-0);
 }
 
+/* Legacy allow ladder — clay primary (not green) so it stays aligned with CdsButton. */
 .ref-tool-approval-btn--allow {
-	background: rgba(34, 197, 94, 0.22);
-	color: #86efac;
-	border-color: rgba(34, 197, 94, 0.4);
+	background: var(--cds-clay, #d97757);
+	color: #fffaf7;
+	border-color: color-mix(in srgb, var(--cds-clay, #d97757) 72%, transparent);
 }
 
 .ref-tool-approval-btn--allow:hover {
-	background: rgba(34, 197, 94, 0.32);
+	background: var(--cds-clay-hover, color-mix(in srgb, var(--cds-clay, #d97757) 88%, white 12%));
 }
 
 .ref-mistake-limit-card {

@@ -198,7 +198,7 @@ function ActivityRow({
 				role={hasExpandableBody ? 'button' : undefined}
 				tabIndex={hasExpandableBody ? 0 : undefined}
 				aria-expanded={hasExpandableBody ? expandedBody : undefined}
-				aria-label={hasExpandableBody ? (expandedBody ? '收起详情' : '展开详情') : undefined}
+				aria-label={hasExpandableBody ? (expandedBody ? 'Collapse details' : 'Expand details') : undefined}
 				onClick={hasExpandableBody ? onToggleBody : undefined}
 				onKeyDown={hasExpandableBody ? onToggleKeyDown : undefined}
 			>

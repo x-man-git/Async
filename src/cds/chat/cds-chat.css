@@ -1088,11 +1088,16 @@
 .cds-assistant-stream .ref-edit-card,
 .cds-assistant-stream .ref-result-card,
 .cds-assistant-stream .ref-activity-group,
-[data-cds='AssistantMessage'] .ref-tool-approval-inline {
+[data-cds='AssistantMessage'] .ref-tool-approval-inline:not(.cds-approval-card) {
 	border-radius: var(--cds-panel-radius, 10px);
 	border: 1px solid var(--cds-border-subtle, rgba(0, 0, 0, 0.06));
 	background: var(--cds-surface-1);
 	box-shadow: none;
+}
+
+/* Real attachment chips (composer / user message) — not agent activity rows. */
+[data-cds='AttachmentCard'].ref-inline-file-chip {
+	border-radius: var(--cds-panel-radius, 10px);
 }
 
 .cds-prose .ref-agent-command-run,
