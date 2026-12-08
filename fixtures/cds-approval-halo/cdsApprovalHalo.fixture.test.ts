@@ -1,6 +1,7 @@
 /**
  * Prove pending ToolApprovalCard keeps clay border + soft clay ring
- * under the mac-codex surface-card cascade.
+ * under the mac-codex surface-card cascade, and that the command body
+ * keeps inset pill chrome even when nested under .cds-prose.ref-md-root.
  */
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -9,6 +10,9 @@ import { describe, expect, it } from 'vitest';
 import { chromium, type Browser } from 'playwright-core';
 
 const FIXTURE = resolve(dirname(fileURLToPath(import.meta.url)), 'index.html');
+
+/** Pre-fix master empty-actions height for a one-line Bash card (~139px). */
+const MASTER_LOOSE_CARD_HEIGHT = 138;
 
 function chromePath(): string | undefined {
 	const candidates = [
@@ -62,11 +66,20 @@ function looksLikeClay(color: string): boolean {
 
 function shadowHasClay(shadow: string): boolean {
 	if (/204,\s*107,\s*73|217,\s*119,\s*87|cc6b49|d97757/i.test(shadow)) return true;
-	for (const m of shadow.matchAll(/color\(\s*srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\s*\)/gi)) {
+	for (const m of shadow.matchAll(
+		/color\(\s*srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\s*\)/gi
+	)) {
 		const sample = `color(srgb ${m[1]} ${m[2]} ${m[3]} / ${m[4] ?? 1})`;
 		if (looksLikeClay(sample)) return true;
 	}
 	return false;
+}
+
+/** Solid CodeBlock shell #0d0d0c ≈ rgb(13,13,12) — the prose fence wipe target. */
+function isSolidCodeBlockBlack(color: string): boolean {
+	const rgb = parseRgb(color);
+	if (!rgb || rgb.a < 0.95) return false;
+	return Math.abs(rgb.r - 13) <= 1.5 && Math.abs(rgb.g - 13) <= 1.5 && Math.abs(rgb.b - 12) <= 1.5;
 }
 
 describe('CDS Approval clay halo fixture', () => {
@@ -102,6 +115,7 @@ describe('CDS Approval clay halo fixture', () => {
 				return {
 					pending: read('[data-testid="approval-pending"]'),
 					generic: read('[data-testid="approval-generic"]'),
+					underProse: read('[data-testid="approval-under-prose"]'),
 					attachment: document.querySelector('[data-testid="attachment-chip"]')?.getAttribute('data-cds'),
 					activityLeak: document.querySelector('.ref-agent-activity')?.getAttribute('data-cds') ?? null,
 				};
@@ -114,12 +128,122 @@ describe('CDS Approval clay halo fixture', () => {
 			expect(styles.pending!.boxShadow).not.toBe('none');
 			expect(shadowHasClay(styles.pending!.boxShadow)).toBe(true);
 
+			expect(styles.underProse).toBeTruthy();
+			expect(looksLikeClay(styles.underProse!.borderTopColor)).toBe(true);
+			expect(shadowHasClay(styles.underProse!.boxShadow)).toBe(true);
+
 			expect(styles.generic).toBeTruthy();
 			/* Generic surface card stays hairline (not clay) */
 			expect(looksLikeClay(styles.generic!.borderTopColor)).toBe(false);
 
 			expect(styles.attachment).toBe('AttachmentCard');
 			expect(styles.activityLeak).toBeNull();
+		} finally {
+			await browser?.close();
+		}
+	}, 60_000);
+
+	it('under .cds-prose.ref-md-root, command body keeps inset pill (not #0d0d0c full-bleed)', async () => {
+		const executablePath = chromePath();
+		if (!executablePath) {
+			console.warn('[cds-approval-halo] Chromium not found — skipping');
+			return;
+		}
+		let browser: Browser | null = null;
+		try {
+			browser = await chromium.launch({
+				executablePath,
+				headless: true,
+				args: ['--no-sandbox', '--disable-gpu'],
+			});
+			const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+			await page.goto(pathToFileURL(FIXTURE).href, { waitUntil: 'load', timeout: 30_000 });
+			await page.waitForTimeout(120);
+
+			const measured = await page.evaluate(() => {
+				const card = document.querySelector('[data-testid="approval-under-prose"]');
+				const pre = document.querySelector('[data-testid="approval-body-under-prose"]');
+				if (!card || !pre) return null;
+				const cs = getComputedStyle(pre);
+				const cr = card.getBoundingClientRect();
+				const pr = pre.getBoundingClientRect();
+				const padX = Number.parseFloat(cs.paddingLeft) + Number.parseFloat(cs.paddingRight);
+				const padY = Number.parseFloat(cs.paddingTop) + Number.parseFloat(cs.paddingBottom);
+				const marginX = Number.parseFloat(cs.marginLeft) + Number.parseFloat(cs.marginRight);
+				return {
+					paddingTop: cs.paddingTop,
+					paddingLeft: cs.paddingLeft,
+					marginLeft: cs.marginLeft,
+					marginRight: cs.marginRight,
+					marginBottom: cs.marginBottom,
+					backgroundColor: cs.backgroundColor,
+					borderTopWidth: cs.borderTopWidth,
+					padX,
+					padY,
+					marginX,
+					fullBleed: Math.abs(pr.left - cr.left) < 2 && Math.abs(pr.right - cr.right) < 2,
+					insetLeft: pr.left - cr.left,
+					insetRight: cr.right - pr.right,
+				};
+			});
+
+			expect(measured).toBeTruthy();
+			expect(Number.parseFloat(measured!.paddingTop)).toBeGreaterThan(0);
+			expect(Number.parseFloat(measured!.paddingLeft)).toBeGreaterThan(0);
+			expect(Number.parseFloat(measured!.marginLeft)).toBeGreaterThan(0);
+			expect(Number.parseFloat(measured!.marginRight)).toBeGreaterThan(0);
+			expect(measured!.padX).toBeGreaterThan(0);
+			expect(measured!.padY).toBeGreaterThan(0);
+			expect(measured!.marginX).toBeGreaterThan(0);
+			expect(measured!.fullBleed).toBe(false);
+			expect(measured!.insetLeft).toBeGreaterThan(8);
+			expect(measured!.insetRight).toBeGreaterThan(8);
+			expect(measured!.borderTopWidth).not.toBe('0px');
+			expect(isSolidCodeBlockBlack(measured!.backgroundColor)).toBe(false);
+		} finally {
+			await browser?.close();
+		}
+	}, 60_000);
+
+	it('short one-line Bash card is denser than the prior empty-actions height', async () => {
+		const executablePath = chromePath();
+		if (!executablePath) {
+			console.warn('[cds-approval-halo] Chromium not found — skipping');
+			return;
+		}
+		let browser: Browser | null = null;
+		try {
+			browser = await chromium.launch({
+				executablePath,
+				headless: true,
+				args: ['--no-sandbox', '--disable-gpu'],
+			});
+			const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+			await page.goto(pathToFileURL(FIXTURE).href, { waitUntil: 'load', timeout: 30_000 });
+			await page.waitForTimeout(120);
+
+			const heights = await page.evaluate(() => {
+				const pending = document.querySelector('[data-testid="approval-pending"]');
+				const under = document.querySelector('[data-testid="approval-under-prose"]');
+				const pre = pending?.querySelector('.ref-tool-approval-inline-body');
+				const actions = pending?.querySelector('.ref-tool-approval-inline-actions');
+				if (!pending || !under || !pre || !actions) return null;
+				const pr = pre.getBoundingClientRect();
+				const ar = actions.getBoundingClientRect();
+				return {
+					pendingH: pending.getBoundingClientRect().height,
+					underH: under.getBoundingClientRect().height,
+					gapBodyToActions: ar.top - pr.bottom,
+					actionsPadTop: getComputedStyle(actions).paddingTop,
+				};
+			});
+
+			expect(heights).toBeTruthy();
+			expect(heights!.pendingH).toBeLessThan(MASTER_LOOSE_CARD_HEIGHT);
+			expect(heights!.underH).toBeLessThan(MASTER_LOOSE_CARD_HEIGHT);
+			/* Actions strip should sit close under the command pill */
+			expect(heights!.gapBodyToActions).toBeLessThanOrEqual(8);
+			expect(Number.parseFloat(heights!.actionsPadTop)).toBeLessThanOrEqual(6);
 		} finally {
 			await browser?.close();
 		}

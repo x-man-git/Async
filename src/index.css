@@ -4363,8 +4363,9 @@ html[data-theme-switching='true'] .ref-editor-welcome-panel {
 }
 
 /* 流式未闭合 ``` 使用 .ref-agent-streaming-fence-pre，单独一套样式，避免与下面通用 pre 规则抢优先级.
- * Exclude CDS thinking plain-pre — it must stay xs/muted/mono thought text, not a code shell. */
-.ref-md-root pre:not(.ref-agent-streaming-fence-pre):not(.cds-thinking-plain) {
+ * Exclude CDS thinking plain-pre — it must stay xs/muted/mono thought text, not a code shell.
+ * Exclude approval command body — keep inset pill chrome, not a full-bleed fence. */
+.ref-md-root pre:not(.ref-agent-streaming-fence-pre):not(.cds-thinking-plain):not(.ref-tool-approval-inline-body) {
 	margin: 0.65em 0;
 	padding: 12px 14px;
 	border-radius: 10px;
@@ -23424,7 +23425,7 @@ select.ref-settings-native-select:focus {
 }
 
 
-.ref-md-root pre:not(.cds-thinking-plain),
+.ref-md-root pre:not(.cds-thinking-plain):not(.ref-tool-approval-inline-body),
 .ref-md-root code,
 .ref-thought-panel-pre,
 .ref-thought-reasoning-pre,
