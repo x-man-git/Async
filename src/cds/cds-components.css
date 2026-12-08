@@ -300,16 +300,42 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 12px 16px 4px;
+	/* Compact pending card — short Bash lines should not leave a tall empty strip */
+	padding: 8px 14px 2px;
 }
 
 .cds-approval-card-head .ref-tool-approval-inline-title {
 	padding: 0;
 }
 
+/* Inset command pill: keep chrome even if a parent prose fence tries to restyle pre.
+ * Beat mac-codex `.ref-md-root pre { background:#0d0d0c !important }` via exclusion
+ * above, and beat `.ref-tool-approval-inline-body` surface-code-bg with matching host. */
+.cds-approval-card .ref-tool-approval-inline-body,
+:root[data-ui-style='mac-codex'] .cds-approval-card .ref-tool-approval-inline-body,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .cds-approval-card .ref-tool-approval-inline-body,
+.cds-prose.ref-md-root .cds-approval-card .ref-tool-approval-inline-body {
+	margin: 0 14px 6px;
+	padding: 8px 10px;
+	max-height: min(28vh, 220px);
+	border-radius: 8px;
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	/* Distinct from CodeBlock shell #0d0d0c — slightly lifted surface inset */
+	background: color-mix(in srgb, var(--cds-surface-1, #141413) 55%, var(--cds-surface-3, #222220) 45%);
+	color: var(--cds-text-secondary, var(--void-fg-1));
+	font-size: 12px;
+	line-height: 1.45;
+	white-space: pre-wrap;
+	word-break: break-word;
+	overflow: auto;
+	font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+	box-shadow: none;
+}
+
 .cds-approval-card .ref-tool-approval-inline-actions {
 	border-top: none;
 	gap: 8px;
+	padding: 4px 14px 10px;
 }
 
 .cds-approval-overlay {
@@ -685,7 +711,9 @@
 	color: var(--cds-clay);
 }
 
-:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-md-root pre:not(.cds-thinking-plain),
+:root.cds[data-ui-style='mac-codex'][data-color-scheme]
+	.ref-md-root
+	pre:not(.cds-thinking-plain):not(.ref-tool-approval-inline-body),
 :root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-agent-streaming-fence-pre {
 	background: #0d0d0c !important;
 	color: #f0efec;

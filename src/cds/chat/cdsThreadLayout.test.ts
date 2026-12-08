@@ -63,5 +63,7 @@ describe('CDS thread layout contracts', () => {
 		expect(css).toContain("font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace");
 		expect(css).toContain('.cds-thinking-body > pre.cds-thinking-plain');
 		expect(css).toContain('background: transparent !important');
+		/* Approval command body must survive prose fence all:unset */
+		expect(css).toContain('.ref-tool-approval-inline-body');
 	});
 });

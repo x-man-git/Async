@@ -549,9 +549,13 @@
 }
 
 /* Neutralize leftover IDE markdown chrome when CDS prose owns the stream.
- * Exclude thinking plain-pre — `all:unset` would strip white-space:pre-wrap. */
-.cds-prose.ref-md-root pre:not(.cds-code-block-plain):not(.ref-agent-streaming-fence-pre):not(.cds-thinking-plain),
-.cds-prose.ref-md-root pre:not(.cds-code-block *):not(.cds-thinking-plain) {
+ * Exclude thinking plain-pre — `all:unset` would strip white-space:pre-wrap.
+ * Exclude approval command body — keep inset pill padding/margin/border. */
+.cds-prose.ref-md-root
+	pre:not(.cds-code-block-plain):not(.ref-agent-streaming-fence-pre):not(.cds-thinking-plain):not(
+		.ref-tool-approval-inline-body
+	),
+.cds-prose.ref-md-root pre:not(.cds-code-block *):not(.cds-thinking-plain):not(.ref-tool-approval-inline-body) {
 	/* Fences go through CdsCodeBlock; suppress legacy pre chrome if any leak */
 	all: unset;
 	display: block;

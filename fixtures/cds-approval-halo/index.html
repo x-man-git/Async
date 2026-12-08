@@ -19,34 +19,66 @@
 			}
 			.fixture-wrap {
 				max-width: 672px;
+				display: flex;
+				flex-direction: column;
+				gap: 28px;
+			}
+			.fixture-label {
+				margin: 0 0 8px;
+				font: 11px/1.2 ui-monospace, monospace;
+				color: rgba(255, 255, 255, 0.4);
 			}
 		</style>
 	</head>
 	<body>
-		<!-- Mirrors assistant stream nesting where surface-card hairline used to win -->
-		<div
-			class="fixture-wrap"
-			data-cds="AssistantMessage"
-			data-testid="assistant"
-		>
-			<div
-				class="ref-tool-approval-inline cds-approval-card"
-				data-testid="approval-pending"
-				role="region"
-				aria-label="Allow Bash?"
-			>
-				<div class="ref-tool-approval-inline-inner">
-					<div class="cds-approval-card-head">
-						<span class="cds-clay-breathe-dot" aria-hidden></span>
-						<h2 class="ref-tool-approval-inline-title">Allow Bash?</h2>
-					</div>
-					<pre class="ref-tool-approval-inline-body">npm test -- cdsThreadColumn</pre>
-					<div class="ref-tool-approval-inline-actions">
-						<button type="button" class="cds-btn cds-btn--ghost cds-btn--sm">Deny</button>
-						<button type="button" class="cds-btn cds-btn--primary cds-btn--sm">Allow</button>
+		<div class="fixture-wrap" data-cds="AssistantMessage" data-testid="assistant">
+			<!-- Product-like path: outside prose (command stack / approval host) -->
+			<section data-testid="approval-stack">
+				<p class="fixture-label">outside prose</p>
+				<div
+					class="ref-tool-approval-inline cds-approval-card"
+					data-testid="approval-pending"
+					role="region"
+					aria-label="Allow Bash?"
+				>
+					<div class="ref-tool-approval-inline-inner">
+						<div class="cds-approval-card-head">
+							<span class="cds-clay-breathe-dot" aria-hidden></span>
+							<h2 class="ref-tool-approval-inline-title">Allow Bash?</h2>
+						</div>
+						<pre class="ref-tool-approval-inline-body">npm test -- cdsThreadColumn</pre>
+						<div class="ref-tool-approval-inline-actions">
+							<button type="button" class="cds-btn cds-btn--ghost cds-btn--sm">Deny</button>
+							<button type="button" class="cds-btn cds-btn--primary cds-btn--sm">Allow</button>
+						</div>
 					</div>
 				</div>
-			</div>
+			</section>
+
+			<!-- Harden path: body pre nested under .cds-prose.ref-md-root (effect-shot regression) -->
+			<section data-testid="approval-under-prose-wrap">
+				<p class="fixture-label">under .cds-prose.ref-md-root</p>
+				<div class="cds-prose ref-md-root" data-testid="approval-prose">
+					<div
+						class="ref-tool-approval-inline cds-approval-card"
+						data-testid="approval-under-prose"
+						role="region"
+						aria-label="Allow Bash?"
+					>
+						<div class="ref-tool-approval-inline-inner">
+							<div class="cds-approval-card-head">
+								<span class="cds-clay-breathe-dot" aria-hidden></span>
+								<h2 class="ref-tool-approval-inline-title">Allow Bash?</h2>
+							</div>
+							<pre class="ref-tool-approval-inline-body" data-testid="approval-body-under-prose">npm test -- cdsThreadColumn</pre>
+							<div class="ref-tool-approval-inline-actions">
+								<button type="button" class="cds-btn cds-btn--ghost cds-btn--sm">Deny</button>
+								<button type="button" class="cds-btn cds-btn--primary cds-btn--sm">Allow</button>
+							</div>
+						</div>
+					</div>
+				</div>
+			</section>
 
 			<!-- Control: non-approval card still gets hairline surface chrome -->
 			<div
