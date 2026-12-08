@@ -139,6 +139,22 @@ describe('CDS Composer toolbar fixture', () => {
 			expect(sendRadius).toBeLessThanOrEqual(10);
 			expect(looksLikeClay(styles.send!.backgroundColor)).toBe(true);
 
+			/* Real IconArrowUp SVG at CDS size-4 (16px) — not a unicode ↑ glyph */
+			const sendIcon = await page.evaluate(() => {
+				const el = document.querySelector('[data-testid="send-icon"]');
+				if (!el) return null;
+				const cs = getComputedStyle(el);
+				return {
+					tag: el.tagName,
+					width: cs.width,
+					height: cs.height,
+				};
+			});
+			expect(sendIcon).toBeTruthy();
+			expect(sendIcon!.tag).toBe('svg');
+			expect(parsePx(sendIcon!.width)).toBe(16);
+			expect(parsePx(sendIcon!.height)).toBe(16);
+
 			expect(styles.selected).toBeTruthy();
 			const selBg = parseRgb(styles.selected!.backgroundColor);
 			expect(selBg).toBeTruthy();

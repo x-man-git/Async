@@ -32,12 +32,22 @@
 				position: static;
 				width: 280px;
 			}
+			/* Match product .ref-send-icon (index.css) — CDS size-4 / 16px, not unicode ↑ */
+			.ref-send-btn .ref-send-icon {
+				display: block;
+				width: 16px;
+				height: 16px;
+				margin: 0;
+				flex-shrink: 0;
+			}
 		</style>
 	</head>
 	<body>
 		<div class="fixture-wrap">
 			<section data-testid="composer-idle">
-				<p class="fixture-label">composer capsule idle</p>
+				<p class="fixture-label">
+					composer capsule idle — send uses IconArrowUp SVG at 16px (CDS size-4); CDS example path is →, Async keeps ↑
+				</p>
 				<div
 					class="ref-capsule ref-capsule--stacked-chat"
 					data-cds="ChatComposer"
@@ -77,7 +87,21 @@
 						</div>
 						<div class="ref-capsule-bar-end">
 							<button type="button" class="ref-send-btn" data-cds="SendButton" data-testid="send-btn">
-								↑
+								<svg
+									class="ref-send-icon"
+									width="16"
+									height="16"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2.2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+									data-testid="send-icon"
+								>
+									<path d="M12 19V5M5 12l7-7 7 7" />
+								</svg>
 							</button>
 						</div>
 					</div>
