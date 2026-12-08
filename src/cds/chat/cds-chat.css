@@ -691,23 +691,92 @@
 	overflow: visible;
 }
 
+/* Shiki path: CDS line gutter via counters (avoids markdown table padding leak). */
+.cds-code-block-shiki.has-line-nums code {
+	counter-reset: cds-code-line;
+	display: block;
+}
+
+.cds-code-block-shiki.has-line-nums .line {
+	display: block;
+	width: 100%;
+	min-height: 1.55em;
+	line-height: 1.55;
+	counter-increment: cds-code-line;
+}
+
+.cds-code-block-shiki.has-line-nums .line::before {
+	content: counter(cds-code-line);
+	display: inline-block;
+	min-width: 2.25rem;
+	margin-right: 12px;
+	text-align: right;
+	color: #6a655c;
+	white-space: nowrap;
+	user-select: none;
+	font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Line-number table must NOT inherit `.ref-md-root table/td` chrome
+ * (padding 8×10 + borders) — that makes “10” wrap and row height explode.
+ */
+.cds-code-block table,
+.cds-code-block .cds-code-block-lines {
+	width: 100%;
+	margin: 0;
+	border: none;
+	border-radius: 0;
+	border-collapse: collapse;
+	border-spacing: 0;
+	background: transparent;
+	overflow: visible;
+	font-size: inherit;
+}
+
+.cds-code-block td,
+.cds-code-block th {
+	padding: 0;
+	border: none;
+	border-bottom: none;
+	vertical-align: top;
+	background: transparent;
+	text-align: left;
+}
+
+.cds-code-block tbody tr:hover td,
+.cds-code-block tr:hover td {
+	background: transparent;
+}
+
 .cds-code-block-lines {
 	border-collapse: collapse;
 	width: 100%;
 }
 
 .cds-code-block-line-num {
-	padding-right: 16px;
+	padding: 0 12px 0 0 !important;
 	text-align: right;
 	color: #6a655c;
 	user-select: none;
-	width: 2rem;
+	white-space: nowrap;
+	width: 1%;
+	min-width: 2.25rem;
 	font-variant-numeric: tabular-nums;
+	line-height: inherit;
+	vertical-align: top;
+}
+
+.cds-code-block-line-text {
+	padding: 0 !important;
+	width: 100%;
+	vertical-align: top;
 }
 
 .cds-code-block-line-text pre {
 	margin: 0;
 	white-space: pre;
+	line-height: inherit;
 }
 
 .cds-code-block.is-streaming {
