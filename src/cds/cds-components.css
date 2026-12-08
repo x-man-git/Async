@@ -278,11 +278,14 @@
 	animation: none;
 }
 
-/* Approval card: clay halo while the decision is pending. */
+/* Approval card: clay halo while the decision is pending.
+ * Kept early for non-CDS hosts; re-asserted after the generic surface-card
+ * rule below so mac-codex hairline cannot win the cascade. */
 .cds-approval-card.ref-tool-approval-inline,
 :root[data-ui-style='mac-codex'] .cds-approval-card.ref-tool-approval-inline {
 	border-radius: var(--cds-radius-card, 12px);
-	border-color: color-mix(in srgb, var(--cds-clay, #d97757) 50%, transparent);
+	border: var(--cds-ring-hairline, 1px) solid
+		color-mix(in srgb, var(--cds-clay, #d97757) 50%, transparent);
 	box-shadow:
 		var(--cds-shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.06)),
 		0 0 0 1px color-mix(in srgb, var(--cds-clay, #d97757) 28%, transparent);
@@ -796,7 +799,7 @@
 :root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-settings-agent-card,
 :root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-settings-provider-details,
 :root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-settings-user-model-card,
-:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-tool-approval-inline,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-tool-approval-inline:not(.cds-approval-card),
 :root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-agent-diff-card,
 :root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-agent-command-card,
 :root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-plan-q,
@@ -807,6 +810,22 @@
 	border: var(--cds-ring-hairline, 1px) solid var(--cds-border);
 	border-radius: var(--cds-radius-card, 12px);
 	box-shadow: var(--cds-shadow-sm);
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+}
+
+/* Pending approval clay halo — must beat mac-codex / surface-card hairline. */
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .cds-approval-card.ref-tool-approval-inline,
+:root[data-ui-style='mac-codex'][data-color-scheme] .cds-approval-card.ref-tool-approval-inline,
+:root[data-ui-style='mac-codex'] .cds-approval-card.ref-tool-approval-inline,
+.cds-approval-card.ref-tool-approval-inline {
+	border-radius: var(--cds-radius-card, 12px);
+	border: var(--cds-ring-hairline, 1px) solid
+		color-mix(in srgb, var(--cds-clay, #d97757) 50%, transparent);
+	box-shadow:
+		var(--cds-shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.06)),
+		0 0 0 1px color-mix(in srgb, var(--cds-clay, #d97757) 28%, transparent);
+	background: var(--cds-surface-2, var(--void-bg-2));
 	backdrop-filter: none;
 	-webkit-backdrop-filter: none;
 }

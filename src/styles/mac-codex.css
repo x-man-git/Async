@@ -951,7 +951,7 @@
 	color: var(--color-text-primary);
 }
 
-:root[data-ui-style='mac-codex'] .ref-tool-approval-inline,
+:root[data-ui-style='mac-codex'] .ref-tool-approval-inline:not(.cds-approval-card),
 :root[data-ui-style='mac-codex'] .ref-agent-diff-card,
 :root[data-ui-style='mac-codex'] .ref-agent-review,
 :root[data-ui-style='mac-codex'] .ref-agent-command-card,
@@ -1656,7 +1656,7 @@
 :root[data-ui-style='mac-codex'][data-color-scheme='dark'] .ref-agent-diff-card,
 :root[data-ui-style='mac-codex'][data-color-scheme='dark'] .ref-agent-command-card,
 :root[data-ui-style='mac-codex'][data-color-scheme='dark'] .ref-agent-stream-tool,
-:root[data-ui-style='mac-codex'][data-color-scheme='dark'] .ref-tool-approval-inline,
+:root[data-ui-style='mac-codex'][data-color-scheme='dark'] .ref-tool-approval-inline:not(.cds-approval-card),
 :root[data-ui-style='mac-codex'][data-color-scheme='dark'] .ref-capsule,
 :root[data-ui-style='mac-codex'][data-color-scheme='dark'] .ref-capsule--followup-bar,
 :root[data-ui-style='mac-codex'][data-color-scheme='dark'] .ref-capsule--stacked-chat,

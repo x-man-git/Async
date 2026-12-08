@@ -201,6 +201,7 @@ export function createFileChipElement(
 	span.dataset.voidRel = relPath;
 	span.dataset.segId = segId;
 	span.className = CHIP_CLASS;
+	span.setAttribute('data-cds', 'AttachmentCard');
 	if (isRasterImageRelPath(relPath)) {
 		span.classList.add('ref-inline-file-chip--image');
 	}
@@ -227,7 +228,7 @@ export function createFileChipElement(
 	const btn = document.createElement('button');
 	btn.type = 'button';
 	btn.className = 'ref-inline-file-chip-x';
-	btn.setAttribute('aria-label', '移除引用');
+	btn.setAttribute('aria-label', 'Remove reference');
 	btn.textContent = '×';
 	btn.addEventListener('mousedown', (e) => e.preventDefault());
 	btn.addEventListener('click', (e) => {

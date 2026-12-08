@@ -43,6 +43,7 @@ export function UserMessageRich({ segments, onFileClick }: Props) {
 				) : s.kind === 'file' ? (
 					<span
 						key={s.id}
+						data-cds="AttachmentCard"
 						role="button"
 						tabIndex={0}
 						className={[

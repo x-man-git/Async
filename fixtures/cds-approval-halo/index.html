@@ -1,0 +1,71 @@
+<!doctype html>
+<html class="cds dark" data-ui-style="mac-codex" data-color-scheme="dark" data-mode="dark" lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>CDS Approval clay halo fixture</title>
+		<link rel="stylesheet" href="../../src/index.css" />
+		<link rel="stylesheet" href="../../vendor/open-claude-ui/cds-theme.css" />
+		<link rel="stylesheet" href="../../src/styles/tokens.css" />
+		<link rel="stylesheet" href="../../src/styles/mac-codex.css" />
+		<link rel="stylesheet" href="../../src/styles/cds-bridge.css" />
+		<link rel="stylesheet" href="../../src/cds/cds-components.css" />
+		<link rel="stylesheet" href="../../src/cds/chat/cds-chat.css" />
+		<style>
+			body {
+				margin: 24px;
+				background: #0b0b0b;
+				color: #fff;
+			}
+			.fixture-wrap {
+				max-width: 672px;
+			}
+		</style>
+	</head>
+	<body>
+		<!-- Mirrors assistant stream nesting where surface-card hairline used to win -->
+		<div
+			class="fixture-wrap"
+			data-cds="AssistantMessage"
+			data-testid="assistant"
+		>
+			<div
+				class="ref-tool-approval-inline cds-approval-card"
+				data-testid="approval-pending"
+				role="region"
+				aria-label="Allow Bash?"
+			>
+				<div class="ref-tool-approval-inline-inner">
+					<div class="cds-approval-card-head">
+						<span class="cds-clay-breathe-dot" aria-hidden></span>
+						<h2 class="ref-tool-approval-inline-title">Allow Bash?</h2>
+					</div>
+					<pre class="ref-tool-approval-inline-body">npm test -- cdsThreadColumn</pre>
+					<div class="ref-tool-approval-inline-actions">
+						<button type="button" class="cds-btn cds-btn--ghost cds-btn--sm">Deny</button>
+						<button type="button" class="cds-btn cds-btn--primary cds-btn--sm">Allow</button>
+					</div>
+				</div>
+			</div>
+
+			<!-- Control: non-approval card still gets hairline surface chrome -->
+			<div
+				class="ref-tool-approval-inline"
+				data-testid="approval-generic"
+				role="region"
+				aria-label="Generic card"
+			>
+				<div class="ref-tool-approval-inline-inner">
+					<h2 class="ref-tool-approval-inline-title">Generic surface</h2>
+				</div>
+			</div>
+
+			<span
+				data-cds="AttachmentCard"
+				class="ref-inline-file-chip ref-inline-file-chip--readonly"
+				data-testid="attachment-chip"
+				>notes.md</span
+			>
+		</div>
+	</body>
+</html>
