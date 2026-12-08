@@ -1060,6 +1060,8 @@ export const messagesZhCN: Record<string, string> = {
 	'thinking.section.options': '选项',
 	'thinking.section.effort': '强度',
 	'thinking.toggleLabel': '思考',
+	'thinking.chipOnTitle': '思考已开启 — 点击关闭',
+	'thinking.chipOffTitle': '思考已关闭 — 点击开启',
 	'thinking.effort.low': '低',
 	'thinking.effort.medium': '中',
 	'thinking.effort.high': '高',

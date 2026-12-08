@@ -15,6 +15,7 @@ import {
 	IconArrowUp,
 	IconChevron,
 	IconImageOutline,
+	IconLightbulb,
 	IconMic,
 	IconStop,
 } from './icons';
@@ -51,6 +52,9 @@ interface ChatComposerProps {
 	plusMenuOpen: boolean;
 	modelPickerOpen: boolean;
 	modelPillLabel: string;
+	/** CDS Thinking chip — on when current model thinking level !== off */
+	thinkingEnabled?: boolean;
+	onToggleThinking?: () => void;
 	awaitingReply: boolean;
 	resendFromUserIndex: number | null;
 	composerGitBranchAnchorRef: RefObject<HTMLButtonElement | null>;
@@ -99,6 +103,8 @@ export function ChatComposer({
 	plusMenuOpen,
 	modelPickerOpen,
 	modelPillLabel,
+	thinkingEnabled = true,
+	onToggleThinking,
 	awaitingReply,
 	resendFromUserIndex,
 	composerGitBranchAnchorRef,
@@ -152,6 +158,9 @@ export function ChatComposer({
 	const inputPlaceholder =
 		isBottomSlot && hasConversation ? followUpComposerPlaceholder : composerPlaceholder;
 	const sendTitle = awaitingReply ? t('app.stopGeneration') : t('app.send');
+	const thinkingTitle = thinkingEnabled
+		? t('thinking.chipOnTitle')
+		: t('thinking.chipOffTitle');
 
 	const onComposerKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
 		if (isImeCompositionEvent(e)) return;
@@ -184,6 +193,7 @@ export function ChatComposer({
 			]
 				.filter(Boolean)
 				.join(' ')}
+			data-cds="ChatComposer"
 		>
 			<div className={isHero ? 'ref-composer-hero-body' : 'ref-composer-stacked-body'}>
 				<ComposerRichInput
@@ -225,6 +235,7 @@ export function ChatComposer({
 							<button
 								type="button"
 								className="ref-model-pill"
+								data-cds="ModelPill"
 								aria-expanded={modelPickerOpen}
 								aria-haspopup="listbox"
 								onClick={() => {
@@ -233,10 +244,25 @@ export function ChatComposer({
 									setModelPickerOpen((open) => !open);
 								}}
 							>
+								<span className="ref-model-status-dot" aria-hidden />
 								<span className="ref-model-name">{modelPillLabel}</span>
 								<IconChevron className="ref-model-chev" />
 							</button>
 						</div>
+					) : null}
+					{showModelPicker && onToggleThinking ? (
+						<button
+							type="button"
+							className={`ref-thinking-chip${thinkingEnabled ? ' is-on' : ''}`}
+							data-cds="ThinkingChip"
+							aria-pressed={thinkingEnabled}
+							title={thinkingTitle}
+							aria-label={thinkingTitle}
+							onClick={() => onToggleThinking()}
+						>
+							<IconLightbulb className="ref-thinking-chip-ico" />
+							<span className="ref-thinking-chip-label">{t('thinking.toggleLabel')}</span>
+						</button>
 					) : null}
 				</div>
 				{isHero ? <div className="ref-capsule-bar-spacer" /> : null}
@@ -252,18 +278,22 @@ export function ChatComposer({
 							<IconImageOutline className="ref-mic-btn-svg" />
 						</button>
 					) : null}
-					<button
-						type="button"
-						className="ref-mic-btn"
-						disabled
-						title={t('app.voiceSoonTitle')}
-						aria-label={t('app.voiceSoonAria')}
-					>
-						<IconMic className="ref-mic-btn-svg" />
-					</button>
+					{/* Mic stays editor-hero only — CDS ChatComposer has no mic on the capsule bar */}
+					{isHero ? (
+						<button
+							type="button"
+							className="ref-mic-btn"
+							disabled
+							title={t('app.voiceSoonTitle')}
+							aria-label={t('app.voiceSoonAria')}
+						>
+							<IconMic className="ref-mic-btn-svg" />
+						</button>
+					) : null}
 					<button
 						type="button"
 						className={`ref-send-btn ${awaitingReply ? 'is-stop' : ''}`}
+						data-cds="SendButton"
 						title={sendTitle}
 						aria-label={sendTitle}
 						disabled={!awaitingReply && !canSend}

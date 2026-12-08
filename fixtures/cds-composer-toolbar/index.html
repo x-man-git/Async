@@ -1,0 +1,133 @@
+<!doctype html>
+<html class="cds dark" data-ui-style="mac-codex" data-color-scheme="dark" data-mode="dark" lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>CDS Composer toolbar fixture</title>
+		<link rel="stylesheet" href="../../src/index.css" />
+		<link rel="stylesheet" href="../../vendor/open-claude-ui/cds-theme.css" />
+		<link rel="stylesheet" href="../../src/styles/tokens.css" />
+		<link rel="stylesheet" href="../../src/styles/mac-codex.css" />
+		<link rel="stylesheet" href="../../src/styles/cds-bridge.css" />
+		<link rel="stylesheet" href="../../src/cds/cds-components.css" />
+		<link rel="stylesheet" href="../../src/cds/chat/cds-chat.css" />
+		<style>
+			body {
+				margin: 24px;
+				background: #0b0b0b;
+				color: #fff;
+			}
+			.fixture-wrap {
+				max-width: 720px;
+				display: flex;
+				flex-direction: column;
+				gap: 28px;
+			}
+			.fixture-label {
+				margin: 0 0 8px;
+				font: 11px/1.2 ui-monospace, monospace;
+				color: rgba(255, 255, 255, 0.4);
+			}
+			.ref-model-dd {
+				position: static;
+				width: 280px;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="fixture-wrap">
+			<section data-testid="composer-idle">
+				<p class="fixture-label">composer capsule idle</p>
+				<div
+					class="ref-capsule ref-capsule--stacked-chat"
+					data-cds="ChatComposer"
+					data-testid="composer-capsule"
+				>
+					<div class="ref-composer-stacked-body">
+						<div
+							class="ref-capsule-input ref-capsule-input--stacked-chat"
+							contenteditable="true"
+							data-testid="composer-input"
+						></div>
+					</div>
+					<div class="ref-capsule-bar ref-capsule-bar--stacked" data-testid="composer-bar">
+						<div class="ref-capsule-bar-start">
+							<button type="button" class="ref-mode-chip ref-mode-chip--agent is-active" data-testid="mode-chip">
+								Agent
+							</button>
+							<button
+								type="button"
+								class="ref-model-pill"
+								data-cds="ModelPill"
+								data-testid="model-pill"
+								aria-expanded="false"
+							>
+								<span class="ref-model-status-dot" data-testid="model-status-dot" aria-hidden></span>
+								<span class="ref-model-name">Codex</span>
+							</button>
+							<button
+								type="button"
+								class="ref-thinking-chip is-on"
+								data-cds="ThinkingChip"
+								data-testid="thinking-chip"
+								aria-pressed="true"
+							>
+								<span class="ref-thinking-chip-label">Thinking</span>
+							</button>
+						</div>
+						<div class="ref-capsule-bar-end">
+							<button type="button" class="ref-send-btn" data-cds="SendButton" data-testid="send-btn">
+								↑
+							</button>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<section data-testid="model-popover">
+				<p class="fixture-label">model popover selected chrome</p>
+				<div class="ref-model-dd" data-testid="model-dd" role="presentation">
+					<div class="ref-model-dd-inner" role="listbox">
+						<div
+							role="option"
+							aria-selected="true"
+							class="ref-model-dd-row is-selected"
+							data-cds="ModelPickerRow"
+							data-testid="model-row-selected"
+						>
+							<span class="ref-model-dd-main">
+								<span class="ref-model-dd-title-row">
+									<span class="ref-model-dd-label">Codex</span>
+								</span>
+								<span class="ref-model-dd-badge">Coding agent</span>
+							</span>
+							<span class="ref-model-dd-check" data-testid="model-check" aria-hidden>✓</span>
+						</div>
+						<div
+							role="option"
+							aria-selected="false"
+							class="ref-model-dd-row"
+							data-testid="model-row-idle"
+						>
+							<span class="ref-model-dd-main">
+								<span class="ref-model-dd-title-row">
+									<span class="ref-model-dd-label">GPT-5</span>
+								</span>
+								<span class="ref-model-dd-badge">Smartest</span>
+							</span>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<span
+				data-cds="AttachmentCard"
+				class="ref-inline-file-chip"
+				data-testid="attachment-chip"
+			>
+				<span class="ref-inline-file-chip-ico" data-testid="attachment-tile">ts</span>
+				<span class="ref-inline-file-chip-name">ModelPickerDropdown.tsx</span>
+			</span>
+		</div>
+	</body>
+</html>

@@ -3100,6 +3100,20 @@ function AppMainWorkspaceInner() {
 		composerSegments,
 	]);
 
+	const composerThinkingEnabled = (thinkingByModelId[defaultModel] ?? 'medium') !== 'off';
+	const onToggleComposerThinking = useCallback(() => {
+		const modelId = defaultModel.trim();
+		if (!modelId) {
+			return;
+		}
+		const cur = thinkingByModelId[modelId] ?? 'medium';
+		const next = cur === 'off' ? 'medium' : 'off';
+		setThinkingByModelId((prev) => ({ ...prev, [modelId]: next }));
+		if (shell) {
+			void shell.invoke('settings:set', { models: { thinkingByModelId: { [modelId]: next } } });
+		}
+	}, [defaultModel, thinkingByModelId, setThinkingByModelId, shell]);
+
 	// 共享给 ChatComposer（send/abort/newThread/openFile 由 ComposerActionsContext 注入，避免对象整体因箭头函数重建）
 	const sharedComposerProps = useMemo(
 		() => ({
@@ -3119,6 +3133,8 @@ function AppMainWorkspaceInner() {
 			plusMenuOpen,
 			modelPickerOpen,
 			modelPillLabel,
+			thinkingEnabled: composerThinkingEnabled,
+			onToggleThinking: onToggleComposerThinking,
 			awaitingReply,
 			resendFromUserIndex,
 			composerGitBranchAnchorRef,
@@ -3153,6 +3169,8 @@ function AppMainWorkspaceInner() {
 			plusMenuOpen,
 			modelPickerOpen,
 			modelPillLabel,
+			composerThinkingEnabled,
+			onToggleComposerThinking,
 			awaitingReply,
 			resendFromUserIndex,
 			composerGitBranchAnchorRef,

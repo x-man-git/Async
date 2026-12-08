@@ -1086,6 +1086,8 @@ export const messagesEn: Record<string, string> = {
 	'thinking.section.options': 'Options',
 	'thinking.section.effort': 'Effort',
 	'thinking.toggleLabel': 'Thinking',
+	'thinking.chipOnTitle': 'Thinking on — click to turn off',
+	'thinking.chipOffTitle': 'Thinking off — click to turn on',
 	'thinking.effort.low': 'Low',
 	'thinking.effort.medium': 'Medium',
 	'thinking.effort.high': 'High',

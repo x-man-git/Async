@@ -319,6 +319,19 @@ export function IconMic({ className }: { className?: string }) {
 	);
 }
 
+/** Lightbulb — CDS Thinking chip on the composer bar */
+export function IconLightbulb({ className }: { className?: string }) {
+	return (
+		<svg className={className} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+			<path
+				d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2z"
+				strokeLinecap="round"
+				strokeLinejoin="round"
+			/>
+		</svg>
+	);
+}
+
 /** Font Awesome “browsers” glyph (Tabby `profiles.svg`) — profiles & connections toolbar. */
 export function IconProfilesConnections({ className }: { className?: string }) {
 	return (
