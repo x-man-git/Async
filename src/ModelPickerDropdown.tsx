@@ -16,15 +16,6 @@ export type ModelPickerItem = {
 
 const OPTIONS_PANEL_W = 276;
 
-function IconGlobe({ className }: { className?: string }) {
-	return (
-		<svg className={className} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-			<circle cx="12" cy="12" r="10" />
-			<path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-		</svg>
-	);
-}
-
 function IconCheck({ className }: { className?: string }) {
 	return (
 		<svg className={className} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
@@ -232,7 +223,7 @@ export function ModelPickerDropdown({
 						) : null}
 						{items.map((m) => {
 							const isSel = selectedId === m.id;
-							const rowThink = getThinkingLevel(m.id);
+							const badge = m.subtitle?.trim() || m.providerLabel?.trim() || m.description?.trim() || '';
 							return (
 								<div
 									key={m.id}
@@ -240,6 +231,7 @@ export function ModelPickerDropdown({
 									aria-selected={isSel}
 									tabIndex={0}
 									className={`ref-model-dd-row ${isSel ? 'is-selected' : ''}`}
+									data-cds="ModelPickerRow"
 									onMouseEnter={() => setHoveredId(m.id)}
 									onKeyDown={(e) => {
 										if (e.key === 'Enter' || e.key === ' ') {
@@ -253,30 +245,21 @@ export function ModelPickerDropdown({
 										onClose();
 									}}
 								>
-									<span className="ref-model-dd-globe" aria-hidden>
-										<IconGlobe />
-									</span>
 									<span className="ref-model-dd-main">
 										<span className="ref-model-dd-title-row">
 											<span className="ref-model-dd-label" title={m.label}>{m.label}</span>
-											<span
-												className={`ref-model-dd-tag ref-model-dd-tag--think ref-model-dd-tag--think-${rowThink}`}
-												title={t('thinking.badgeTitle')}
-											>
-												{t(`thinking.badge.${rowThink}`)}
-											</span>
 										</span>
-										{m.providerLabel ? (
-											<span className="ref-model-dd-provider-meta" title={m.providerLabel}>
-												{m.providerLabel}
+										{badge ? (
+											<span className="ref-model-dd-badge" title={badge}>
+												{badge}
 											</span>
 										) : null}
-										{m.subtitle ? <span className="ref-model-dd-sub">{m.subtitle}</span> : null}
 									</span>
 									<div className="ref-model-dd-trailing">
 										<button
 											type="button"
 											className="ref-model-dd-edit"
+											title={t('thinking.panelAria')}
 											onClick={(e) => {
 												e.preventDefault();
 												e.stopPropagation();

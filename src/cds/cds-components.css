@@ -770,12 +770,11 @@
 	box-shadow: var(--cds-shadow-composer-focus);
 }
 
+/* Mode chip stays a soft grey pill (Async product layer). Model pill is separate below. */
 :root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule .ref-mode-chip,
-:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule .ref-model-pill,
 :root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule .ref-branch-chip,
 :root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule .ref-plus-btn,
 :root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule .ref-attach-btn,
-:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-inline-file-chip,
 :root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-inline-slash-chip,
 :root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-inline-skill-chip {
 	border: none;
@@ -963,4 +962,228 @@
 	border-radius: var(--cds-keycap-radius, 4px);
 	color: var(--cds-text-muted);
 	box-shadow: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/* CDS ChatComposer toolbar — model pill, Thinking chip, send, popover chrome  */
+/* Wins over index.css + mac-codex pill twins. Async mode chip stays left.     */
+/* -------------------------------------------------------------------------- */
+
+/* No heavy divider above the toolbar (CDS capsule is borderless inside). */
+:root.cds .ref-capsule-bar,
+:root.cds .ref-capsule-bar--stacked,
+:root.cds .ref-capsule-bar--editor-rail,
+:root[data-ui-style='mac-codex'] .ref-capsule-bar,
+:root[data-ui-style='mac-codex'] .ref-capsule-bar--stacked,
+:root[data-ui-style='mac-codex'] .ref-followup-bar-row {
+	border-top: none;
+	border-color: transparent;
+}
+
+:root.cds .ref-capsule-bar--stacked,
+:root[data-ui-style='mac-codex'] .ref-capsule-bar--stacked {
+	padding-top: 4px;
+	margin-top: 2px;
+}
+
+/* Model pill: clay status dot + hairline + rounded-lg (NOT a grey twin of mode). */
+:root .ref-capsule .ref-model-pill,
+:root[data-ui-style='mac-codex'] .ref-capsule .ref-model-pill,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule .ref-model-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 32px;
+	padding: 0 10px;
+	border-radius: var(--cds-radius, 8px);
+	border: 1px solid color-mix(in srgb, var(--cds-text-primary, #fff) 12%, transparent);
+	background: transparent;
+	color: var(--cds-text-secondary, var(--void-fg-2));
+	box-shadow: none;
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+	font-size: 12px;
+	font-weight: 500;
+	transform: none;
+}
+
+:root .ref-capsule .ref-model-pill:hover,
+:root[data-ui-style='mac-codex'] .ref-capsule .ref-model-pill:hover,
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule .ref-model-pill:hover {
+	background: color-mix(in srgb, var(--cds-text-primary, #fff) 5%, transparent);
+	border-color: color-mix(in srgb, var(--cds-text-primary, #fff) 18%, transparent);
+	color: var(--cds-text-primary, var(--void-fg-0));
+	transform: none;
+	box-shadow: none;
+}
+
+:root .ref-capsule .ref-model-pill[aria-expanded='true'],
+:root[data-ui-style='mac-codex'] .ref-capsule .ref-model-pill[aria-expanded='true'],
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-capsule .ref-model-pill[aria-expanded='true'] {
+	background: color-mix(in srgb, var(--cds-text-primary, #fff) 6%, transparent);
+	border-color: color-mix(in srgb, var(--cds-text-primary, #fff) 20%, transparent);
+	box-shadow: none;
+	transform: none;
+}
+
+.ref-model-status-dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	flex-shrink: 0;
+	background: var(--cds-clay, #cc6b49);
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--cds-clay, #cc6b49) 35%, transparent);
+}
+
+/* Thinking chip on the composer bar (CDS). Effort panel remains in model Edit. */
+.ref-thinking-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 32px;
+	padding: 0 10px;
+	border-radius: var(--cds-radius, 8px);
+	border: 1px solid transparent;
+	background: transparent;
+	color: var(--cds-text-muted, var(--void-fg-3));
+	font-size: 12px;
+	font-weight: 500;
+	font-family: inherit;
+	cursor: pointer;
+	flex-shrink: 0;
+	transition:
+		background-color 160ms var(--cds-shell-ease, ease),
+		border-color 160ms var(--cds-shell-ease, ease),
+		color 160ms var(--cds-shell-ease, ease);
+}
+
+.ref-thinking-chip:hover {
+	background: color-mix(in srgb, var(--cds-text-primary, #fff) 5%, transparent);
+	color: var(--cds-text-secondary, var(--void-fg-2));
+}
+
+.ref-thinking-chip.is-on {
+	background: color-mix(in srgb, var(--cds-clay, #cc6b49) 15%, transparent);
+	color: var(--cds-clay, #cc6b49);
+	border-color: color-mix(in srgb, var(--cds-clay, #cc6b49) 30%, transparent);
+}
+
+.ref-thinking-chip-ico {
+	display: block;
+	flex-shrink: 0;
+	opacity: 0.95;
+}
+
+.ref-thinking-chip-label {
+	line-height: 1;
+	white-space: nowrap;
+}
+
+/* Send: clay rounded-lg 32×32 (not a circle). Keep stop state. */
+:root .ref-send-btn,
+:root[data-ui-style='mac-codex'] .ref-send-btn,
+:root .ref-capsule--stacked-chat .ref-send-btn,
+:root[data-ui-style='mac-codex'] .ref-capsule--stacked-chat .ref-send-btn {
+	width: 32px;
+	height: 32px;
+	border-radius: var(--cds-radius, 8px);
+	transition:
+		transform 120ms var(--cds-ease-overshoot, cubic-bezier(0.34, 1.3, 0.64, 1)),
+		background-color 160ms ease,
+		opacity 160ms ease;
+}
+
+:root .ref-send-btn:active:not(:disabled),
+:root[data-ui-style='mac-codex'] .ref-send-btn:active:not(:disabled) {
+	transform: scale(0.95);
+}
+
+:root .ref-send-btn:disabled,
+:root[data-ui-style='mac-codex'] .ref-send-btn:disabled {
+	opacity: 0.3;
+}
+
+/* Attachment chips — 8px radius family, clay/10 type tile (composer + user message). */
+:root .ref-inline-file-chip,
+:root[data-ui-style='mac-codex'] .ref-inline-file-chip,
+[data-cds='AttachmentCard'].ref-inline-file-chip {
+	border-radius: var(--cds-radius, 8px);
+	background: color-mix(in srgb, var(--cds-surface-3, #222220) 80%, transparent);
+	border: 1px solid color-mix(in srgb, var(--cds-text-primary, #fff) 8%, transparent);
+	color: var(--cds-text-primary, var(--void-fg-0));
+	font-weight: 500;
+	gap: 6px;
+	padding: 4px 6px 4px 4px;
+}
+
+:root .ref-inline-file-chip-ico,
+:root[data-ui-style='mac-codex'] .ref-inline-file-chip-ico,
+[data-cds='AttachmentCard'] .ref-inline-file-chip-ico {
+	width: 22px;
+	height: 22px;
+	border-radius: 6px;
+	background: color-mix(in srgb, var(--cds-clay, #cc6b49) 10%, transparent);
+	color: var(--cds-clay, #cc6b49);
+}
+
+/* Model popover — CDS list chrome; Edit→effort panel stays Async-specific. */
+:root.cds[data-ui-style='mac-codex'][data-color-scheme] .ref-model-dd,
+:root[data-ui-style='mac-codex'] .ref-model-dd,
+.ref-model-dd {
+	background: var(--cds-surface-popover, #2c2c2a);
+	border: none;
+	border-radius: var(--cds-radius-card, 12px);
+	box-shadow:
+		var(--cds-shadow-popover, 0 8px 40px rgba(0, 0, 0, 0.45)),
+		inset 0 0 0 1px color-mix(in srgb, #fff 8%, transparent);
+	padding: 4px;
+}
+
+.ref-model-dd-row {
+	border-radius: var(--cds-radius, 8px);
+	padding: 8px 10px;
+	gap: 8px;
+	grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.ref-model-dd-row:hover,
+.ref-model-dd-row:focus-visible {
+	background: color-mix(in srgb, #fff 5%, transparent);
+}
+
+.ref-model-dd-row.is-selected {
+	background: color-mix(in srgb, var(--cds-clay, #cc6b49) 10%, transparent);
+}
+
+.ref-model-dd-row.is-selected .ref-model-dd-label {
+	font-weight: 600;
+	color: var(--cds-text-primary, #fff);
+}
+
+.ref-model-dd-badge {
+	display: block;
+	font-size: 10px;
+	line-height: 1.35;
+	color: var(--cds-text-muted, var(--void-fg-3));
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.ref-model-dd-check {
+	color: var(--cds-clay, #cc6b49);
+}
+
+.ref-model-dd-globe {
+	display: none;
+}
+
+/* Mode chip: keep soft fill, slightly square-rounded to sit with CDS controls. */
+:root.cds .ref-capsule .ref-mode-chip,
+:root[data-ui-style='mac-codex'] .ref-capsule .ref-mode-chip {
+	border-radius: var(--cds-radius, 8px);
+	background: color-mix(in srgb, var(--cds-text-primary, #fff) 6%, transparent);
+	height: 32px;
+	padding: 0 8px 0 8px;
 }
