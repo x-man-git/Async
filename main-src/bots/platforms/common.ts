@@ -77,7 +77,6 @@ export type BotSlashCommand =
 	| { kind: 'status' }
 	| { kind: 'model'; value: string }
 	| { kind: 'workspace'; value: string }
-	| { kind: 'mode'; value: string }
 	| { kind: 'approve'; value: string }
 	| { kind: 'deny'; value: string };
 
@@ -109,8 +108,6 @@ export function parseBotSlashCommand(text: string): BotSlashCommand | null {
 		case '/workspace':
 		case '/ws':
 			return { kind: 'workspace', value: rest };
-		case '/mode':
-			return { kind: 'mode', value: rest };
 		case '/y':
 		case '/approve':
 		case '/allow':

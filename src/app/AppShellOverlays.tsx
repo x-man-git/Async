@@ -12,7 +12,6 @@ import {
 import { ComposerAtMenu } from '../ComposerAtMenu';
 import {
 	ComposerPlusMenu,
-	type ComposerMode,
 	type ComposerPlusMcpItem,
 	type ComposerPlusSkillItem,
 } from '../ComposerPlusMenu';
@@ -125,8 +124,6 @@ export type AppShellOverlaysProps = {
 	plusMenuOpen: boolean;
 	handleClosePlusMenu: () => void;
 	plusMenuAnchorRefForDropdown: RefObject<HTMLElement | null>;
-	composerMode: ComposerMode;
-	setComposerModePersist: (mode: ComposerMode) => void;
 	onComposerPickImages: () => Promise<void> | void;
 	composerPlusSkills: ComposerPlusSkillItem[];
 	onComposerInsertSkill: (slug: string, name: string) => Promise<void> | void;
@@ -220,8 +217,6 @@ export const AppShellOverlays = memo(function AppShellOverlays({
 	plusMenuOpen,
 	handleClosePlusMenu,
 	plusMenuAnchorRefForDropdown,
-	composerMode,
-	setComposerModePersist,
 	onComposerPickImages,
 	composerPlusSkills,
 	onComposerInsertSkill,
@@ -389,8 +384,6 @@ export const AppShellOverlays = memo(function AppShellOverlays({
 				open={plusMenuOpen}
 				onClose={handleClosePlusMenu}
 				anchorRef={plusMenuAnchorRefForDropdown}
-				mode={composerMode}
-				onSelectMode={setComposerModePersist}
 				onPickImages={onComposerPickImages}
 				skills={composerPlusSkills}
 				onInsertSkill={onComposerInsertSkill}

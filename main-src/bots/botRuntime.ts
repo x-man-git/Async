@@ -2,15 +2,9 @@ import { app } from 'electron';
 import * as path from 'node:path';
 import type { AgentCustomization, AgentSkill } from '../agentSettingsTypes.js';
 import type { BotInboundAttachment, BotStreamChannel } from './platforms/common.js';
-import { compressForSend } from '../agent/conversationCompress.js';
 import type { BotComposerMode, BotIntegrationConfig } from '../botSettingsTypes.js';
-import { getGitContextBlock } from '../gitContext.js';
-import { streamChatUnified } from '../llm/llmRouter.js';
 import { buildAgentGlobalRuleAppend, prepareUserTurnForChat } from '../llm/agentMessagePrep.js';
 import { formatLlmSdkError } from '../llm/formatLlmSdkError.js';
-import { resolveModelRequest, resolveThinkingLevelForSelection } from '../llm/modelResolve.js';
-import { modeExpandsWorkspaceFileContext } from '../llm/workspaceContextExpand.js';
-import { loadMemoryPrompt } from '../memdir/memdir.js';
 import { type ShellSettings, getRecentWorkspaces } from '../settingsStore.js';
 import { queueExtractMemories } from '../services/extractMemories/extractMemories.js';
 import {
@@ -24,11 +18,8 @@ import {
 } from '../services/dialectic/dialectic.js';
 import {
 	appendMessage,
-	accumulateTokenUsage,
 	createThread,
 	getThread,
-	saveSummary,
-	updateLastAssistant,
 	type ChatMessage,
 } from '../threadStore.js';
 import { ensureWorkspaceFileIndex } from '../workspaceFileIndex.js';
@@ -93,14 +84,6 @@ export type BotAvailableModel = {
 	label: string;
 	paradigm: 'openai-compatible' | 'anthropic';
 };
-
-function appendSystemBlock(base: string | undefined, block: string): string {
-	const trimmed = block.trim();
-	if (!trimmed) {
-		return base ?? '';
-	}
-	return base && base.trim() ? `${base}\n\n---\n${trimmed}` : trimmed;
-}
 
 function normalizeBotSkill(skill: AgentSkill): AgentSkill | null {
 	const slug = String(skill.slug ?? '').trim().replace(/^\.\//, '');
@@ -358,7 +341,7 @@ export function createInitialBotSession(
 		conversationKey,
 		workspaceRoot,
 		modelId,
-		mode: integration.defaultMode ?? ('agent' as BotComposerMode),
+		mode: 'agent',
 		threadIdsByWorkspace: {},
 		leaderMessages: [],
 		lastUserId: senderId,
@@ -549,140 +532,6 @@ function mapCodexEventToBotCallbacks(
 	}
 }
 
-async function runBotAskTurn(params: {
-	settings: ShellSettings;
-	integration: BotIntegrationConfig;
-	session: BotSessionState;
-	inbound: BotInboundMessage;
-	threadId: string;
-	userText: string;
-	preparedSystemAppend: string;
-	usedSkillSlug?: string;
-	signal: AbortSignal;
-	onStreamDelta?: RunBotOrchestratorArgs['onStreamDelta'];
-}): Promise<string> {
-	const { settings, integration, session, inbound, threadId, userText, signal } = params;
-	const modelSelection = session.modelId.trim();
-	if (!modelSelection) {
-		throw new Error('当前没有可用于机器人会话的模型。请先在设置里配置 OpenAI 兼容或 Anthropic 模型。');
-	}
-	const resolved = resolveModelRequest(settings, modelSelection);
-	if (!resolved.ok) {
-		throw new Error(resolved.message);
-	}
-
-	let finalSystemAppend = appendSystemBlock(
-		params.preparedSystemAppend,
-		buildBotOrchestratorPrompt(settings, integration, session, inbound)
-	);
-	if (session.cachedMemoryPrompt === undefined) {
-		session.cachedMemoryPrompt = session.workspaceRoot
-			? await loadMemoryPrompt(session.workspaceRoot)
-			: null;
-	}
-	if (session.cachedMemoryPrompt) {
-		finalSystemAppend = appendSystemBlock(finalSystemAppend, session.cachedMemoryPrompt);
-	}
-	if (modeExpandsWorkspaceFileContext('ask') && session.workspaceRoot) {
-		const gitBlock = await getGitContextBlock(session.workspaceRoot);
-		if (gitBlock) {
-			finalSystemAppend = appendSystemBlock(finalSystemAppend, gitBlock);
-		}
-	}
-
-	const updatedThread = appendMessage(threadId, { role: 'user', content: userText });
-	const thinkingLevel = resolveThinkingLevelForSelection(settings, modelSelection);
-	const thread = getThread(threadId);
-	const compressResult = await compressForSend(
-		updatedThread.messages,
-		settings,
-		{
-			mode: 'ask',
-			signal,
-			requestModelId: resolved.requestModelId,
-			paradigm: resolved.paradigm,
-			requestApiKey: resolved.apiKey,
-			requestBaseURL: resolved.baseURL,
-			requestProxyUrl: resolved.proxyUrl,
-			requestProviderId: resolved.providerId,
-			requestProviderIdentity: resolved.providerIdentity,
-			requestOAuthAuth: resolved.oauthAuth,
-			maxOutputTokens: resolved.maxOutputTokens,
-			...(resolved.contextWindowTokens != null ? { contextWindowTokens: resolved.contextWindowTokens } : {}),
-			temperatureMode: resolved.temperatureMode,
-			...(resolved.temperature != null ? { temperature: resolved.temperature } : {}),
-			thinkingLevel,
-		},
-		thread?.summary,
-		thread?.summaryCoversMessageCount
-	);
-	const sendMessages = compressResult.messages;
-	if (compressResult.newSummary && compressResult.newSummaryCoversCount !== undefined) {
-		saveSummary(threadId, compressResult.newSummary, compressResult.newSummaryCoversCount);
-	}
-
-	let askStreamFull = '';
-	return await new Promise<string>((resolve, reject) => {
-		void streamChatUnified(
-			settings,
-			sendMessages,
-			{
-				mode: 'ask',
-				signal,
-				requestModelId: resolved.requestModelId,
-				paradigm: resolved.paradigm,
-				requestApiKey: resolved.apiKey,
-				requestBaseURL: resolved.baseURL,
-				requestProxyUrl: resolved.proxyUrl,
-				requestProviderId: resolved.providerId,
-				requestProviderIdentity: resolved.providerIdentity,
-				requestOAuthAuth: resolved.oauthAuth,
-				maxOutputTokens: resolved.maxOutputTokens,
-				temperatureMode: resolved.temperatureMode,
-				...(resolved.temperature != null ? { temperature: resolved.temperature } : {}),
-				thinkingLevel,
-				workspaceRoot: session.workspaceRoot,
-				...(finalSystemAppend.trim() ? { agentSystemAppend: finalSystemAppend.trim() } : {}),
-			},
-			{
-				onDelta: (text) => {
-					askStreamFull += text;
-					params.onStreamDelta?.(askStreamFull, 'worker');
-				},
-				onThinkingDelta: () => {},
-				onDone: (full, usage) => {
-					updateLastAssistant(threadId, full);
-					accumulateTokenUsage(threadId, usage?.inputTokens, usage?.outputTokens);
-					if (params.usedSkillSlug && session.workspaceRoot) {
-						void recordSkillUsage(params.usedSkillSlug, session.workspaceRoot);
-						void updateSkillSuccessRate(params.usedSkillSlug, session.workspaceRoot, true);
-					}
-					queueExtractMemories({
-						threadId,
-						workspaceRoot: session.workspaceRoot,
-						settings,
-						modelSelection,
-						enableSkillExtraction: true,
-					});
-					const threadForDialectic = getThread(threadId);
-					if (threadForDialectic && session.workspaceRoot) {
-						void runDialecticAnalysis({
-							sessionId: threadId,
-							workspaceRoot: session.workspaceRoot,
-							messages: threadForDialectic.messages,
-							settings,
-							modelSelection,
-							turnNumber: session.turnCount ?? 0,
-						});
-					}
-					resolve(full);
-				},
-				onError: (message) => reject(new Error(message)),
-			}
-		).catch((error) => reject(error instanceof Error ? error : new Error(String(error))));
-	});
-}
-
 async function runBotCodexTurn(params: {
 	settings: ShellSettings;
 	session: BotSessionState;
@@ -776,15 +625,14 @@ async function runBotCodexTurn(params: {
 }
 
 /**
- * One inbound bot turn. Agent/plan modes run through Codex App Server (no legacy
- * Leader tool loop). Ask mode streams via the configured provider model.
+ * One inbound bot turn. Every turn runs through Codex App Server (agent-only).
  */
 export async function runBotOrchestratorTurn(args: RunBotOrchestratorArgs): Promise<string> {
 	const { settings, integration, session, inbound, signal } = args;
 	session.lastUserId = inbound.senderId;
 	session.lastUserName = inbound.senderName;
+	session.mode = 'agent';
 
-	const mode = session.mode;
 	const rawUserText = buildUserTurnContentWithAttachments(inbound);
 	const prepared = await prepareBotUserTurn({
 		settings,
@@ -793,7 +641,7 @@ export async function runBotOrchestratorTurn(args: RunBotOrchestratorArgs): Prom
 		rawUserText,
 		signal,
 	});
-	const threadId = ensureThreadForSession(session, mode);
+	const threadId = ensureThreadForSession(session, 'agent');
 
 	const baseLeaderMessages = [
 		...session.leaderMessages,
@@ -802,33 +650,18 @@ export async function runBotOrchestratorTurn(args: RunBotOrchestratorArgs): Prom
 
 	let full = '';
 	try {
-		if (mode === 'agent' || mode === 'plan') {
-			full = await runBotCodexTurn({
-				settings,
-				session,
-				threadId,
-				userText: prepared.userText,
-				mode,
-				usedSkillSlug: prepared.usedSkillSlug,
-				signal,
-				onStreamDelta: args.onStreamDelta,
-				onToolStatus: args.onToolStatus,
-				onTodoUpdate: args.onTodoUpdate,
-			});
-		} else {
-			full = await runBotAskTurn({
-				settings,
-				integration,
-				session,
-				inbound,
-				threadId,
-				userText: prepared.userText,
-				preparedSystemAppend: prepared.agentSystemAppend,
-				usedSkillSlug: prepared.usedSkillSlug,
-				signal,
-				onStreamDelta: args.onStreamDelta,
-			});
-		}
+		full = await runBotCodexTurn({
+			settings,
+			session,
+			threadId,
+			userText: prepared.userText,
+			mode: 'agent',
+			usedSkillSlug: prepared.usedSkillSlug,
+			signal,
+			onStreamDelta: args.onStreamDelta,
+			onToolStatus: args.onToolStatus,
+			onTodoUpdate: args.onTodoUpdate,
+		});
 	} catch (error) {
 		args.onLeaderMessagesPersist?.(session);
 		if (isCodexUnavailableError(error)) {

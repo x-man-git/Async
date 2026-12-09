@@ -36,9 +36,8 @@ Async IDE 是一款基于 **Electron + React + Monaco 从零搭建**的 AI 原�
 
 ## 核心亮点
 
-- **Agent 优先闭环** —— Agent/Plan 回合走 **Codex App Server**，流式工具卡片与敏感操作审批门控。
-- **四种 Composer 模式** —— **Agent**（Codex 工具）、**Plan**（Codex 规划）、**Ask**（只读问答）、**Debug**（系统排查）。
-- **多模型多厂商** —— Ask/Debug 可用 Anthropic、OpenAI、Gemini 或任意 OpenAI-compatible 端点；Agent/Plan 共用 Codex CLI 凭据。
+- **Agent 优先闭环** —— 所有对话回合走 **Codex App Server**，流式工具卡片与敏感操作审批门控。Composer 左侧为 **+ Add content**（图片 / Skills / MCP），不再提供模式选择。
+- **多模型多厂商** —— 模型选择器与厂商设置仍可用于标题生成等辅助路径与机器人配置；编码回合使用 Codex。
 - **Git 原生集成** —— 状态、Diff、暂存、提交、推送一站式 UI 操作；Agent 改动与真实仓库实时同步。
 - **IM 机器人桥接** —— **Telegram**、**Slack**、**Discord**、**飞书** 接入与桌面端同一套 Codex agent/plan 运行时，可按集成配置工作区与白名单。
 - **内置工具箱** —— 浏览器自动化（自定义请求头 / 指纹）、LSP 编辑器智能、MCP 服务器支持、文件索引与符号搜索、用户与 Agent 共享的全能终端。
@@ -111,8 +110,8 @@ Codex（App Server）— 使用 Codex CLI 登录。Async 不会为 agent 回合�
 除了桌面 Composer，Async 也可以作为外部聊天面上的 **Agent 宿主**。
 
 - **支持平台** —— Telegram、Slack、Discord、飞书，适配代码在 `main-src/bots/platforms/`。
-- **同一套运行时** —— 外部消息由 `botRuntime` 驱动：agent/plan 走 Codex App Server；ask 走普通流式对话（与桌面 Composer 分流一致）。
-- **按集成配置** —— 开关、名称、默认模型、默认 Composer 模式（`agent` / `ask` / `plan`）、工作区根目录（可多选）、可选会话/用户白名单，以及附加系统提示词（叠在项目规则之上）。
+- **同一套运行时** —— 外部消息由 `botRuntime` 驱动，全部走 Codex App Server（与桌面端 agent-only 一致）。
+- **按集成配置** —— 开关、名称、默认模型、工作区根目录（可多选）、可选会话/用户白名单，以及附加系统提示词（叠在项目规则之上）。
 - **网络与代理** —— 各平台可单独配置 HTTP 代理 URL，便于在企业网络下访问厂商 API / Webhook。
 - **飞书** —— 应用凭证、可选加解密、流式互动卡片展示长任务进度；集成配置变更时会清理相关会话状态，避免串会话。
 - **界面入口** —— 设置 → 机器人（`SettingsBotsPanel.tsx`）。

@@ -62,8 +62,27 @@
 					</div>
 					<div class="ref-capsule-bar ref-capsule-bar--stacked" data-testid="composer-bar">
 						<div class="ref-capsule-bar-start">
-							<button type="button" class="ref-mode-chip ref-mode-chip--agent is-active" data-testid="mode-chip">
-								Agent
+							<button
+								type="button"
+								class="ref-add-content-btn"
+								data-cds="AddContentButton"
+								data-testid="add-content-btn"
+								aria-expanded="false"
+								aria-haspopup="menu"
+							>
+								<svg
+									class="ref-add-content-btn-ico"
+									width="14"
+									height="14"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									aria-hidden="true"
+								>
+									<path d="M12 5v14M5 12h14" stroke-linecap="round" />
+								</svg>
+								<span class="ref-add-content-btn-label">Add content</span>
 							</button>
 							<button
 								type="button"
@@ -104,6 +123,51 @@
 								</svg>
 							</button>
 						</div>
+					</div>
+				</div>
+			</section>
+
+			<section data-testid="add-content-menu-open">
+				<p class="fixture-label">Add content menu open — Image / Skills / MCP (no mode list)</p>
+				<div style="position: relative; min-height: 220px">
+					<button
+						type="button"
+						class="ref-add-content-btn"
+						data-cds="AddContentButton"
+						data-testid="add-content-btn-open"
+						aria-expanded="true"
+						aria-haspopup="menu"
+					>
+						<svg
+							class="ref-add-content-btn-ico"
+							width="14"
+							height="14"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							aria-hidden="true"
+						>
+							<path d="M12 5v14M5 12h14" stroke-linecap="round" />
+						</svg>
+						<span class="ref-add-content-btn-label">Add content</span>
+					</button>
+					<div
+						class="ref-plus-menu"
+						data-testid="add-content-menu"
+						role="menu"
+						aria-label="Add content"
+						style="position: absolute; left: 0; top: 40px; width: 280px"
+					>
+						<button type="button" class="ref-plus-menu-row ref-plus-menu-row--sub" role="menuitem" data-testid="menu-image">
+							<span class="ref-plus-menu-label">Image</span>
+						</button>
+						<button type="button" class="ref-plus-menu-row ref-plus-menu-row--sub" role="menuitem" data-testid="menu-skills">
+							<span class="ref-plus-menu-label">Skills</span>
+						</button>
+						<button type="button" class="ref-plus-menu-row ref-plus-menu-row--sub" role="menuitem" data-testid="menu-mcp">
+							<span class="ref-plus-menu-label">MCP</span>
+						</button>
 					</div>
 				</div>
 			</section>

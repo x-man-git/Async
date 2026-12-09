@@ -24,7 +24,7 @@ import {
 	type BottomTodoLayoutMode,
 } from './AgentBottomTodoPanel';
 import { ChatComposer } from './ChatComposer';
-import { PlanQuestionDialog } from './PlanQuestionDialog';
+import { type ComposerMode } from './ComposerPlusMenu';
 import { UserInputRequestDialog } from './UserInputRequestDialog';
 import { SkillScopeDialog } from './SkillScopeDialog';
 import { RuleWizardDialog } from './RuleWizardDialog';
@@ -102,7 +102,7 @@ export type AgentChatPanelProps = {
 	firstTokenAtRef: RefObject<number | null>;
 	thoughtSecondsByThread: Record<string, number>;
 	lastTurnUsage: TurnTokenUsage | null;
-	composerMode: ComponentProps<typeof ChatComposer>['composerMode'];
+	composerMode: ComposerMode;
 	workspace: string | null;
 	workspaceBasename: string;
 	knownSlashCommands: string[];
@@ -298,9 +298,6 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 	onApplyAgentPatchOne,
 	onApplyAgentPatchesAll,
 	onDiscardAgentReview,
-	planQuestion,
-	onPlanQuestionSubmit,
-	onPlanQuestionSkip,
 	userInputRequest,
 	onUserInputSubmit,
 	wizardPending,
@@ -310,16 +307,6 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 	executeSubagentWizardSend,
 	mistakeLimitRequest,
 	respondMistakeLimit,
-	agentPlanEffectivePlan,
-	editorPlanReviewDismissed,
-	planFileRelPath,
-	planFilePath,
-	defaultModel,
-	modelPickerItems,
-	planReviewIsBuilt,
-	onPlanBuild,
-	onPlanReviewClose,
-	onPlanTodoToggle,
 	toolApprovalRequest,
 	respondToolApproval,
 	dismissedFiles,
@@ -359,7 +346,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 			return chatVisiblePersistedMessages;
 		}
 		return [...chatVisiblePersistedMessages, { role: 'assistant' as const, content: streaming }];
-	}, [chatVisiblePersistedMessages, streaming, awaitingReply, composerMode]);
+	}, [chatVisiblePersistedMessages, streaming, awaitingReply]);
 	const lastAssistantMessageIndex = useMemo(() => {
 		let idx = -1;
 		for (let j = 0; j < displayMessages.length; j++) {
@@ -1177,8 +1164,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 		const ftAt = firstTokenAtRef.current;
 		const showLiveThought =
 			isLast && m.role === 'assistant' && awaitingReply && true;
-		const agentOrPlanStreaming =
-			(composerMode === 'agent' || composerMode === 'plan') && awaitingReply && isLast;
+		const agentOrPlanStreaming = awaitingReply && isLast;
 		const frozenSec =
 			!awaitingReply && isLast && m.role === 'assistant' && currentId
 				? thoughtSecondsByThread[currentId]
@@ -1286,16 +1272,12 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 			}
 
 			/**
-			 * Agent / Plan 模式下「过程内容」已经被搬到 user 气泡正下方的 preflight row（见
+			 * Agent 模式下「过程内容」已经被搬到 user 气泡正下方的 preflight row（见
 			 * buildFlatMessageRows），assistant 气泡只渲染 outcome（file_edit / 收尾总结等）。
-			 * 其他场景（普通聊天、错误气泡、ask/debug 等）保持 'all' 整段渲染。
+			 * 错误气泡保持 'all' 整段渲染。
 			 */
 			const useAgentSplit =
-				m.role === 'assistant' &&
-				(composerMode === 'plan' ||
-					composerMode === 'agent' ||
-					assistantMessageUsesAgentToolProtocol(m.content)) &&
-				!isChatAssistantErrorLine(m.content, t);
+				m.role === 'assistant' && !isChatAssistantErrorLine(m.content, t);
 			const chatRenderMode: ComponentProps<typeof ChatMarkdown>['renderMode'] = useAgentSplit
 				? 'outcome'
 				: 'all';
@@ -1327,23 +1309,19 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 							<>
 								{!useAgentSplit || chatRenderMode === 'outcome' || chatRenderMode === 'all' ? (
 									<AssistantMessageHeader
-										modelName={composerMode === 'agent' || composerMode === 'plan' ? 'Codex' : null}
+										modelName="Codex"
 										timeLabel={formatMessageTimeLabel(m.createdAt) ?? (isLast && awaitingReply ? formatMessageTimeLabel(Date.now()) : null)}
 									/>
 								) : null}
 								<ChatMarkdown
 									content={m.content}
-									agentUi={
-										composerMode === 'plan' ||
-										composerMode === 'agent' ||
-										assistantMessageUsesAgentToolProtocol(m.content)
-									}
+									agentUi
 									assistantBubbleVariant={
 										m.role === 'assistant' && isChatAssistantErrorLine(m.content, t)
 											? 'error'
 											: 'default'
 									}
-									planUi={composerMode === 'plan'}
+									planUi={false}
 									workspaceRoot={workspace}
 									onOpenAgentFile={onOpenAgentConversationFile}
 									onRunCommand={onRunCommand}
@@ -1354,9 +1332,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 									liveThoughtMeta={agentOrPlanStreaming ? liveThoughtMeta : null}
 									revertedPaths={revertedFiles}
 									revertedChangeKeys={revertedChangeKeys}
-									allowAgentFileActions={
-										composerMode === 'agent' && !awaitingReply && i === lastAssistantMessageIndex
-									}
+									allowAgentFileActions={!awaitingReply && i === lastAssistantMessageIndex}
 									skipPlanTodo
 									renderMode={chatRenderMode}
 									typewriter={isLast && awaitingReply}
@@ -1386,17 +1362,11 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 	): ChatRenderRow | null => {
 		const m = displayMessages[assistantIdx];
 		if (!m || m.role !== 'assistant') return null;
-		if (composerMode === 'ask' || composerMode === 'debug') return null;
 		if (isChatAssistantErrorLine(m.content, t)) return null;
-		const useAgentSplit =
-			composerMode === 'plan' ||
-			composerMode === 'agent' ||
-			assistantMessageUsesAgentToolProtocol(m.content);
-		if (!useAgentSplit) return null;
 
 		const { agentOrPlanStreaming, liveThoughtMeta } = computeAssistantRuntime(assistantIdx);
 		/**
-		 * Finished prose-only agent/plan turns: ChatMarkdown(preflight) returns null.
+		 * Finished prose-only agent turns: ChatMarkdown(preflight) returns null.
 		 * Do not mount a hollow preflight row — flex gap would separate the user
 		 * bubble from the assistant outcome (the post-#88 “floating greeting” look).
 		 *
@@ -1435,7 +1405,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 						<ChatMarkdown
 							content={m.content}
 							agentUi
-							planUi={composerMode === 'plan'}
+							planUi={false}
 							workspaceRoot={workspace}
 							onOpenAgentFile={onOpenAgentConversationFile}
 							onRunCommand={onRunCommand}
@@ -1753,13 +1723,6 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 				/>
 			) : null}
 
-			{hasConversation && planQuestion && (composerMode === 'plan') ? (
-				<PlanQuestionDialog
-					question={planQuestion}
-					onSubmit={onPlanQuestionSubmit}
-					onSkip={onPlanQuestionSkip}
-				/>
-			) : null}
 			{hasConversation && userInputRequest ? (
 				<UserInputRequestDialog request={userInputRequest} onSubmit={onUserInputSubmit} />
 			) : null}
@@ -1825,23 +1788,6 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 				hintPlaceholder={t('agent.mistakeLimit.hintPlaceholder')}
 			/>
 
-			{isEditorRail &&
-			hasConversation &&
-			agentPlanEffectivePlan &&
-			composerMode === 'plan' &&
-			!editorPlanReviewDismissed ? (
-				<PlanReviewPanel
-					plan={agentPlanEffectivePlan}
-					planFileDisplayPath={planFileRelPath ?? planFilePath}
-					initialBuildModelId={defaultModel}
-					modelItems={modelPickerItems}
-					planBuilt={planReviewIsBuilt}
-					buildDisabled={awaitingReply}
-					onBuild={onPlanBuild}
-					onClose={onPlanReviewClose}
-					onTodoToggle={onPlanTodoToggle}
-				/>
-			) : null}
 		</>
 	);
 
@@ -1864,7 +1810,6 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 				/>
 			) : null}
 			{hasConversation &&
-			(composerMode === 'agent') &&
 			agentFileChanges.length > 0 &&
 			!fileChangesDismissed ? (
 				<div className={`ref-fcp-slot ${awaitingReply ? 'is-reserved' : ''}`}>

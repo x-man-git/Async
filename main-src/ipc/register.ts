@@ -196,7 +196,7 @@ async function appendMemoryAndRetrievalContext(params: {
 		return next;
 	}
 
-	if ((params.mode === 'agent' || params.mode === 'debug') && params.root) {
+	if (params.mode === 'agent' && params.root) {
 		const memoryPrompt = await loadMemoryPrompt(params.root);
 		if (memoryPrompt) {
 			next = appendSystemBlock(next, memoryPrompt);

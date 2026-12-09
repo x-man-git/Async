@@ -7,7 +7,6 @@ import {
 } from 'react';
 import { ComposerGitBranchRow, type ComposerContextMeterState } from './ComposerGitBranchRow';
 import { ComposerActionsContext } from './ComposerActionsContext';
-import { ComposerModeIcon, composerModeLabel, type ComposerMode } from './ComposerPlusMenu';
 import { ComposerRichInput } from './ComposerRichInput';
 import { type ComposerSegment, type PersistedComposerAttachment } from './composerSegments';
 import { useI18n } from './i18n';
@@ -17,6 +16,7 @@ import {
 	IconImageOutline,
 	IconLightbulb,
 	IconMic,
+	IconPlus,
 	IconStop,
 } from './icons';
 import { type AtComposerSlot } from './useComposerAtMention';
@@ -45,7 +45,6 @@ interface ChatComposerProps {
 	modelPillHeroRef: ComposerRef;
 	modelPillBottomRef: ComposerRef;
 	modelPillInlineRef: ComposerRef;
-	composerMode: ComposerMode;
 	hasConversation: boolean;
 	composerPlaceholder: string;
 	followUpComposerPlaceholder: string;
@@ -96,7 +95,6 @@ export function ChatComposer({
 	modelPillHeroRef,
 	modelPillBottomRef,
 	modelPillInlineRef,
-	composerMode,
 	hasConversation,
 	composerPlaceholder,
 	followUpComposerPlaceholder,
@@ -214,7 +212,8 @@ export function ChatComposer({
 					<div className="ref-plus-anchor ref-editor-rail-mode-cluster" ref={plusRef}>
 						<button
 							type="button"
-							className={`ref-mode-chip ref-mode-chip--${composerMode} ref-mode-chip--opens-menu is-active`}
+							className="ref-add-content-btn"
+							data-cds="AddContentButton"
 							aria-expanded={plusMenuOpen}
 							aria-haspopup="menu"
 							title={t('app.addPlusTitle')}
@@ -225,9 +224,8 @@ export function ChatComposer({
 								setPlusMenuOpen((open) => !open);
 							}}
 						>
-							<ComposerModeIcon mode={composerMode} className="ref-mode-chip-ico" />
-							<span className="ref-mode-chip-label">{composerModeLabel(composerMode, t)}</span>
-							<IconChevron className="ref-mode-chip-menu-chev" />
+							<IconPlus className="ref-add-content-btn-ico" />
+							<span className="ref-add-content-btn-label">Add content</span>
 						</button>
 					</div>
 					{showModelPicker ? (

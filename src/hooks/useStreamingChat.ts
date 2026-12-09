@@ -574,10 +574,7 @@ export function useStreamingChatSubscription(runtime: StreamingSubscriptionRunti
 			const upsertLiveBlocks = (
 				fragment: Parameters<typeof applyLiveAgentChatPayload>[1]
 			) => {
-				const agentLike =
-					rt.composerMode === 'agent' ||
-					rt.composerMode === 'plan';
-				if (!agentLike) {
+				if (rt.composerMode !== 'agent') {
 					return;
 				}
 				if (visible) {

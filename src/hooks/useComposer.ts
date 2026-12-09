@@ -8,9 +8,11 @@ const COMPOSER_MODE_KEY = 'async:composer-mode-v1';
 function readComposerMode(): ComposerMode {
 	try {
 		if (typeof window === 'undefined') return 'agent';
-		const v = localStorage.getItem(COMPOSER_MODE_KEY);
-		if (v === 'team') return 'agent';
-		if (v === 'agent' || v === 'plan' || v === 'debug' || v === 'ask') return v;
+		// Coerce any legacy stored mode (plan/ask/debug/team/…) to agent and rewrite storage.
+		const prev = localStorage.getItem(COMPOSER_MODE_KEY);
+		if (prev !== 'agent') {
+			localStorage.setItem(COMPOSER_MODE_KEY, 'agent');
+		}
 	} catch {
 		/* ignore */
 	}

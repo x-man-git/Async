@@ -82,7 +82,7 @@ describe('Codex OAuth Responses requests', () => {
 			{ role: 'user', content: 'hello' },
 		];
 		const options = {
-			mode: 'ask',
+			mode: 'agent',
 			signal: new AbortController().signal,
 			requestProviderId: 'provider-id',
 			requestModelId: 'gpt-5.3-codex',

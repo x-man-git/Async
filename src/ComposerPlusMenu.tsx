@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { computeClampedPopoverLayout, POPOVER_VIEW_MARGIN, type ClampedPopoverLayout } from './anchorPopoverLayout';
 import { useI18n } from './i18n';
 import type { McpServerStatus } from './mcpTypes';
 
-export type ComposerMode = 'agent' | 'plan' | 'debug' | 'ask';
+/** Product is agent-only; legacy plan/ask/debug/team values coerce to agent. */
+export type ComposerMode = 'agent';
 
 export type ComposerPlusSkillItem = {
 	id: string;
@@ -23,7 +24,6 @@ export type ComposerPlusMcpItem = {
 	toolsCount: number;
 };
 
-const MODE_IDS: ComposerMode[] = ['agent', 'plan', 'debug', 'ask'];
 const PLUS_SUBMENU_WIDTH = 320;
 const PLUS_SUBMENU_GAP = 10;
 const PLUS_SUBMENU_EST_HEIGHT = 280;
@@ -35,8 +35,8 @@ type PlusSubLayout = {
 	maxHeight: number;
 };
 
-/** 首帧估算高度（hint + 模式行 + 分隔 + 子项） */
-const plusMenuEstHeight = () => MODE_IDS.length * 48 + 180;
+/** First-frame estimate for Image / Skills / MCP rows. */
+const plusMenuEstHeight = () => 3 * 48 + 40;
 
 /** 主栏无纵向滚动时 scrollHeight 常等于 clientHeight，不能反映真实内容高度 */
 function measurePlusMainContentHeight(mainRoot: HTMLElement): number {
@@ -80,44 +80,6 @@ function measurePlusSubmenuContentHeight(subRoot: HTMLElement): number {
 	return Math.ceil(padY + body + gaps);
 }
 
-function IconAgent({ className }: { className?: string }) {
-	return (
-		<svg className={className} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-			<rect x="5" y="8" width="14" height="10" rx="2" />
-			<path d="M9 8V6a3 3 0 0 1 6 0v2" strokeLinecap="round" />
-			<circle cx="9.5" cy="13" r="1" fill="currentColor" stroke="none" />
-			<circle cx="14.5" cy="13" r="1" fill="currentColor" stroke="none" />
-		</svg>
-	);
-}
-
-function IconPlan({ className }: { className?: string }) {
-	return (
-		<svg className={className} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-			<path d="M8 6h13M8 12h13M8 18h13" strokeLinecap="round" />
-			<circle cx="5" cy="6" r="1.5" fill="currentColor" stroke="none" />
-			<circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none" />
-			<circle cx="5" cy="18" r="1.5" fill="currentColor" stroke="none" />
-		</svg>
-	);
-}
-
-function IconDebug({ className }: { className?: string }) {
-	return (
-		<svg className={className} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-			<path d="M12 4v2M8 6l-1 2M16 6l1 2M6 10h12M8 14l-1 4M16 14l1 4M9 20h6" strokeLinecap="round" strokeLinejoin="round" />
-		</svg>
-	);
-}
-
-function IconAsk({ className }: { className?: string }) {
-	return (
-		<svg className={className} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-			<path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" strokeLinejoin="round" />
-		</svg>
-	);
-}
-
 function IconImage({ className }: { className?: string }) {
 	return (
 		<svg className={className} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
@@ -152,29 +114,6 @@ function IconChevRight({ className }: { className?: string }) {
 			<path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
 		</svg>
 	);
-}
-
-function IconCheck({ className }: { className?: string }) {
-	return (
-		<svg className={className} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
-			<path d="M20 6L9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
-		</svg>
-	);
-}
-
-function modeIcon(id: ComposerMode) {
-	switch (id) {
-		case 'agent':
-			return <IconAgent />;
-		case 'plan':
-			return <IconPlan />;
-		case 'debug':
-			return <IconDebug />;
-		case 'ask':
-			return <IconAsk />;
-		default:
-			return <IconAgent />;
-	}
 }
 
 function displayMcpStatus(item: ComposerPlusMcpItem): McpServerStatus['status'] {
@@ -220,8 +159,6 @@ type Props = {
 	open: boolean;
 	onClose: () => void;
 	anchorRef: React.RefObject<HTMLElement | null>;
-	mode: ComposerMode;
-	onSelectMode: (m: ComposerMode) => void;
 	onPickImages?: () => Promise<void> | void;
 	skills?: ComposerPlusSkillItem[];
 	onInsertSkill?: (slug: string, name: string) => Promise<void> | void;
@@ -235,8 +172,6 @@ export function ComposerPlusMenu({
 	open,
 	onClose,
 	anchorRef,
-	mode,
-	onSelectMode,
 	onPickImages,
 	skills = [],
 	onInsertSkill,
@@ -246,10 +181,6 @@ export function ComposerPlusMenu({
 	onOpenMcpSettings,
 }: Props) {
 	const { t } = useI18n();
-	const modes = useMemo(
-		() => MODE_IDS.map((id) => ({ id, label: t(`composer.mode.${id}`) })),
-		[t]
-	);
 	const plusMainRef = useRef<HTMLDivElement>(null);
 	const plusSubRef = useRef<HTMLDivElement>(null);
 	const [submenu, setSubmenu] = useState<'skills' | 'mcp' | null>(null);
@@ -471,33 +402,6 @@ export function ComposerPlusMenu({
 				role="menu"
 				aria-label={t('composer.plusMenuAria')}
 			>
-				<div
-					className="ref-plus-menu-modes"
-					role="group"
-					aria-label={t('composer.plusMenuModes')}
-					onMouseEnter={() => setSubmenu(null)}
-				>
-					{modes.map((m) => (
-						<button
-							key={m.id}
-							type="button"
-							role="menuitemradio"
-							aria-checked={mode === m.id}
-							className={`ref-plus-menu-row ref-plus-menu-row--mode ref-plus-menu-row--${m.id} ${mode === m.id ? 'is-active' : ''}`}
-							onClick={() => {
-								onSelectMode(m.id);
-								onClose();
-							}}
-						>
-							<span className="ref-plus-menu-ico">{modeIcon(m.id)}</span>
-							<span className="ref-plus-menu-label">{m.label}</span>
-							<span className="ref-plus-menu-check" aria-hidden>
-								{mode === m.id ? <IconCheck /> : null}
-							</span>
-						</button>
-					))}
-				</div>
-				<div className="ref-plus-menu-sep" role="separator" />
 				<button
 					type="button"
 					className="ref-plus-menu-row ref-plus-menu-row--sub"
@@ -667,10 +571,3 @@ export function ComposerPlusMenu({
 	);
 }
 
-export function composerModeLabel(id: ComposerMode, translate: (key: string) => string): string {
-	return translate(`composer.mode.${id}`);
-}
-
-export function ComposerModeIcon({ mode, className }: { mode: ComposerMode; className?: string }) {
-	return <span className={className}>{modeIcon(mode)}</span>;
-}

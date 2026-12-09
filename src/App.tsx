@@ -12,7 +12,6 @@ import {
 	type RefObject,
 } from 'react';
 
-import { ChatMarkdown } from './ChatMarkdown';
 import {
 	type AgentPendingPatch,
 	type AutoUpdateStatus,
@@ -32,7 +31,6 @@ import { readPrefersDark, resolveEffectiveScheme, writeStoredColorMode } from '.
 import { type InitialWindowThemeSnapshot } from './initialWindowTheme';
 // modelCatalog types are re-exported via useSettings hook return type
 import { type ComposerMode } from './ComposerPlusMenu';
-import { pendingPlanQuestionFromMessages } from './planParser';
 import {
 	getLeadingWizardCommand,
 	newSegmentId,
@@ -677,10 +675,8 @@ function AppMainWorkspaceInner() {
 		agentPlanEffectivePlan,
 		agentPlanPreviewTitle,
 		agentPlanDocumentMarkdown,
-		agentPlanGoalMarkdown,
 		agentPlanTodos,
 		agentPlanTodoDoneCount,
-		agentPlanGoalSummary,
 		hasAgentPlanSidebarContent,
 		planReviewIsBuilt,
 		getLatestAgentPlan,
@@ -2757,51 +2753,12 @@ function AppMainWorkspaceInner() {
 			setPlanQuestionRequestId(null);
 			return;
 		}
-		if (composerMode !== 'plan') {
-			if (resendFromUserIndex !== null || !planQuestionRequestId) {
-				setPlanQuestion(null);
-				setPlanQuestionRequestId(null);
-			}
-			return;
-		}
-		if (resendFromUserIndex !== null) {
-			setPlanQuestion(null);
-			setPlanQuestionRequestId(null);
-			return;
-		}
-		if (awaitingReply) {
-			/* ask_plan_question 阻塞主进程时仍需保留弹窗与 requestId */
-			if (!planQuestionRequestId) {
-				setPlanQuestion(null);
-				setPlanQuestionRequestId(null);
-			}
-			return;
-		}
-		const pending = pendingPlanQuestionFromMessages(messages);
-		const lastAsst = [...messages].reverse().find((m) => m.role === 'assistant');
-		const hash = lastAsst ? hashAgentAssistantContent(lastAsst.content) : '';
-		const dismissedHash = planQuestionDismissedByThreadRef.current.get(currentId);
-		if (pending && dismissedHash === hash) {
-			setPlanQuestion(null);
-			setPlanQuestionRequestId(null);
-			return;
-		}
-		if (pending) {
-			setPlanQuestion(pending);
-			setPlanQuestionRequestId(null);
-		} else {
+		/* Composer is agent-only; clear any legacy plan-question UI state. */
+		if (resendFromUserIndex !== null || !planQuestionRequestId) {
 			setPlanQuestion(null);
 			setPlanQuestionRequestId(null);
 		}
-	}, [
-		currentId,
-		messagesThreadId,
-		messages,
-		composerMode,
-		resendFromUserIndex,
-		awaitingReply,
-		planQuestionRequestId,
-	]);
+	}, [currentId, messagesThreadId, resendFromUserIndex, planQuestionRequestId]);
 
 	const {
 		messagesViewportRef,
@@ -2873,39 +2830,15 @@ function AppMainWorkspaceInner() {
 		return () => cancelAnimationFrame(id);
 	}, [resendFromUserIndex]);
 
-	const composerPlaceholder = useMemo(() => {
-		switch (composerMode) {
-			case 'ask':
-				return t('composer.placeholder.ask');
-			case 'plan':
-				return t('composer.placeholder.plan');
-			case 'debug':
-				return t('composer.placeholder.debug');
-			case 'agent':
-			default:
-				return t('composer.placeholder.agent');
-		}
-	}, [composerMode, t]);
+	const composerPlaceholder = useMemo(() => t('composer.placeholder.agent'), [t]);
 
 	/** 有会话时底部胶囊：Cursor 式短占位 */
-	const followUpComposerPlaceholder = useMemo(() => {
-		switch (composerMode) {
-			case 'ask':
-				return t('composer.followup.ask');
-			case 'plan':
-				return t('composer.followup.plan');
-			case 'debug':
-				return t('composer.followup.debug');
-			case 'agent':
-			default:
-				return t('composer.followup.default');
-		}
-	}, [composerMode, t]);
+	const followUpComposerPlaceholder = useMemo(() => t('composer.followup.default'), [t]);
 
 	const onPlanNewIdea = (e: React.KeyboardEvent) => {
 		if (e.key === 'Tab' && e.shiftKey) {
 			e.preventDefault();
-			setComposerModePersist('plan');
+			setComposerModePersist('agent');
 			void onNewThread();
 		}
 	};
@@ -3034,7 +2967,6 @@ function AppMainWorkspaceInner() {
 			modelPillHeroRef,
 			modelPillBottomRef,
 			modelPillInlineRef,
-			composerMode,
 			hasConversation,
 			composerPlaceholder,
 			followUpComposerPlaceholder,
@@ -3070,7 +3002,6 @@ function AppMainWorkspaceInner() {
 			modelPillHeroRef,
 			modelPillBottomRef,
 			modelPillInlineRef,
-			composerMode,
 			hasConversation,
 			composerPlaceholder,
 			followUpComposerPlaceholder,
@@ -3270,66 +3201,7 @@ function AppMainWorkspaceInner() {
 
 	/** 未打开工作区时：Agent / Editor 均显示同一套欢迎页（打开项目、最近项目等） */
 	const isEditorHomeMode = !workspace;
-	const agentPlanSummaryCard = useMemo(
-		() =>
-			!awaitingReply && agentPlanEffectivePlan && composerMode === 'plan' ? (
-				<section className="ref-plan-brief-card" aria-label={t('plan.review.label')}>
-					<div className="ref-plan-brief-head">
-						<div className="ref-plan-brief-title-stack">
-							<span className="ref-plan-brief-kicker">{t('plan.review.label')}</span>
-							<strong className="ref-plan-brief-title">{agentPlanEffectivePlan.name}</strong>
-						</div>
-						<div className="ref-plan-brief-actions">
-							<button
-								type="button"
-								className="ref-plan-brief-review-btn"
-								onClick={() => openAgentRightSidebarView('plan')}
-							>
-								{t('plan.review.reviewButton')}
-							</button>
-							<button
-								type="button"
-								className="ref-agent-plan-build-btn ref-agent-plan-build-btn--summary"
-								disabled={
-									awaitingReply ||
-									!agentPlanEffectivePlan ||
-									!agentPlanBuildModelId.trim() ||
-									modelPickerItems.length === 0
-								}
-								onClick={() => onPlanBuild(agentPlanBuildModelId)}
-							>
-								{t('plan.review.build')}
-							</button>
-						</div>
-					</div>
-					<div className="ref-plan-brief-goal">
-						<span className="ref-plan-brief-item-label">{t('plan.review.goal')}</span>
-						<div className="ref-plan-brief-goal-markdown">
-							<ChatMarkdown
-								content={
-									agentPlanGoalMarkdown ||
-									agentPlanGoalSummary ||
-									agentPlanEffectivePlan.overview ||
-									t('plan.review.summaryEmpty')
-								}
-							/>
-						</div>
-					</div>
-				</section>
-			) : null,
-		[
-			awaitingReply,
-			agentPlanEffectivePlan,
-			composerMode,
-			t,
-			openAgentRightSidebarView,
-			agentPlanBuildModelId,
-			modelPickerItems,
-			onPlanBuild,
-			agentPlanGoalMarkdown,
-			agentPlanGoalSummary,
-		]
-	);
+	const agentPlanSummaryCard = null;
 
 	const agentChatPanelProps = useAgentChatPanelProps({
 		t,
@@ -3801,8 +3673,6 @@ function AppMainWorkspaceInner() {
 				plusMenuOpen={plusMenuOpen}
 				handleClosePlusMenu={handleClosePlusMenu}
 				plusMenuAnchorRefForDropdown={plusMenuAnchorRefForDropdown}
-				composerMode={composerMode}
-				setComposerModePersist={setComposerModePersist}
 				onComposerPickImages={pickComposerImagesFromDialog}
 				composerPlusSkills={composerPlusSkills}
 				onComposerInsertSkill={insertComposerSkillInvocation}

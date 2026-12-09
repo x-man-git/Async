@@ -37,8 +37,8 @@ The central idea is simple: **the agent is the center of gravity**, not a chat p
 ## Highlights
 
 - **Agent-first loop** — Agent/plan turns run on **Codex App Server** with streaming tool cards and approval gates for sensitive operations.
-- **Four Composer modes** — **Agent** (Codex tools), **Plan** (Codex planning), **Ask** (read-only Q&A), and **Debug** (systematic troubleshooting).
-- **Multi-model, multi-provider** — Ask/debug use Anthropic, OpenAI, Gemini, or any OpenAI-compatible endpoint (Ollama, vLLM, self-hosted). Agent/plan share Codex CLI credentials.
+- **Agent-only workspace** — Every chat turn runs through **Codex App Server** (same credentials as the Codex CLI). The composer left control is **+ Add content** for images, skills, and MCP — not a mode picker.
+- **Multi-model, multi-provider** — Model picker and provider settings remain for titles, ask-path helpers, and bot configuration; coding turns use Codex.
 - **Git-native** — Status, diff, staging, commit, and push integrated into the UI; agent-driven changes stay in sync with your real repo.
 - **IM bot bridge** — Wire **Telegram**, **Slack**, **Discord**, and **Feishu (Lark)** into the same Codex agent/plan runtime as the desktop app, with per-integration workspace and allowlist config.
 - **Built-in tools** — Browser automation (with custom headers / fingerprint), LSP-powered editor intelligence, MCP server support, file index & symbol search, and an all-in-one terminal shared between user and agent.
@@ -111,8 +111,8 @@ Universal Terminal — Local shells and SSH profiles; agents and bots can invoke
 Async can act as the **host** for coding agents on external chat surfaces, not only inside the Electron UI.
 
 - **Platforms** — Telegram, Slack, Discord, and Feishu (Lark) via dedicated adapters under `main-src/bots/platforms/`.
-- **Same runtime** — Inbound messages run through `botRuntime`: agent/plan use Codex App Server; ask/debug use plain streaming — same split as the desktop Composer.
-- **Per integration** — Enable/disable, display name, default model, default Composer mode (`agent` / `ask` / `plan`), workspace root(s), optional allowlists for chats and users, and an extra system prompt on top of project rules.
+- **Same runtime** — Inbound messages run through `botRuntime` on Codex App Server (agent-only), same backend as the desktop Composer.
+- **Per integration** — Enable/disable, display name, default model, workspace root(s), optional allowlists for chats and users, and an extra system prompt on top of project rules.
 - **Connectivity** — Optional HTTP proxy URL per platform when vendor APIs must go through a corporate proxy.
 - **Feishu** — App credentials, optional encryption, streaming interactive cards for long-running replies, and session hygiene when integration settings change.
 - **Configuration UI** — Managed from **Settings → Bots** (`SettingsBotsPanel.tsx`).

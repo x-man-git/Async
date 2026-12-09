@@ -98,8 +98,8 @@ function expandUserTextWithWorkspaceFiles(text: string, workspaceRoot: string | 
 	return `${blocks.join('\n')}\n---\n\n${text}`;
 }
 
-export function modeExpandsWorkspaceFileContext(mode: ComposerMode): boolean {
-	return mode === 'agent' || mode === 'plan' || mode === 'debug' || mode === 'ask';
+export function modeExpandsWorkspaceFileContext(_mode: ComposerMode): boolean {
+	return true;
 }
 
 const ASSET_EXTS = new Set([

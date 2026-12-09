@@ -1,6 +1,11 @@
 import type { AgentSkill } from './agentSettingsTypes';
 
-export type BotComposerMode = 'agent' | 'ask' | 'plan';
+/** Product is agent-only; legacy ask/plan values are coerced to agent. */
+export type BotComposerMode = 'agent';
+
+export function parseBotComposerMode(_raw?: unknown): BotComposerMode {
+	return 'agent';
+}
 
 export type BotPlatform = 'feishu' | 'telegram' | 'discord' | 'slack';
 

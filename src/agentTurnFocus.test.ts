@@ -39,17 +39,11 @@ describe('agentTurnFocus', () => {
 
 	it('uses composer mode in the render key so mode switches reset chat row measurements', () => {
 		expect(buildConversationRenderKey('thread-1', 'agent')).toBe('thread-1:agent');
-		expect(buildConversationRenderKey('thread-1', 'plan')).toBe('thread-1:plan');
-		expect(buildConversationRenderKey('thread-1', 'agent')).not.toBe(
-			buildConversationRenderKey('thread-1', 'plan')
-		);
+		expect(buildConversationRenderKey(null, 'agent')).toBe('no-thread:agent');
 	});
 
 	it('disables latest-turn spacer so CDS threads stay top-aligned (no empty canvas)', () => {
 		expect(shouldEnableLatestTurnSpacer('agent')).toBe(false);
-		expect(shouldEnableLatestTurnSpacer('plan')).toBe(false);
-		expect(shouldEnableLatestTurnSpacer('ask')).toBe(false);
-		expect(shouldEnableLatestTurnSpacer('debug')).toBe(false);
 	});
 
 	it('disables sticky while the thread fits the viewport (short hi+reply)', () => {
@@ -159,7 +153,7 @@ describe('agentTurnFocus', () => {
 					{ role: 'user', content: '第一条消息' },
 					{ role: 'assistant', content: '流式中' },
 				],
-				'ask'
+				'agent'
 			)
 		).toBe(0);
 
