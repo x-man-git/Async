@@ -464,12 +464,10 @@ function AppMainWorkspaceInner() {
 		modelEntries,
 		enabledModelIds,
 		thinkingByModelId,
-		setThinkingByModelId,
 		providerIdentity,
 		setProviderIdentity,
 		hasSelectedModel,
 		modelPickerItems,
-		modelPillLabel,
 		agentCustomization,
 		refreshWorkspaceDiskSkills,
 		mergedAgentCustomization,
@@ -698,14 +696,13 @@ function AppMainWorkspaceInner() {
 	const [lastTurnUsage, setLastTurnUsage] = useState<TurnTokenUsage | null>(null);
 	const [layoutSwitchPending] = useTransition();
 	const [layoutSwitchTarget, setLayoutSwitchTarget] = useState<LayoutMode | null>(null);
-	const [modelPickerOpen, setModelPickerOpen] = useState(false);
 	const [plusMenuOpen, setPlusMenuOpen] = useState(false);
 	const [updateStatus, setUpdateStatus] = useState<AutoUpdateStatus | null>(null);
 	useEffect(() => {
-		if (plusMenuOpen || modelPickerOpen) {
+		if (plusMenuOpen) {
 			setGitBranchPickerOpen(false);
 		}
-	}, [plusMenuOpen, modelPickerOpen, setGitBranchPickerOpen]);
+	}, [plusMenuOpen, setGitBranchPickerOpen]);
 	useEffect(() => {
 		const unsubscribe = shell?.subscribeAutoUpdateStatus?.((status) => {
 			if (status?.state === 'downloaded') {
@@ -941,12 +938,8 @@ function AppMainWorkspaceInner() {
 	const plusAnchorHeroRef = useRef<HTMLDivElement>(null);
 	const plusAnchorBottomRef = useRef<HTMLDivElement>(null);
 	const plusAnchorInlineRef = useRef<HTMLDivElement>(null);
-	const modelPillHeroRef = useRef<HTMLDivElement>(null);
-	const modelPillBottomRef = useRef<HTMLDivElement>(null);
-	const modelPillInlineRef = useRef<HTMLDivElement>(null);
 	const composerGitBranchAnchorRef = useRef<HTMLButtonElement>(null);
 	const [plusMenuAnchorSlot, setPlusMenuAnchorSlot] = useState<ComposerAnchorSlot>('bottom');
-	const [modelPickerAnchorSlot, setModelPickerAnchorSlot] = useState<ComposerAnchorSlot>('bottom');
 
 	const respondToolApproval = useCallback(
 		async (approved: boolean, options?: { acceptForSession?: boolean }) => {
@@ -991,7 +984,6 @@ function AppMainWorkspaceInner() {
 	const setComposerModePersist = setComposerMode;
 
 	const openSettingsPage = useCallback((nav: SettingsNavId) => {
-		setModelPickerOpen(false);
 		setPlusMenuOpen(false);
 		openSettingsPageBase(nav);
 	}, [openSettingsPageBase]);
@@ -1659,13 +1651,11 @@ function AppMainWorkspaceInner() {
 		setQuickOpenSeed('');
 	}, []);
 	const handleCloseWorkspaceTools = useCallback(() => setWorkspaceToolsOpen(false), []);
-	const handleCloseModelPicker = useCallback(() => setModelPickerOpen(false), []);
 	const handleClosePlusMenu = useCallback(() => setPlusMenuOpen(false), []);
 	const handleToggleFileMenu = useCallback(() => toggleMenubarMenu('file'), [toggleMenubarMenu]);
 	const handleToggleEditMenu = useCallback(() => toggleMenubarMenu('edit'), [toggleMenubarMenu]);
 	const handleCloseEditorChatMore = useCallback(() => setEditorChatMoreOpen(false), []);
 	const handleOpenSettingsGeneral = useCallback(() => openSettingsPage('general'), [openSettingsPage]);
-	const handleOpenSettingsModels = useCallback(() => openSettingsPage('models'), [openSettingsPage]);
 	const handleOpenAutoUpdate = useCallback(() => openSettingsPage('autoUpdate'), [openSettingsPage]);
 
 	const toggleSidebarVisibility = useCallback(() => {
@@ -1848,7 +1838,6 @@ function AppMainWorkspaceInner() {
 			slashCommand.closeSlashMenu();
 			atMention.closeAtMenu();
 			setPlusMenuOpen(false);
-			setModelPickerOpen(false);
 			setWizardPending({
 				kind: wizardSlug,
 				targetThreadId,
@@ -2910,7 +2899,6 @@ function AppMainWorkspaceInner() {
 
 	const onBeforeToggleGitBranchPicker = useCallback(() => {
 		setPlusMenuOpen(false);
-		setModelPickerOpen(false);
 	}, []);
 
 	const composerContextMeter = useMemo(() => {
@@ -2934,20 +2922,6 @@ function AppMainWorkspaceInner() {
 		composerSegments,
 	]);
 
-	const composerThinkingEnabled = (thinkingByModelId[defaultModel] ?? 'medium') !== 'off';
-	const onToggleComposerThinking = useCallback(() => {
-		const modelId = defaultModel.trim();
-		if (!modelId) {
-			return;
-		}
-		const cur = thinkingByModelId[modelId] ?? 'medium';
-		const next = cur === 'off' ? 'medium' : 'off';
-		setThinkingByModelId((prev) => ({ ...prev, [modelId]: next }));
-		if (shell) {
-			void shell.invoke('settings:set', { models: { thinkingByModelId: { [modelId]: next } } });
-		}
-	}, [defaultModel, thinkingByModelId, setThinkingByModelId, shell]);
-
 	// 共享给 ChatComposer（send/abort/newThread/openFile 由 ComposerActionsContext 注入，避免对象整体因箭头函数重建）
 	const sharedComposerProps = useMemo(
 		() => ({
@@ -2957,26 +2931,17 @@ function AppMainWorkspaceInner() {
 			plusAnchorHeroRef,
 			plusAnchorBottomRef,
 			plusAnchorInlineRef,
-			modelPillHeroRef,
-			modelPillBottomRef,
-			modelPillInlineRef,
 			hasConversation,
 			composerPlaceholder,
 			followUpComposerPlaceholder,
 			plusMenuOpen,
-			modelPickerOpen,
-			modelPillLabel,
-			thinkingEnabled: composerThinkingEnabled,
-			onToggleThinking: onToggleComposerThinking,
 			awaitingReply,
 			resendFromUserIndex,
 			composerGitBranchAnchorRef,
 			onBeforeToggleGitBranchPicker,
 			composerContextMeter,
 			setPlusMenuAnchorSlot,
-			setModelPickerOpen,
 			setPlusMenuOpen,
-			setModelPickerAnchorSlot,
 			persistComposerAttachments,
 			syncComposerOverlays,
 			setResendFromUserIndex,
@@ -2992,26 +2957,17 @@ function AppMainWorkspaceInner() {
 			plusAnchorHeroRef,
 			plusAnchorBottomRef,
 			plusAnchorInlineRef,
-			modelPillHeroRef,
-			modelPillBottomRef,
-			modelPillInlineRef,
 			hasConversation,
 			composerPlaceholder,
 			followUpComposerPlaceholder,
 			plusMenuOpen,
-			modelPickerOpen,
-			modelPillLabel,
-			composerThinkingEnabled,
-			onToggleComposerThinking,
 			awaitingReply,
 			resendFromUserIndex,
 			composerGitBranchAnchorRef,
 			onBeforeToggleGitBranchPicker,
 			composerContextMeter,
 			setPlusMenuAnchorSlot,
-			setModelPickerOpen,
 			setPlusMenuOpen,
-			setModelPickerAnchorSlot,
 			persistComposerAttachments,
 			syncComposerOverlays,
 			setResendFromUserIndex,
@@ -3062,12 +3018,6 @@ function AppMainWorkspaceInner() {
 			: plusMenuAnchorSlot === 'bottom'
 				? plusAnchorBottomRef
 				: plusAnchorInlineRef;
-	const modelPickerAnchorRefForDropdown =
-		modelPickerAnchorSlot === 'hero'
-			? modelPillHeroRef
-			: modelPickerAnchorSlot === 'bottom'
-				? modelPillBottomRef
-				: modelPillInlineRef;
 
 	const renderThreadItem = useCallback(
 		(th: ThreadInfo, threadListWorkspace?: string | null) => (
@@ -3653,15 +3603,6 @@ function AppMainWorkspaceInner() {
 				onComposerPickImages={pickComposerImagesFromDialog}
 				composerGitBranchAnchorRef={composerGitBranchAnchorRef}
 				showTransientToast={showTransientToast}
-				modelPickerOpen={modelPickerOpen}
-				handleCloseModelPicker={handleCloseModelPicker}
-				modelPickerAnchorRefForDropdown={modelPickerAnchorRefForDropdown}
-				modelPickerItems={modelPickerItems}
-				defaultModel={defaultModel}
-				onPickDefaultModel={onPickDefaultModel}
-				handleOpenSettingsModels={handleOpenSettingsModels}
-				thinkingByModelId={thinkingByModelId}
-				setThinkingByModelId={setThinkingByModelId}
 				atMenuOpen={atMention.atMenuOpen}
 				atMenuItems={atMention.atMenuItems}
 				atMenuFileSearchLoading={atMention.atMenuFileSearchLoading}

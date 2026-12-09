@@ -46,7 +46,7 @@
 		<div class="fixture-wrap">
 			<section data-testid="composer-idle">
 				<p class="fixture-label">
-					composer capsule idle — send uses IconArrowUp SVG at 16px (CDS size-4); CDS example path is →, Async keeps ↑
+					composer capsule idle — toolbar is + Add content (left) and clay send ↑ (right); no model pill / Thinking chip
 				</p>
 				<div
 					class="ref-capsule ref-capsule--stacked-chat"
@@ -58,6 +58,7 @@
 							class="ref-capsule-input ref-capsule-input--stacked-chat"
 							contenteditable="true"
 							data-testid="composer-input"
+							data-placeholder="Describe the task for steps and suggested edits... / for commands, @ for context"
 						></div>
 					</div>
 					<div class="ref-capsule-bar ref-capsule-bar--stacked" data-testid="composer-bar">
@@ -83,25 +84,6 @@
 									<path d="M12 5v14M5 12h14" stroke-linecap="round" />
 								</svg>
 								<span class="ref-add-content-btn-label">Add content</span>
-							</button>
-							<button
-								type="button"
-								class="ref-model-pill"
-								data-cds="ModelPill"
-								data-testid="model-pill"
-								aria-expanded="false"
-							>
-								<span class="ref-model-status-dot" data-testid="model-status-dot" aria-hidden></span>
-								<span class="ref-model-name">Codex</span>
-							</button>
-							<button
-								type="button"
-								class="ref-thinking-chip is-on"
-								data-cds="ThinkingChip"
-								data-testid="thinking-chip"
-								aria-pressed="true"
-							>
-								<span class="ref-thinking-chip-label">Thinking</span>
 							</button>
 						</div>
 						<div class="ref-capsule-bar-end">

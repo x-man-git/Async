@@ -14,14 +14,12 @@ import { ComposerPlusMenu } from '../ComposerPlusMenu';
 import { ComposerSkillMenu } from '../ComposerSkillMenu';
 import { ComposerSlashMenu } from '../ComposerSlashMenu';
 import { GitBranchPickerDropdown } from '../GitBranchPickerDropdown';
-import { ModelPickerDropdown, type ModelPickerItem } from '../ModelPickerDropdown';
 import { OpenWorkspaceModal } from '../OpenWorkspaceModal';
 import { QuickOpenPalette } from '../quickOpenPalette';
 import type { SettingsPageProps } from '../SettingsPage';
 import type { CaretRectSnapshot } from '../caretRectSnapshot';
 import type { AtMenuItem } from '../composerAtMention';
 import type { TFunction } from '../i18n';
-import type { ThinkingLevel } from '../ipcTypes';
 import type { StreamingToast } from '../hooks/useStreamingChat';
 import { IconArrowUpRight, IconPencil, IconTrash } from '../icons';
 import type { AgentSidebarWorkspace } from '../AgentLeftSidebar';
@@ -123,15 +121,6 @@ export type AppShellOverlaysProps = {
 	onComposerPickImages: () => Promise<void> | void;
 	composerGitBranchAnchorRef: RefObject<HTMLElement | null>;
 	showTransientToast: (ok: boolean, text: string, durationMs?: number) => void;
-	modelPickerOpen: boolean;
-	handleCloseModelPicker: () => void;
-	modelPickerAnchorRefForDropdown: RefObject<HTMLElement | null>;
-	modelPickerItems: ModelPickerItem[];
-	defaultModel: string;
-	onPickDefaultModel: (id: string) => void;
-	handleOpenSettingsModels: () => void;
-	thinkingByModelId: Record<string, ThinkingLevel>;
-	setThinkingByModelId: Dispatch<SetStateAction<Record<string, ThinkingLevel>>>;
 	atMenuOpen: boolean;
 	atMenuItems: AtMenuItem[];
 	atMenuFileSearchLoading?: boolean;
@@ -210,15 +199,6 @@ export const AppShellOverlays = memo(function AppShellOverlays({
 	onComposerPickImages,
 	composerGitBranchAnchorRef,
 	showTransientToast,
-	modelPickerOpen,
-	handleCloseModelPicker,
-	modelPickerAnchorRefForDropdown,
-	modelPickerItems,
-	defaultModel,
-	onPickDefaultModel,
-	handleOpenSettingsModels,
-	thinkingByModelId,
-	setThinkingByModelId,
 	atMenuOpen,
 	atMenuItems,
 	atMenuFileSearchLoading = false,
@@ -375,24 +355,6 @@ export const AppShellOverlays = memo(function AppShellOverlays({
 				shell={shell}
 				composerGitBranchAnchorRef={composerGitBranchAnchorRef}
 				showTransientToast={showTransientToast}
-			/>
-
-			<ModelPickerDropdown
-				open={modelPickerOpen}
-				onClose={handleCloseModelPicker}
-				anchorRef={modelPickerAnchorRefForDropdown}
-				items={modelPickerItems}
-				selectedId={defaultModel}
-				onSelectModel={(id) => void onPickDefaultModel(id)}
-				onNavigateToSettings={handleOpenSettingsModels}
-				onAddModels={handleOpenSettingsModels}
-				getThinkingLevel={(id) => thinkingByModelId[id] ?? 'medium'}
-				onThinkingLevelChange={(modelId, v) => {
-					setThinkingByModelId((prev) => ({ ...prev, [modelId]: v }));
-					if (shell) {
-						void shell.invoke('settings:set', { models: { thinkingByModelId: { [modelId]: v } } });
-					}
-				}}
 			/>
 
 			<ComposerAtMenu
