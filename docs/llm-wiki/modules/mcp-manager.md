@@ -47,7 +47,7 @@
 
 - `main-src/mcp/mcpClient.ts`（传输与协议）
 - `main-src/mcp/mcpToolResolve.ts`（工具名解析）
-- `main-src/agent/toolExecutor.ts`（MCP 工具执行分支）
+- MCP settings UI via `mcp:getTools` / `getAgentTools()`；agent/plan MCP tools run through Codex
 - `main-src/plugins/pluginRuntimeService.ts`（`getEffectiveMcpServerConfigs`）
 - `main-src/settingsStore.ts`（`mcpServers`、`mcpToolDenyPrefixes` 等）
 

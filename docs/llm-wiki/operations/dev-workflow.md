@@ -25,7 +25,6 @@
 | `npm run release:mac:unsigned` | 同上，但不签名 |
 | `npm run release:mac:dir` | 打包 macOS dir 产物 |
 | `npm run release:mac:arm64` / `release:mac:x64` | 打包指定架构 macOS 产物 |
-| `npm run sync:builtin-team` | 同步内置 Team 仓库 |
 | `npm run preview` | 构建 renderer 后启动 Vite preview |
 | `npm run rebuild:native` | 重建原生依赖（electron-builder） |
 

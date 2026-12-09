@@ -16,6 +16,10 @@ type RichRefs = {
 	inline: React.RefObject<HTMLDivElement | null>;
 };
 
+/**
+ * `./` opens the skills-only menu. Plain `/` is owned by the combined slash
+ * invoke menu (skills + slash commands) so the two popovers never stack.
+ */
 function getLeadingSkillSegmentText(segs: ComposerSegment[]): string | null {
 	if (segs.length !== 1) {
 		return null;
@@ -25,8 +29,7 @@ function getLeadingSkillSegmentText(segs: ComposerSegment[]): string | null {
 		return null;
 	}
 	const { text } = first;
-	const isSkillPrefix = text.startsWith('./') || (text.startsWith('/') && !text.startsWith('//'));
-	return isSkillPrefix ? text : null;
+	return text.startsWith('./') ? text : null;
 }
 
 export function useComposerSkillInvoke(

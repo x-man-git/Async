@@ -1,4 +1,4 @@
-import type { BotIntegrationConfig, BotComposerMode } from '../botSettingsTypes.js';
+import type { BotIntegrationConfig } from '../botSettingsTypes.js';
 import type { ShellSettings } from '../settingsStore.js';
 import {
 	extractBotReplyImagePaths,
@@ -141,11 +141,13 @@ class BotController {
 		const key = sessionMapKey(integration.id, envelope.conversationKey);
 		const inMemory = this.sessions.get(key);
 		if (inMemory) {
+			inMemory.mode = 'agent';
 			this.syncSessionModelFromIntegration(inMemory, integration, settings);
 			return inMemory;
 		}
 		const persisted = readBotSession({ integrationId: integration.id, conversationKey: envelope.conversationKey });
 		if (persisted) {
+			persisted.mode = 'agent';
 			this.syncSessionModelFromIntegration(persisted, integration, settings);
 			this.sessions.set(key, persisted);
 			return persisted;
@@ -197,7 +199,6 @@ class BotController {
 		return [
 			`workspace: ${session.workspaceRoot ?? '(none)'}`,
 			`model: ${session.modelId || '(unset)'}`,
-			`mode: ${session.mode}`,
 			`leader turns cached: ${Math.floor((session.leaderMessages?.length ?? 0) / 2)}`,
 			`qr login pending: ${session.pendingQrLogin ? 'yes' : 'no'}`,
 		].join('\n');
@@ -252,10 +253,9 @@ class BotController {
 						'/pause 暂停当前任务（等同于 /stop）',
 						'/stop 中止当前任务',
 						'/reset 清空当前对话上下文',
-						'/status 显示当前 model / workspace / mode',
+						'/status 显示当前 model / workspace',
 						'/model <id> 切换模型',
 						'/workspace <path|none> 切换工作区',
-						'/mode <agent|ask|plan|team> 切换 worker 模式',
 					].join('\n')
 				);
 				return true;
@@ -300,17 +300,6 @@ class BotController {
 				session.workspaceRoot = resolved;
 				this.persistSession(integration, session);
 				await reply(`已切换工作区：${resolved}`);
-				return true;
-			}
-			case 'mode': {
-				const mode = command.value.trim().toLowerCase() as BotComposerMode;
-				if (!['agent', 'ask', 'plan', 'team'].includes(mode)) {
-					await reply('用法：/mode <agent|ask|plan|team>');
-					return true;
-				}
-				session.mode = mode;
-				this.persistSession(integration, session);
-				await reply(`已切换 worker 模式：${mode}`);
 				return true;
 			}
 			default:

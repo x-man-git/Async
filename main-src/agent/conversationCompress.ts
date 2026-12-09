@@ -118,7 +118,7 @@ async function generateSummary(
 			onDone: () => resolve(result),
 			onError: (msg) => reject(new Error(msg)),
 		};
-		void streamChatUnified(settings, summaryMessages, { ...options, mode: 'ask' }, handlers);
+		void streamChatUnified(settings, summaryMessages, { ...options, mode: 'agent' }, handlers);
 	});
 }
 

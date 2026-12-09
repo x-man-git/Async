@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from 'react';
+import { useCallback, useRef, type Dispatch, type RefObject, type SetStateAction } from 'react';
 import {
 	newSegmentId,
 	type ComposerImageMeta,
@@ -6,9 +6,6 @@ import {
 	type PersistedComposerAttachment,
 } from '../composerSegments';
 import type { TFunction } from '../i18n';
-import type { McpServerConfig, McpServerStatus } from '../mcpTypes';
-
-const LEADING_SKILL_INVOKE_RE = /^\s*\.\/[\w.-]+(?:\s+|$)/;
 
 export type UseComposerAttachmentsParams = {
 	shell: NonNullable<Window['asyncShell']> | undefined;
@@ -18,10 +15,6 @@ export type UseComposerAttachmentsParams = {
 	composerRichBottomRef: RefObject<HTMLDivElement | null>;
 	composerRichHeroRef: RefObject<HTMLDivElement | null>;
 	setComposerSegments: Dispatch<SetStateAction<ComposerSegment[]>>;
-	mcpServers: McpServerConfig[];
-	setMcpServers: Dispatch<SetStateAction<McpServerConfig[]>>;
-	setMcpStatuses: Dispatch<SetStateAction<McpServerStatus[]>>;
-	plusMenuOpen: boolean;
 };
 
 export type UseComposerAttachmentsResult = {
@@ -30,18 +23,11 @@ export type UseComposerAttachmentsResult = {
 	appendComposerFileReferences: (attachments: PersistedComposerAttachment[]) => void;
 	onChatPanelDropFiles: (files: File[]) => Promise<void>;
 	pickComposerImagesFromDialog: () => Promise<void>;
-	insertComposerSkillInvocation: (slug: string, name?: string) => void;
-	refreshComposerMcpMenuState: () => Promise<void>;
-	toggleComposerMcpServerEnabled: (id: string, nextEnabled: boolean) => Promise<void>;
 };
 
 /**
- * Composer 附件 / 拖入文件 / 截图 / Skill 调用 / MCP 菜单状态 一组。
- *
- * 行为与原 App.tsx 完全一致：
- *  - persistComposerAttachments 使用 4 个 ref（shell/workspace/t/flash）保持 useCallback 引用稳定
- *  - LEADING_SKILL_INVOKE_RE 用于识别旧版纯文本 `./slug ` 调用，并与新版 skill segment 互替
- *  - plusMenu 打开时刷新一次 MCP 服务器列表与状态
+ * Composer 附件 / 拖入文件 / 图片选择。
+ * Skills 经 `/` 或 `./` 调用；MCP 在 Settings → Tools & MCPs。
  */
 export function useComposerAttachments(
 	params: UseComposerAttachmentsParams
@@ -54,10 +40,6 @@ export function useComposerAttachments(
 		composerRichBottomRef,
 		composerRichHeroRef,
 		setComposerSegments,
-		mcpServers,
-		setMcpServers,
-		setMcpStatuses,
-		plusMenuOpen,
 	} = params;
 
 	const persistComposerShellRef = useRef(shell);
@@ -208,96 +190,11 @@ export function useComposerAttachments(
 		}
 	}, [appendComposerFileReferences, flashComposerAttachErr, shell, t]);
 
-	const insertComposerSkillInvocation = useCallback(
-		(slug: string, name?: string) => {
-			const normalizedSlug = String(slug ?? '')
-				.trim()
-				.replace(/^\.\//, '');
-			if (!normalizedSlug) {
-				return;
-			}
-			const displayName = (name ?? '').trim() || normalizedSlug;
-			setComposerSegments((prev) => {
-				const skillSeg: ComposerSegment = {
-					id: newSegmentId(),
-					kind: 'skill',
-					slug: normalizedSlug,
-					name: displayName,
-				};
-				const next = [...prev];
-				const first = next[0];
-				/* 替换已有的 leading skill / 旧版 `./slug ` 文本，避免重复 */
-				if (first?.kind === 'skill') {
-					next[0] = skillSeg;
-					return next;
-				}
-				if (first?.kind === 'text' && LEADING_SKILL_INVOKE_RE.test(first.text)) {
-					const rest = first.text.replace(LEADING_SKILL_INVOKE_RE, '');
-					if (rest.length > 0) {
-						next[0] = { ...first, text: rest };
-						return [skillSeg, ...next];
-					}
-					next.shift();
-					return [skillSeg, ...next];
-				}
-				return [skillSeg, ...next];
-			});
-			focusPreferredComposerInput();
-		},
-		[focusPreferredComposerInput, setComposerSegments]
-	);
-
-	const refreshComposerMcpMenuState = useCallback(async () => {
-		if (!shell) {
-			return;
-		}
-		const [serversRes, statusesRes] = (await Promise.all([
-			shell.invoke('mcp:getServers'),
-			shell.invoke('mcp:getStatuses'),
-		])) as [
-			{ servers?: McpServerConfig[] } | undefined,
-			{ statuses?: McpServerStatus[] } | undefined,
-		];
-		setMcpServers(serversRes?.servers ?? []);
-		setMcpStatuses(statusesRes?.statuses ?? []);
-	}, [setMcpServers, setMcpStatuses, shell]);
-
-	const toggleComposerMcpServerEnabled = useCallback(
-		async (id: string, nextEnabled: boolean) => {
-			if (!shell) {
-				return;
-			}
-			const current = mcpServers.find((server) => server.id === id);
-			if (!current) {
-				return;
-			}
-			setMcpServers((prev) =>
-				prev.map((server) => (server.id === id ? { ...server, enabled: nextEnabled } : server))
-			);
-			try {
-				await shell.invoke('mcp:saveServer', { ...current, enabled: nextEnabled });
-			} finally {
-				void refreshComposerMcpMenuState();
-			}
-		},
-		[mcpServers, refreshComposerMcpMenuState, setMcpServers, shell]
-	);
-
-	useEffect(() => {
-		if (!plusMenuOpen) {
-			return;
-		}
-		void refreshComposerMcpMenuState();
-	}, [plusMenuOpen, refreshComposerMcpMenuState]);
-
 	return {
 		persistComposerAttachments,
 		focusPreferredComposerInput,
 		appendComposerFileReferences,
 		onChatPanelDropFiles,
 		pickComposerImagesFromDialog,
-		insertComposerSkillInvocation,
-		refreshComposerMcpMenuState,
-		toggleComposerMcpServerEnabled,
 	};
 }

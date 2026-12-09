@@ -39,17 +39,11 @@ describe('agentTurnFocus', () => {
 
 	it('uses composer mode in the render key so mode switches reset chat row measurements', () => {
 		expect(buildConversationRenderKey('thread-1', 'agent')).toBe('thread-1:agent');
-		expect(buildConversationRenderKey('thread-1', 'team')).toBe('thread-1:team');
-		expect(buildConversationRenderKey('thread-1', 'agent')).not.toBe(
-			buildConversationRenderKey('thread-1', 'team')
-		);
+		expect(buildConversationRenderKey(null, 'agent')).toBe('no-thread:agent');
 	});
 
 	it('disables latest-turn spacer so CDS threads stay top-aligned (no empty canvas)', () => {
 		expect(shouldEnableLatestTurnSpacer('agent')).toBe(false);
-		expect(shouldEnableLatestTurnSpacer('plan')).toBe(false);
-		expect(shouldEnableLatestTurnSpacer('ask')).toBe(false);
-		expect(shouldEnableLatestTurnSpacer('team')).toBe(false);
 	});
 
 	it('disables sticky while the thread fits the viewport (short hi+reply)', () => {
@@ -159,7 +153,7 @@ describe('agentTurnFocus', () => {
 					{ role: 'user', content: '第一条消息' },
 					{ role: 'assistant', content: '流式中' },
 				],
-				'ask'
+				'agent'
 			)
 		).toBe(0);
 
@@ -170,32 +164,6 @@ describe('agentTurnFocus', () => {
 					{ role: 'assistant', content: '普通回复' },
 				],
 				'agent'
-			)
-		).toBe(0);
-	});
-
-	it('still skips turn focus for team bootstrapping when no supplemental row appeared yet', () => {
-		// team 模式下用户气泡之后会被 leader/plan 卡片接管布局，没有补充行时仍然不锚定。
-		expect(
-			findLatestTurnStartUserIndex(
-				[
-					{ role: 'user', content: 'team 消息' },
-					{ role: 'assistant', content: '流式中' },
-				],
-				'team'
-			)
-		).toBeNull();
-	});
-
-	it('allows team mode to keep the latest user bubble in focus once timeline content appears below it', () => {
-		expect(
-			findLatestTurnStartUserIndex(
-				[
-					{ role: 'user', content: '我想做一个比羊了个羊还火爆的游戏' },
-					{ role: 'assistant', content: '团队正在规划中' },
-				],
-				'team',
-				true
 			)
 		).toBe(0);
 	});

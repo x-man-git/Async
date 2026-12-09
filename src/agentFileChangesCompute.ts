@@ -38,7 +38,7 @@ export function computeMergedAgentFileChanges(
 	segmentCacheRef: SegmentCache | null,
 	snapshotPaths: ReadonlySet<string> = new Set<string>()
 ): FileChangeSummary[] {
-	if (composerMode !== 'agent' && composerMode !== 'team') {
+	if (composerMode !== 'agent') {
 		return [];
 	}
 	const lastAssistant = [...displayMessages].reverse().find((m) => m.role === 'assistant');

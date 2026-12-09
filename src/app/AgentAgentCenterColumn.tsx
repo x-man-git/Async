@@ -6,7 +6,8 @@ import { AgentWorkspaceLauncher } from './AgentWorkspaceLauncher';
 import type { WorkspaceLauncherTool } from './workspaceLaunchers';
 import { DevProfiler } from '../devProfiler';
 
-export type AgentRightSidebarView = 'git' | 'plan' | 'file' | 'team' | 'browser' | 'agents';
+import type { AgentRightSidebarView } from '../agentRightSidebarView';
+export type { AgentRightSidebarView } from '../agentRightSidebarView';
 
 export type AgentAgentCenterColumnProps = {
 	t: TFunction;

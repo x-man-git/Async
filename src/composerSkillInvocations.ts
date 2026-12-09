@@ -20,18 +20,16 @@ export function filterSkillInvokeMenuItems(
 }
 
 /**
- * 首段为 `./...` 或 `/...` 且光标仍在「skill slug」内时返回查询词（不含前缀）。
+ * 首段为 `./...` 且光标仍在 skill slug token 内时返回查询词（不含 `./`）。
+ * Plain `/` 由合并后的 slash invoke 菜单处理；此 helper 仅服务 `./` skills-only 路径。
  * plainPrefix：caret 前由 DOM 采样的纯文本前缀，须与首段文本对齐。
  */
 export function getLeadingSkillInvokeQuery(firstSegmentText: string, plainPrefix: string): string | null {
 	const isDotSlash = firstSegmentText.startsWith('./');
-	const isSlash = firstSegmentText.startsWith('/') && !firstSegmentText.startsWith('//');
-	if ((!isDotSlash && !isSlash) || plainPrefix.length === 0 || !firstSegmentText.startsWith(plainPrefix)) {
+	if (!isDotSlash || plainPrefix.length === 0 || !firstSegmentText.startsWith(plainPrefix)) {
 		return null;
 	}
-	const prefixLen = isDotSlash ? 2 : 1;
-	const pattern = isDotSlash ? /^\.\/(\S*)/ : /^\/(\S*)/;
-	const skillToken = firstSegmentText.match(pattern);
+	const skillToken = firstSegmentText.match(/^\.\/(\S*)/);
 	if (!skillToken) {
 		return null;
 	}
@@ -39,7 +37,7 @@ export function getLeadingSkillInvokeQuery(firstSegmentText: string, plainPrefix
 	if (plainPrefix.length > tokenEnd) {
 		return null;
 	}
-	const afterPrefix = plainPrefix.slice(prefixLen);
+	const afterPrefix = plainPrefix.slice(2);
 	if (/\s/u.test(afterPrefix)) {
 		return null;
 	}

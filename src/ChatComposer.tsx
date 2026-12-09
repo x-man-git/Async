@@ -7,18 +7,10 @@ import {
 } from 'react';
 import { ComposerGitBranchRow, type ComposerContextMeterState } from './ComposerGitBranchRow';
 import { ComposerActionsContext } from './ComposerActionsContext';
-import { ComposerModeIcon, composerModeLabel, type ComposerMode } from './ComposerPlusMenu';
 import { ComposerRichInput } from './ComposerRichInput';
 import { type ComposerSegment, type PersistedComposerAttachment } from './composerSegments';
 import { useI18n } from './i18n';
-import {
-	IconArrowUp,
-	IconChevron,
-	IconImageOutline,
-	IconLightbulb,
-	IconMic,
-	IconStop,
-} from './icons';
+import { IconArrowUp, IconImageOutline, IconMic, IconPlus, IconStop } from './icons';
 import { type AtComposerSlot } from './useComposerAtMention';
 import { isImeCompositionEvent } from './cds/imeGuard';
 
@@ -42,28 +34,17 @@ interface ChatComposerProps {
 	plusAnchorHeroRef: ComposerRef;
 	plusAnchorBottomRef: ComposerRef;
 	plusAnchorInlineRef: ComposerRef;
-	modelPillHeroRef: ComposerRef;
-	modelPillBottomRef: ComposerRef;
-	modelPillInlineRef: ComposerRef;
-	composerMode: ComposerMode;
 	hasConversation: boolean;
 	composerPlaceholder: string;
 	followUpComposerPlaceholder: string;
 	plusMenuOpen: boolean;
-	modelPickerOpen: boolean;
-	modelPillLabel: string;
-	/** CDS Thinking chip — on when current model thinking level !== off */
-	thinkingEnabled?: boolean;
-	onToggleThinking?: () => void;
 	awaitingReply: boolean;
 	resendFromUserIndex: number | null;
 	composerGitBranchAnchorRef: RefObject<HTMLButtonElement | null>;
-	/** 打开 Git 分支菜单前关闭 + / 模型选择（稳定回调，避免 git 更新带动 composer props 失效） */
+	/** 打开 Git 分支菜单前关闭 + 菜单（稳定回调，避免 git 更新带动 composer props 失效） */
 	onBeforeToggleGitBranchPicker?: () => void;
 	setPlusMenuAnchorSlot: (slot: ComposerAnchorSlot) => void;
-	setModelPickerOpen: Dispatch<SetStateAction<boolean>>;
 	setPlusMenuOpen: Dispatch<SetStateAction<boolean>>;
-	setModelPickerAnchorSlot: (slot: ComposerAnchorSlot) => void;
 	/** 未传时尝试使用 ComposerActionsContext（App 根已提供） */
 	onAbort?: () => void;
 	onSend?: () => void;
@@ -78,6 +59,11 @@ interface ChatComposerProps {
 	atMentionKeyDown: (e: KeyboardEvent<HTMLDivElement>) => boolean;
 }
 
+/**
+ * Dialog / rail composer capsule.
+ * Toolbar: CDS "+ Add content" (left) + clay send (right). No model pill / Thinking chip —
+ * model config stays in Settings; thinking stream accordion stays in the conversation.
+ */
 export function ChatComposer({
 	slot,
 	variant = 'stacked',
@@ -93,26 +79,16 @@ export function ChatComposer({
 	plusAnchorHeroRef,
 	plusAnchorBottomRef,
 	plusAnchorInlineRef,
-	modelPillHeroRef,
-	modelPillBottomRef,
-	modelPillInlineRef,
-	composerMode,
 	hasConversation,
 	composerPlaceholder,
 	followUpComposerPlaceholder,
 	plusMenuOpen,
-	modelPickerOpen,
-	modelPillLabel,
-	thinkingEnabled = true,
-	onToggleThinking,
 	awaitingReply,
 	resendFromUserIndex,
 	composerGitBranchAnchorRef,
 	onBeforeToggleGitBranchPicker,
 	setPlusMenuAnchorSlot,
-	setModelPickerOpen,
 	setPlusMenuOpen,
-	setModelPickerAnchorSlot,
 	onAbort,
 	onSend,
 	onNewThread,
@@ -147,20 +123,10 @@ export function ChatComposer({
 			: slot === 'bottom'
 				? plusAnchorBottomRef
 				: plusAnchorInlineRef;
-	const modelRef =
-		slot === 'hero'
-			? modelPillHeroRef
-			: slot === 'bottom'
-				? modelPillBottomRef
-				: modelPillInlineRef;
 	const isBottomSlot = slot === 'bottom';
-	const showModelPicker = composerMode !== 'team';
 	const inputPlaceholder =
 		isBottomSlot && hasConversation ? followUpComposerPlaceholder : composerPlaceholder;
 	const sendTitle = awaitingReply ? t('app.stopGeneration') : t('app.send');
-	const thinkingTitle = thinkingEnabled
-		? t('thinking.chipOnTitle')
-		: t('thinking.chipOffTitle');
 
 	const onComposerKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
 		if (isImeCompositionEvent(e)) return;
@@ -214,56 +180,21 @@ export function ChatComposer({
 					<div className="ref-plus-anchor ref-editor-rail-mode-cluster" ref={plusRef}>
 						<button
 							type="button"
-							className={`ref-mode-chip ref-mode-chip--${composerMode} ref-mode-chip--opens-menu is-active`}
+							className="ref-add-content-btn"
+							data-cds="AddContentButton"
 							aria-expanded={plusMenuOpen}
 							aria-haspopup="menu"
 							title={t('app.addPlusTitle')}
 							aria-label={t('app.addPlusAria')}
 							onClick={() => {
 								setPlusMenuAnchorSlot(slot);
-								setModelPickerOpen(false);
 								setPlusMenuOpen((open) => !open);
 							}}
 						>
-							<ComposerModeIcon mode={composerMode} className="ref-mode-chip-ico" />
-							<span className="ref-mode-chip-label">{composerModeLabel(composerMode, t)}</span>
-							<IconChevron className="ref-mode-chip-menu-chev" />
+							<IconPlus className="ref-add-content-btn-ico" />
+							<span className="ref-add-content-btn-label">Add content</span>
 						</button>
 					</div>
-					{showModelPicker ? (
-						<div className="ref-model-pill-anchor" ref={modelRef}>
-							<button
-								type="button"
-								className="ref-model-pill"
-								data-cds="ModelPill"
-								aria-expanded={modelPickerOpen}
-								aria-haspopup="listbox"
-								onClick={() => {
-									setModelPickerAnchorSlot(slot);
-									setPlusMenuOpen(false);
-									setModelPickerOpen((open) => !open);
-								}}
-							>
-								<span className="ref-model-status-dot" aria-hidden />
-								<span className="ref-model-name">{modelPillLabel}</span>
-								<IconChevron className="ref-model-chev" />
-							</button>
-						</div>
-					) : null}
-					{showModelPicker && onToggleThinking ? (
-						<button
-							type="button"
-							className={`ref-thinking-chip${thinkingEnabled ? ' is-on' : ''}`}
-							data-cds="ThinkingChip"
-							aria-pressed={thinkingEnabled}
-							title={thinkingTitle}
-							aria-label={thinkingTitle}
-							onClick={() => onToggleThinking()}
-						>
-							<IconLightbulb className="ref-thinking-chip-ico" />
-							<span className="ref-thinking-chip-label">{t('thinking.toggleLabel')}</span>
-						</button>
-					) : null}
 				</div>
 				{isHero ? <div className="ref-capsule-bar-spacer" /> : null}
 				<div className={isHero ? 'ref-editor-rail-bar-right' : 'ref-capsule-bar-end'}>

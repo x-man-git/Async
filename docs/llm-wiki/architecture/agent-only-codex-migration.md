@@ -5,6 +5,8 @@
 1. Async is an **agent-only** desktop workspace (no Monaco/IDE editing layout).
 2. Visual language is **CDS** from open-claude-ui (MIT): clay brand, surfaces 0–3, composer 20px, IME guard — not a light token overlay on the old theme.
 3. Agent/plan turns go through **Codex App Server**, sharing credentials with the **Codex CLI**.
+4. Ask/debug use plain streaming chat (not Codex tools).
+5. The legacy built-in agent loop and Team orchestrator are **removed**.
 
 ## Auth (Codex CLI — not Async-owned)
 
@@ -19,13 +21,17 @@ Credentials live in the Codex CLI store (`~/.codex/auth.json` or OS keyring), sa
 
 Async Settings → Codex only triggers those CLI flows and shows status. App Server reads the same credential store on `ensure`.
 
+There is **no** `fallbackToLegacy` path when Codex is missing; surface an install/configure error instead.
+
 ## Theme
 
 Theme **product** UI (presets, accent/background pickers, Appearance nav) is removed. Light/dark follows **system** `prefers-color-scheme` via CDS tokens only.
 
 ## Chat
 
-`runCodexChatTurn` maps App Server `item/*` onto `async-shell:chat`. Approvals use Allow once / Always allow / Deny. Team / ask / debug may still use the legacy loop.
+`runCodexChatTurn` maps App Server `item/*` onto `async-shell:chat`. Approvals use Allow once / Always allow / Deny.
+
+Ask / debug use `streamChatUnified` without the removed agent tool stack.
 
 ## Agent reply stream (CDS modules)
 

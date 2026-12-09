@@ -12,7 +12,6 @@ import {
 	type RefObject,
 } from 'react';
 
-import { ChatMarkdown } from './ChatMarkdown';
 import {
 	type AgentPendingPatch,
 	type AutoUpdateStatus,
@@ -32,7 +31,6 @@ import { readPrefersDark, resolveEffectiveScheme, writeStoredColorMode } from '.
 import { type InitialWindowThemeSnapshot } from './initialWindowTheme';
 // modelCatalog types are re-exported via useSettings hook return type
 import { type ComposerMode } from './ComposerPlusMenu';
-import { pendingPlanQuestionFromMessages } from './planParser';
 import {
 	getLeadingWizardCommand,
 	newSegmentId,
@@ -113,14 +111,12 @@ import { useThreadActions } from './hooks/useThreadActions';
 import { useComposerAttachments } from './hooks/useComposerAttachments';
 import { useSettingsPersistence } from './hooks/useSettingsPersistence';
 import { useAppShellSlices } from './hooks/useAppShellSlices';
-import { useTeamSessionActions } from './hooks/useTeamSessionActions';
 import { useAgentSessionActions } from './hooks/useAgentSessionActions';
 import { usePlanWizardActions } from './hooks/usePlanWizardActions';
 import { useAgentSidebarFilePreview } from './hooks/useAgentSidebarFilePreview';
-import { useTeamSession } from './hooks/useTeamSession';
 import { useAgentSession } from './hooks/useAgentSession';
 import type { AgentUserInputRequest } from './agentSessionTypes';
-import { buildTeamWorkflowItems } from './teamWorkflowItems';
+import type { AgentRightSidebarView } from './agentRightSidebarView';
 import { AppWorkspaceWelcome } from './app/AppWorkspaceWelcome';
 import { AgentAgentCenterColumn } from './app/AgentAgentCenterColumn';
 import type { ComposerAnchorSlot } from './ChatComposer';
@@ -173,7 +169,6 @@ const AgentBrowserWindowSurface = lazy(() =>
 );
 
 type LayoutMode = ShellLayoutMode;
-type AgentRightSidebarView = 'git' | 'plan' | 'file' | 'team' | 'browser' | 'agents';
 import { useI18n, normalizeLocale } from './i18n';
 import { hideBootSplash } from './bootSplash';
 import { diffCreatesNewFile, sameStringArray } from './appDiffUtils';
@@ -469,12 +464,10 @@ function AppMainWorkspaceInner() {
 		modelEntries,
 		enabledModelIds,
 		thinkingByModelId,
-		setThinkingByModelId,
 		providerIdentity,
 		setProviderIdentity,
 		hasSelectedModel,
 		modelPickerItems,
-		modelPillLabel,
 		agentCustomization,
 		refreshWorkspaceDiskSkills,
 		mergedAgentCustomization,
@@ -496,8 +489,6 @@ function AppMainWorkspaceInner() {
 		onStopMcpServer,
 		onRestartMcpServer,
 		applyLoadedSettings,
-		teamSettings,
-		setTeamSettings,
 		botIntegrations,
 		setBotIntegrations,
 	} = useAppShellSettings();
@@ -625,18 +616,6 @@ function AppMainWorkspaceInner() {
 		setAwaitingReply,
 	} = useStreamingChat();
 	const {
-		applyTeamPayload,
-		getTeamSession,
-		setSelectedTask,
-		clearTeamSession,
-		clearPendingQuestion: clearTeamPendingQuestion,
-		clearPendingUserInput: clearTeamPendingUserInput,
-		abortTeamSession,
-		startTeamSession,
-		restoreTeamSession,
-		markTeamPlanProposalDecided,
-	} = useTeamSession();
-	const {
 		restoreAgentSession,
 		clearAgentSession,
 		setSelectedAgent,
@@ -694,10 +673,8 @@ function AppMainWorkspaceInner() {
 		agentPlanEffectivePlan,
 		agentPlanPreviewTitle,
 		agentPlanDocumentMarkdown,
-		agentPlanGoalMarkdown,
 		agentPlanTodos,
 		agentPlanTodoDoneCount,
-		agentPlanGoalSummary,
 		hasAgentPlanSidebarContent,
 		planReviewIsBuilt,
 		getLatestAgentPlan,
@@ -719,14 +696,13 @@ function AppMainWorkspaceInner() {
 	const [lastTurnUsage, setLastTurnUsage] = useState<TurnTokenUsage | null>(null);
 	const [layoutSwitchPending] = useTransition();
 	const [layoutSwitchTarget, setLayoutSwitchTarget] = useState<LayoutMode | null>(null);
-	const [modelPickerOpen, setModelPickerOpen] = useState(false);
 	const [plusMenuOpen, setPlusMenuOpen] = useState(false);
 	const [updateStatus, setUpdateStatus] = useState<AutoUpdateStatus | null>(null);
 	useEffect(() => {
-		if (plusMenuOpen || modelPickerOpen) {
+		if (plusMenuOpen) {
 			setGitBranchPickerOpen(false);
 		}
-	}, [plusMenuOpen, modelPickerOpen, setGitBranchPickerOpen]);
+	}, [plusMenuOpen, setGitBranchPickerOpen]);
 	useEffect(() => {
 		const unsubscribe = shell?.subscribeAutoUpdateStatus?.((status) => {
 			if (status?.state === 'downloaded') {
@@ -768,11 +744,6 @@ function AppMainWorkspaceInner() {
 		flashComposerAttachErr,
 		resetComposerState,
 	} = useComposer();
-	useEffect(() => {
-		if (composerMode === 'team') {
-			setModelPickerOpen(false);
-		}
-	}, [composerMode]);
 
 	/** 切回仍在后台运行的线程时，恢复暂停态；若有离屏累积草稿则一并铺回 UI */
 	const restoreInFlightThreadUiIfNeeded = useCallback(
@@ -837,7 +808,6 @@ function AppMainWorkspaceInner() {
 		restoreAgentSession,
 		defaultModel,
 		composerMode,
-		teamSettings,
 		modelEntries,
 		resendFromUserIndex,
 		setResendFromUserIndex,
@@ -856,7 +826,6 @@ function AppMainWorkspaceInner() {
 		t,
 		clearAgentReviewForThread,
 		clearRootUserInputRequest,
-		startTeamSession,
 		clearPlanQuestion,
 		clearMistakeLimitRequest: () => setMistakeLimitRequest(null),
 		planBuildPendingMarkerRef,
@@ -904,7 +873,6 @@ function AppMainWorkspaceInner() {
 		loadMessages,
 		refreshThreads,
 		restoreAgentSession,
-		applyTeamPayload,
 		markThreadUnread: markAgentThreadUnread,
 	});
 
@@ -970,12 +938,8 @@ function AppMainWorkspaceInner() {
 	const plusAnchorHeroRef = useRef<HTMLDivElement>(null);
 	const plusAnchorBottomRef = useRef<HTMLDivElement>(null);
 	const plusAnchorInlineRef = useRef<HTMLDivElement>(null);
-	const modelPillHeroRef = useRef<HTMLDivElement>(null);
-	const modelPillBottomRef = useRef<HTMLDivElement>(null);
-	const modelPillInlineRef = useRef<HTMLDivElement>(null);
 	const composerGitBranchAnchorRef = useRef<HTMLButtonElement>(null);
 	const [plusMenuAnchorSlot, setPlusMenuAnchorSlot] = useState<ComposerAnchorSlot>('bottom');
-	const [modelPickerAnchorSlot, setModelPickerAnchorSlot] = useState<ComposerAnchorSlot>('bottom');
 
 	const respondToolApproval = useCallback(
 		async (approved: boolean, options?: { acceptForSession?: boolean }) => {
@@ -1001,26 +965,11 @@ function AppMainWorkspaceInner() {
 	);
 
 	const respondMistakeLimit = useCallback(
-		async (action: 'continue' | 'stop' | 'hint', hint?: string) => {
-			if (!shell) {
-				return;
-			}
-			const req = mistakeLimitRequest;
-			if (!req) {
-				return;
-			}
+		async (_action: 'continue' | 'stop' | 'hint', _hint?: string) => {
+			// Legacy consecutive-mistake gate was removed with the built-in agent loop.
 			setMistakeLimitRequest(null);
-			try {
-				await shell.invoke('agent:mistakeLimitRespond', {
-					recoveryId: req.recoveryId,
-					action,
-					hint: hint ?? '',
-				});
-			} catch {
-				/* ignore */
-			}
 		},
-		[shell, mistakeLimitRequest]
+		[]
 	);
 
 	useEffect(() => {
@@ -1035,7 +984,6 @@ function AppMainWorkspaceInner() {
 	const setComposerModePersist = setComposerMode;
 
 	const openSettingsPage = useCallback((nav: SettingsNavId) => {
-		setModelPickerOpen(false);
 		setPlusMenuOpen(false);
 		openSettingsPageBase(nav);
 	}, [openSettingsPageBase]);
@@ -1395,8 +1343,6 @@ function AppMainWorkspaceInner() {
 		persistComposerAttachments,
 		onChatPanelDropFiles,
 		pickComposerImagesFromDialog,
-		insertComposerSkillInvocation,
-		toggleComposerMcpServerEnabled,
 	} = useComposerAttachments({
 		shell,
 		workspace,
@@ -1405,10 +1351,6 @@ function AppMainWorkspaceInner() {
 		composerRichBottomRef,
 		composerRichHeroRef,
 		setComposerSegments,
-		mcpServers,
-		setMcpServers,
-		setMcpStatuses,
-		plusMenuOpen,
 	});
 
 	const {
@@ -1577,9 +1519,6 @@ function AppMainWorkspaceInner() {
 			// 让 AgentFileChangesPanel 的撤销按钮按真实快照状态置灰。
 			void refreshRevertableSnapshots(threadId);
 			setRevertNotice(null);
-			if (extra?.teamSession && typeof extra.teamSession === 'object') {
-				restoreTeamSession(threadId, extra.teamSession as import('./hooks/useTeamSession').TeamSessionSnapshot);
-			}
 			if (extra?.agentSession && typeof extra.agentSession === 'object') {
 				restoreAgentSession(threadId, extra.agentSession as import('./agentSessionTypes').AgentSessionSnapshot);
 				if (shell) {
@@ -1587,7 +1526,7 @@ function AppMainWorkspaceInner() {
 				}
 			}
 		},
-		[restoreFileChangesState, restoreTeamSession, restoreAgentSession, refreshRevertableSnapshots, setRevertNotice, shell]
+		[restoreFileChangesState, restoreAgentSession, refreshRevertableSnapshots, setRevertNotice, shell]
 	);
 
 	useEffect(() => {
@@ -1712,15 +1651,11 @@ function AppMainWorkspaceInner() {
 		setQuickOpenSeed('');
 	}, []);
 	const handleCloseWorkspaceTools = useCallback(() => setWorkspaceToolsOpen(false), []);
-	const handleCloseModelPicker = useCallback(() => setModelPickerOpen(false), []);
 	const handleClosePlusMenu = useCallback(() => setPlusMenuOpen(false), []);
 	const handleToggleFileMenu = useCallback(() => toggleMenubarMenu('file'), [toggleMenubarMenu]);
 	const handleToggleEditMenu = useCallback(() => toggleMenubarMenu('edit'), [toggleMenubarMenu]);
 	const handleCloseEditorChatMore = useCallback(() => setEditorChatMoreOpen(false), []);
 	const handleOpenSettingsGeneral = useCallback(() => openSettingsPage('general'), [openSettingsPage]);
-	const handleOpenSettingsModels = useCallback(() => openSettingsPage('models'), [openSettingsPage]);
-	const handleOpenSettingsRules = useCallback(() => openSettingsPage('rules'), [openSettingsPage]);
-	const handleOpenSettingsTools = useCallback(() => openSettingsPage('tools'), [openSettingsPage]);
 	const handleOpenAutoUpdate = useCallback(() => openSettingsPage('autoUpdate'), [openSettingsPage]);
 
 	const toggleSidebarVisibility = useCallback(() => {
@@ -1868,7 +1803,6 @@ function AppMainWorkspaceInner() {
 		confirmDeleteId,
 		setConfirmDeleteId,
 		confirmDeleteTimerRef,
-		clearTeamSession,
 		clearAgentSession,
 		ipcInFlightChatThreadIdRef,
 		offThreadStreamDraftsRef,
@@ -1904,7 +1838,6 @@ function AppMainWorkspaceInner() {
 			slashCommand.closeSlashMenu();
 			atMention.closeAtMenu();
 			setPlusMenuOpen(false);
-			setModelPickerOpen(false);
 			setWizardPending({
 				kind: wizardSlug,
 				targetThreadId,
@@ -2012,11 +1945,8 @@ function AppMainWorkspaceInner() {
 	onAbortRef.current = abortActiveStream;
 
 	const onAbort = useCallback(async () => {
-		if (currentId) {
-			abortTeamSession(currentId);
-		}
 		return onAbortRef.current();
-	}, [currentId, abortTeamSession]);
+	}, []);
 
 	// usePlanWizardActions 实际调用挪到下方 closeSettingsPage 解构之后
 
@@ -2044,7 +1974,6 @@ function AppMainWorkspaceInner() {
 		enabledModelIds,
 		thinkingByModelId,
 		agentCustomization,
-		teamSettings,
 		botIntegrations,
 		setBotIntegrations,
 		mcpServers,
@@ -2065,7 +1994,6 @@ function AppMainWorkspaceInner() {
 		t,
 		workspace,
 		currentIdRef,
-		composerMode,
 		awaitingReply,
 		layoutMode,
 		agentRightSidebarView,
@@ -2082,9 +2010,6 @@ function AppMainWorkspaceInner() {
 		setPlanFileRelPath,
 		setEditorPlanReviewDismissed,
 		getLatestAgentPlan,
-		getTeamSession,
-		clearTeamPendingQuestion,
-		clearTeamPendingUserInput,
 		rootUserInputRequestsByThread,
 		clearRootUserInputRequest,
 		setAgentRightSidebarView,
@@ -2350,33 +2275,20 @@ function AppMainWorkspaceInner() {
 		void line;
 	}, []);
 
-	const teamSession = useMemo(() => getTeamSession(currentId), [getTeamSession, currentId]);
 	const agentSession = useMemo(() => getAgentSession(currentId), [getAgentSession, currentId]);
 	const activePlanQuestion = useMemo(
-		() =>
-			resendFromUserIndex !== null
-				? null
-				: composerMode === 'team'
-					? teamSession?.pendingQuestion ?? planQuestion
-					: planQuestion,
-		[composerMode, teamSession, planQuestion, resendFromUserIndex]
+		() => (resendFromUserIndex !== null ? null : planQuestion),
+		[planQuestion, resendFromUserIndex]
 	);
 	const activeUserInputRequest = useMemo(
 		() =>
 			resendFromUserIndex !== null
 				? null
-				: composerMode === 'team'
-					? teamSession?.pendingUserInput ?? null
-					: currentId
-						? rootUserInputRequestsByThread[currentId] ?? null
-						: null,
-		[composerMode, currentId, resendFromUserIndex, rootUserInputRequestsByThread, teamSession]
+				: currentId
+					? rootUserInputRequestsByThread[currentId] ?? null
+					: null,
+		[currentId, resendFromUserIndex, rootUserInputRequestsByThread]
 	);
-	const hasActiveTeamSidebarContent = useMemo(
-		() => composerMode === 'team' && buildTeamWorkflowItems(teamSession).length > 0,
-		[composerMode, teamSession]
-	);
-
 	const agentPlanSidebarAutopenRef = useRef(false);
 
 	useEffect(() => {
@@ -2398,12 +2310,6 @@ function AppMainWorkspaceInner() {
 		}
 	}, [agentRightSidebarView, hasAgentPlanSidebarContent]);
 
-	useEffect(() => {
-		if (agentRightSidebarView === 'team' && !hasActiveTeamSidebarContent) {
-			setAgentRightSidebarOpen(false);
-			setAgentRightSidebarView(hasAgentPlanSidebarContent ? 'plan' : 'git');
-		}
-	}, [agentRightSidebarView, hasActiveTeamSidebarContent, hasAgentPlanSidebarContent]);
 
 	useEffect(() => {
 		if (!workspace && agentFilePreview) {
@@ -2639,6 +2545,7 @@ function AppMainWorkspaceInner() {
 	const slashCommand = useComposerSlashCommand(getComposerSegmentsSetter, composerRichSurface, {
 		t,
 		userCommands: mergedAgentCustomization.commands,
+		skills: composerPlusSkills,
 	});
 	const syncComposerOverlays = useCallback(
 		(root: HTMLElement, slot: AtComposerSlot) => {
@@ -2828,59 +2735,12 @@ function AppMainWorkspaceInner() {
 			setPlanQuestionRequestId(null);
 			return;
 		}
-		/* Team 模式：澄清题由 IPC plan_question_request 驱动，勿按 Plan 逻辑清空 */
-		if (composerMode === 'team') {
-			if (resendFromUserIndex !== null) {
-				setPlanQuestion(null);
-				setPlanQuestionRequestId(null);
-			}
-			return;
-		}
-		if (composerMode !== 'plan') {
-			if (resendFromUserIndex !== null || !planQuestionRequestId) {
-				setPlanQuestion(null);
-				setPlanQuestionRequestId(null);
-			}
-			return;
-		}
-		if (resendFromUserIndex !== null) {
-			setPlanQuestion(null);
-			setPlanQuestionRequestId(null);
-			return;
-		}
-		if (awaitingReply) {
-			/* ask_plan_question 阻塞主进程时仍需保留弹窗与 requestId */
-			if (!planQuestionRequestId) {
-				setPlanQuestion(null);
-				setPlanQuestionRequestId(null);
-			}
-			return;
-		}
-		const pending = pendingPlanQuestionFromMessages(messages);
-		const lastAsst = [...messages].reverse().find((m) => m.role === 'assistant');
-		const hash = lastAsst ? hashAgentAssistantContent(lastAsst.content) : '';
-		const dismissedHash = planQuestionDismissedByThreadRef.current.get(currentId);
-		if (pending && dismissedHash === hash) {
-			setPlanQuestion(null);
-			setPlanQuestionRequestId(null);
-			return;
-		}
-		if (pending) {
-			setPlanQuestion(pending);
-			setPlanQuestionRequestId(null);
-		} else {
+		/* Composer is agent-only; clear any legacy plan-question UI state. */
+		if (resendFromUserIndex !== null || !planQuestionRequestId) {
 			setPlanQuestion(null);
 			setPlanQuestionRequestId(null);
 		}
-	}, [
-		currentId,
-		messagesThreadId,
-		messages,
-		composerMode,
-		resendFromUserIndex,
-		awaitingReply,
-		planQuestionRequestId,
-	]);
+	}, [currentId, messagesThreadId, resendFromUserIndex, planQuestionRequestId]);
 
 	const {
 		messagesViewportRef,
@@ -2952,56 +2812,19 @@ function AppMainWorkspaceInner() {
 		return () => cancelAnimationFrame(id);
 	}, [resendFromUserIndex]);
 
-	const composerPlaceholder = useMemo(() => {
-		switch (composerMode) {
-			case 'ask':
-				return t('composer.placeholder.ask');
-			case 'plan':
-				return t('composer.placeholder.plan');
-			case 'team':
-				return t('composer.placeholder.team');
-			case 'debug':
-				return t('composer.placeholder.debug');
-			case 'agent':
-			default:
-				return t('composer.placeholder.agent');
-		}
-	}, [composerMode, t]);
+	const composerPlaceholder = useMemo(() => t('composer.placeholder.agent'), [t]);
 
 	/** 有会话时底部胶囊：Cursor 式短占位 */
-	const followUpComposerPlaceholder = useMemo(() => {
-		switch (composerMode) {
-			case 'ask':
-				return t('composer.followup.ask');
-			case 'plan':
-				return t('composer.followup.plan');
-			case 'team':
-				return t('composer.followup.team');
-			case 'debug':
-				return t('composer.followup.debug');
-			case 'agent':
-			default:
-				return t('composer.followup.default');
-		}
-	}, [composerMode, t]);
+	const followUpComposerPlaceholder = useMemo(() => t('composer.followup.default'), [t]);
 
 	const onPlanNewIdea = (e: React.KeyboardEvent) => {
 		if (e.key === 'Tab' && e.shiftKey) {
 			e.preventDefault();
-			setComposerModePersist('plan');
+			setComposerModePersist('agent');
 			void onNewThread();
 		}
 	};
 
-	const { onSelectTeamTask, onTeamPlanApprove, onTeamPlanReject } = useTeamSessionActions({
-		shell,
-		currentId,
-		layoutMode,
-		setSelectedTask,
-		markTeamPlanProposalDecided,
-		setAgentRightSidebarView,
-		setAgentRightSidebarOpen,
-	});
 
 	const {
 		onSelectAgentSession,
@@ -3076,7 +2899,6 @@ function AppMainWorkspaceInner() {
 
 	const onBeforeToggleGitBranchPicker = useCallback(() => {
 		setPlusMenuOpen(false);
-		setModelPickerOpen(false);
 	}, []);
 
 	const composerContextMeter = useMemo(() => {
@@ -3100,20 +2922,6 @@ function AppMainWorkspaceInner() {
 		composerSegments,
 	]);
 
-	const composerThinkingEnabled = (thinkingByModelId[defaultModel] ?? 'medium') !== 'off';
-	const onToggleComposerThinking = useCallback(() => {
-		const modelId = defaultModel.trim();
-		if (!modelId) {
-			return;
-		}
-		const cur = thinkingByModelId[modelId] ?? 'medium';
-		const next = cur === 'off' ? 'medium' : 'off';
-		setThinkingByModelId((prev) => ({ ...prev, [modelId]: next }));
-		if (shell) {
-			void shell.invoke('settings:set', { models: { thinkingByModelId: { [modelId]: next } } });
-		}
-	}, [defaultModel, thinkingByModelId, setThinkingByModelId, shell]);
-
 	// 共享给 ChatComposer（send/abort/newThread/openFile 由 ComposerActionsContext 注入，避免对象整体因箭头函数重建）
 	const sharedComposerProps = useMemo(
 		() => ({
@@ -3123,27 +2931,17 @@ function AppMainWorkspaceInner() {
 			plusAnchorHeroRef,
 			plusAnchorBottomRef,
 			plusAnchorInlineRef,
-			modelPillHeroRef,
-			modelPillBottomRef,
-			modelPillInlineRef,
-			composerMode,
 			hasConversation,
 			composerPlaceholder,
 			followUpComposerPlaceholder,
 			plusMenuOpen,
-			modelPickerOpen,
-			modelPillLabel,
-			thinkingEnabled: composerThinkingEnabled,
-			onToggleThinking: onToggleComposerThinking,
 			awaitingReply,
 			resendFromUserIndex,
 			composerGitBranchAnchorRef,
 			onBeforeToggleGitBranchPicker,
 			composerContextMeter,
 			setPlusMenuAnchorSlot,
-			setModelPickerOpen,
 			setPlusMenuOpen,
-			setModelPickerAnchorSlot,
 			persistComposerAttachments,
 			syncComposerOverlays,
 			setResendFromUserIndex,
@@ -3159,27 +2957,17 @@ function AppMainWorkspaceInner() {
 			plusAnchorHeroRef,
 			plusAnchorBottomRef,
 			plusAnchorInlineRef,
-			modelPillHeroRef,
-			modelPillBottomRef,
-			modelPillInlineRef,
-			composerMode,
 			hasConversation,
 			composerPlaceholder,
 			followUpComposerPlaceholder,
 			plusMenuOpen,
-			modelPickerOpen,
-			modelPillLabel,
-			composerThinkingEnabled,
-			onToggleComposerThinking,
 			awaitingReply,
 			resendFromUserIndex,
 			composerGitBranchAnchorRef,
 			onBeforeToggleGitBranchPicker,
 			composerContextMeter,
 			setPlusMenuAnchorSlot,
-			setModelPickerOpen,
 			setPlusMenuOpen,
-			setModelPickerAnchorSlot,
 			persistComposerAttachments,
 			syncComposerOverlays,
 			setResendFromUserIndex,
@@ -3230,12 +3018,6 @@ function AppMainWorkspaceInner() {
 			: plusMenuAnchorSlot === 'bottom'
 				? plusAnchorBottomRef
 				: plusAnchorInlineRef;
-	const modelPickerAnchorRefForDropdown =
-		modelPickerAnchorSlot === 'hero'
-			? modelPillHeroRef
-			: modelPickerAnchorSlot === 'bottom'
-				? modelPillBottomRef
-				: modelPillInlineRef;
 
 	const renderThreadItem = useCallback(
 		(th: ThreadInfo, threadListWorkspace?: string | null) => (
@@ -3362,66 +3144,7 @@ function AppMainWorkspaceInner() {
 
 	/** 未打开工作区时：Agent / Editor 均显示同一套欢迎页（打开项目、最近项目等） */
 	const isEditorHomeMode = !workspace;
-	const agentPlanSummaryCard = useMemo(
-		() =>
-			!awaitingReply && agentPlanEffectivePlan && composerMode === 'plan' ? (
-				<section className="ref-plan-brief-card" aria-label={t('plan.review.label')}>
-					<div className="ref-plan-brief-head">
-						<div className="ref-plan-brief-title-stack">
-							<span className="ref-plan-brief-kicker">{t('plan.review.label')}</span>
-							<strong className="ref-plan-brief-title">{agentPlanEffectivePlan.name}</strong>
-						</div>
-						<div className="ref-plan-brief-actions">
-							<button
-								type="button"
-								className="ref-plan-brief-review-btn"
-								onClick={() => openAgentRightSidebarView('plan')}
-							>
-								{t('plan.review.reviewButton')}
-							</button>
-							<button
-								type="button"
-								className="ref-agent-plan-build-btn ref-agent-plan-build-btn--summary"
-								disabled={
-									awaitingReply ||
-									!agentPlanEffectivePlan ||
-									!agentPlanBuildModelId.trim() ||
-									modelPickerItems.length === 0
-								}
-								onClick={() => onPlanBuild(agentPlanBuildModelId)}
-							>
-								{t('plan.review.build')}
-							</button>
-						</div>
-					</div>
-					<div className="ref-plan-brief-goal">
-						<span className="ref-plan-brief-item-label">{t('plan.review.goal')}</span>
-						<div className="ref-plan-brief-goal-markdown">
-							<ChatMarkdown
-								content={
-									agentPlanGoalMarkdown ||
-									agentPlanGoalSummary ||
-									agentPlanEffectivePlan.overview ||
-									t('plan.review.summaryEmpty')
-								}
-							/>
-						</div>
-					</div>
-				</section>
-			) : null,
-		[
-			awaitingReply,
-			agentPlanEffectivePlan,
-			composerMode,
-			t,
-			openAgentRightSidebarView,
-			agentPlanBuildModelId,
-			modelPickerItems,
-			onPlanBuild,
-			agentPlanGoalMarkdown,
-			agentPlanGoalSummary,
-		]
-	);
+	const agentPlanSummaryCard = null;
 
 	const agentChatPanelProps = useAgentChatPanelProps({
 		t,
@@ -3500,12 +3223,8 @@ function AppMainWorkspaceInner() {
 		scrollMessagesToBottom,
 		scheduleMessagesScrollToBottom,
 		agentPlanSummaryCard,
-		teamSession,
 		agentSession,
 		onSelectAgentSession,
-		onSelectTeamExpert: onSelectTeamTask,
-		onTeamPlanApprove,
-		onTeamPlanReject,
 	});
 
 
@@ -3546,10 +3265,8 @@ function AppMainWorkspaceInner() {
 		commitMsg,
 		setCommitMsg,
 		onCommit,
-		teamSession,
-		onSelectTeamExpert: onSelectTeamTask,
 		workspaceRoot: workspace,
-		onOpenTeamAgentFile: onAgentConversationOpenFile,
+		onOpenAgentFile: onAgentConversationOpenFile,
 		revertedPaths: revertedFiles,
 		revertedChangeKeys,
 		agentSession,
@@ -3703,8 +3420,6 @@ function AppMainWorkspaceInner() {
 			onPickDefaultModel: (id) => void onPickDefaultModel(id),
 			agentCustomization: mergedAgentCustomization,
 			onChangeAgentCustomization: onChangeMergedAgentCustomization,
-			teamSettings,
-			onChangeTeamSettings: setTeamSettings,
 			botIntegrations,
 			onChangeBotIntegrations,
 			onPersistLanguage: (loc) => void onPersistLanguage(loc),
@@ -3736,8 +3451,6 @@ function AppMainWorkspaceInner() {
 			onPickDefaultModel,
 			mergedAgentCustomization,
 			onChangeMergedAgentCustomization,
-			teamSettings,
-			setTeamSettings,
 			botIntegrations,
 			setBotIntegrations,
 			onPersistLanguage,
@@ -3756,22 +3469,6 @@ function AppMainWorkspaceInner() {
 			showTransientToast,
 		]
 	);
-
-	const composerPlusMcpServers = useMemo(() => {
-		const statusById = new Map(mcpStatuses.map((status) => [status.id, status]));
-		return mcpServers.map((server) => {
-			const status = statusById.get(server.id);
-			return {
-				id: server.id,
-				name: server.name,
-				enabled: server.enabled,
-				transport: server.transport,
-				status: status?.status ?? (server.enabled ? 'not_started' : 'disabled'),
-				error: status?.error,
-				toolsCount: status?.tools.length ?? 0,
-			};
-		});
-	}, [mcpServers, mcpStatuses]);
 
 	return (
 		<AppProvider shell={shell} workspace={workspace} t={t}>
@@ -3903,26 +3600,9 @@ function AppMainWorkspaceInner() {
 				plusMenuOpen={plusMenuOpen}
 				handleClosePlusMenu={handleClosePlusMenu}
 				plusMenuAnchorRefForDropdown={plusMenuAnchorRefForDropdown}
-				composerMode={composerMode}
-				setComposerModePersist={setComposerModePersist}
 				onComposerPickImages={pickComposerImagesFromDialog}
-				composerPlusSkills={composerPlusSkills}
-				onComposerInsertSkill={insertComposerSkillInvocation}
-				handleOpenSettingsRules={handleOpenSettingsRules}
-				composerPlusMcpServers={composerPlusMcpServers}
-				onComposerToggleMcpServer={toggleComposerMcpServerEnabled}
-				handleOpenSettingsTools={handleOpenSettingsTools}
 				composerGitBranchAnchorRef={composerGitBranchAnchorRef}
 				showTransientToast={showTransientToast}
-				modelPickerOpen={modelPickerOpen}
-				handleCloseModelPicker={handleCloseModelPicker}
-				modelPickerAnchorRefForDropdown={modelPickerAnchorRefForDropdown}
-				modelPickerItems={modelPickerItems}
-				defaultModel={defaultModel}
-				onPickDefaultModel={onPickDefaultModel}
-				handleOpenSettingsModels={handleOpenSettingsModels}
-				thinkingByModelId={thinkingByModelId}
-				setThinkingByModelId={setThinkingByModelId}
 				atMenuOpen={atMention.atMenuOpen}
 				atMenuItems={atMention.atMenuItems}
 				atMenuFileSearchLoading={atMention.atMenuFileSearchLoading}

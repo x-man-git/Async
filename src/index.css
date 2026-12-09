@@ -8693,6 +8693,67 @@ html[data-theme-switching='true'] .ref-editor-welcome-panel {
 	flex-shrink: 0;
 }
 
+/* CDS ChatComposer left slot: text-style "+ Add content" (not a colored mode pill). */
+.ref-add-content-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 8px 4px 6px;
+	border: none;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--cds-text-secondary, rgba(255, 255, 255, 0.62));
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 1.2;
+	font-family: inherit;
+	flex-shrink: 0;
+	cursor: pointer;
+	appearance: none;
+	-webkit-appearance: none;
+	box-shadow: none;
+	outline: none;
+	transition:
+		background 0.14s ease,
+		color 0.14s ease;
+}
+
+.ref-add-content-btn:hover {
+	background: color-mix(in srgb, var(--cds-text-primary, #fff) 6%, transparent);
+	color: var(--cds-text-primary, rgba(255, 255, 255, 0.92));
+}
+
+.ref-add-content-btn[aria-expanded='true'] {
+	background: color-mix(in srgb, var(--cds-text-primary, #fff) 8%, transparent);
+	color: var(--cds-text-primary, rgba(255, 255, 255, 0.92));
+}
+
+.ref-add-content-btn:focus-visible {
+	outline: 2px solid color-mix(in srgb, var(--cds-clay, #d97757) 55%, transparent);
+	outline-offset: 1px;
+}
+
+.ref-add-content-btn-ico {
+	width: 14px;
+	height: 14px;
+	flex-shrink: 0;
+	opacity: 0.9;
+}
+
+.ref-add-content-btn-label {
+	white-space: nowrap;
+}
+
+:root[data-color-scheme='light'] .ref-add-content-btn {
+	color: var(--cds-text-secondary, rgba(0, 0, 0, 0.55));
+}
+
+:root[data-color-scheme='light'] .ref-add-content-btn:hover,
+:root[data-color-scheme='light'] .ref-add-content-btn[aria-expanded='true'] {
+	background: color-mix(in srgb, var(--cds-text-primary, #000) 5%, transparent);
+	color: var(--cds-text-primary, rgba(0, 0, 0, 0.88));
+}
+
 .ref-mode-chip {
 	display: inline-flex;
 	align-items: center;

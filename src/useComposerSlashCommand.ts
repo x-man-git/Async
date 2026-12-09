@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AgentCommand } from './agentSettingsTypes';
+import type { ComposerPlusSkillItem } from './ComposerPlusMenu';
 import type { TFunction } from './i18n';
+import {
+	buildCombinedSlashInvokeItems,
+	type ComposerInvokeMenuItem,
+} from './composerInvokeMenu';
 import {
 	filterSlashMenuEntries,
 	getLeadingSlashCommandQuery,
 	mergeSlashMenuEntries,
 	resolveSlashMenuRow,
-	type SlashMenuRowItem,
 } from './composerSlashCommands';
 import { newSegmentId, type ComposerSegment } from './composerSegments';
 import { snapshotDomRect, type CaretRectSnapshot } from './caretRectSnapshot';
@@ -22,7 +26,7 @@ type RichRefs = {
 export function useComposerSlashCommand(
 	getSegmentsSetter: (slot: AtComposerSlot) => React.Dispatch<React.SetStateAction<ComposerSegment[]>>,
 	richRefs: RichRefs,
-	opts: { t: TFunction; userCommands?: AgentCommand[] }
+	opts: { t: TFunction; userCommands?: AgentCommand[]; skills?: ComposerPlusSkillItem[] }
 ) {
 	const slashSlotRef = useRef<AtComposerSlot>('bottom');
 	const [slashOpen, setSlashOpen] = useState(false);
@@ -38,8 +42,9 @@ export function useComposerSlashCommand(
 
 	const items = useMemo(() => {
 		const filtered = filterSlashMenuEntries(mergedEntries, slashQuery);
-		return filtered.map((c) => resolveSlashMenuRow(c, opts.t));
-	}, [mergedEntries, slashQuery, opts.t]);
+		const slashRows = filtered.map((c) => resolveSlashMenuRow(c, opts.t));
+		return buildCombinedSlashInvokeItems(opts.skills ?? [], slashRows, slashQuery);
+	}, [mergedEntries, slashQuery, opts.t, opts.skills]);
 
 	const itemsRef = useRef(items);
 	const hiRef = useRef(slashHighlight);
@@ -76,6 +81,11 @@ export function useComposerSlashCommand(
 				return;
 			}
 			const firstText = segs[0].text;
+			/* `./` is skills-only; slash menu only opens for a leading `/` token. */
+			if (firstText.startsWith('./') || firstText.startsWith('//')) {
+				closeSlashMenu();
+				return;
+			}
 			const plainPrefix = textBeforeCaretForAt(root);
 			const q = getLeadingSlashCommandQuery(firstText, plainPrefix);
 			if (q === null) {
@@ -112,6 +122,10 @@ export function useComposerSlashCommand(
 			}
 			const segs = readSegmentsFromRoot(r);
 			if (segs.length !== 1 || segs[0]?.kind !== 'text' || !segs[0].text.startsWith('/')) {
+				closeSlashMenu();
+				return;
+			}
+			if (segs[0].text.startsWith('./') || segs[0].text.startsWith('//')) {
 				closeSlashMenu();
 				return;
 			}
@@ -170,7 +184,7 @@ export function useComposerSlashCommand(
 	}, [slashOpen, getRich, closeSlashMenu]);
 
 	const applySlashSelection = useCallback(
-		(picked: SlashMenuRowItem) => {
+		(picked: ComposerInvokeMenuItem) => {
 			const root = getRich();
 			if (!root) {
 				closeSlashMenu();
@@ -186,14 +200,19 @@ export function useComposerSlashCommand(
 			const cmdLen = cmdTok ? cmdTok[0]!.length : 1;
 			const tail = t.slice(cmdLen);
 			const setSeg = getSegmentsSetter(slashSlotRef.current);
-			if (picked.insert.type === 'chip') {
+			if (picked.kind === 'skill') {
 				setSeg([
-					{ id: newSegmentId(), kind: 'command', command: picked.insert.chip },
+					{ id: newSegmentId(), kind: 'skill', slug: picked.skill.slug, name: picked.skill.name },
 					{ id: newSegmentId(), kind: 'text', text: tail.replace(/^\s+/, '') },
 				]);
-			} else if (picked.insert.type === 'text') {
+			} else if (picked.command.insert.type === 'chip') {
+				setSeg([
+					{ id: newSegmentId(), kind: 'command', command: picked.command.insert.chip },
+					{ id: newSegmentId(), kind: 'text', text: tail.replace(/^\s+/, '') },
+				]);
+			} else if (picked.command.insert.type === 'text') {
 				const rest = tail.replace(/^\s+/, '');
-				setSeg([{ id: newSegmentId(), kind: 'text', text: picked.insert.text + rest }]);
+				setSeg([{ id: newSegmentId(), kind: 'text', text: picked.command.insert.text + rest }]);
 			}
 			closeSlashMenu();
 		},

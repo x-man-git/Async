@@ -105,7 +105,6 @@
 | `settings:runCodexLogin` / `settings:cancelCodexLogin` | Codex 登录流程 |
 | `settings:runProviderOAuthLogin` / `settings:cancelProviderOAuthLogin` | Provider OAuth 登录流程 |
 | `settings:importBotSkillFolder` | 导入 bot 技能文件夹 |
-| `team:getBuiltinCatalog` | 获取内置 Team 目录 |
 | `feishu:runOauth` / `feishu:cancelOauth` / `feishu:disconnect` / `feishu:getCallbackUrls` | 飞书 OAuth 与回调 |
 | `plugins:getState` / `plugins:getRuntimeState` | 插件状态与运行时状态 |
 | `plugins:pickUserDirectory` / `plugins:setUserDirectory` | 用户插件目录选择 |
@@ -127,25 +126,20 @@
 | `threads:getPlan` | 线程内结构化 plan 元数据 |
 | `plan:save` | Markdown Plan 落盘（工作区或 userData 下 `.async/plans`） |
 | `plan:saveStructured` | 结构化 plan 写入线程存储 |
-| `plan:toolQuestionRespond` | Plan 工具提问的用户响应 |
 
 ## 聊天与 Agent
 
 | 通道 | 职责摘要 |
 | --- | --- |
-| `chat:send` / `chat:editResend` | 发送与编辑后重发（内部进入流式管线） |
+| `chat:send` / `chat:editResend` | 发送与编辑后重发（内部进入流式管线；agent/plan → Codex） |
 | `chat:abort` | 中止指定线程的生成 |
 | `agent:applyDiffChunk` / `agent:applyDiffChunks` | 应用 Agent diff / 多段 patch |
-| `agent:getSession` | 会话态查询 |
-| `agent:sendInput` / `agent:wait` / `agent:resume` / `agent:close` | 托管子 Agent 输入与生命周期 |
+| `agent:getSession` | 会话态查询（threadStore） |
 | `agent:keepLastTurn` / `agent:revertLastTurn` | 整轮保留或回滚 |
 | `agent:keepFile` / `agent:getFileSnapshot` / `agent:revertFile` | 单文件快照与回滚 |
 | `agent:hasSnapshots` | 查询线程是否有快照 |
 | `agent:seedFileSnapshot` / `agent:acceptFileHunk` / `agent:revertFileHunk` | 分块审阅与快照推进 |
-| `agent:userInputRespond` | 通用用户输入请求 |
-| `agent:toolApprovalRespond` | 工具审批闸门 |
-| `agent:mistakeLimitRespond` | 连续错误恢复决策 |
-| `team:planApprovalRespond` | Team 计划提案审批 |
+| `agent:toolApprovalRespond` | Codex 工具审批闸门 |
 
 ## Git
 

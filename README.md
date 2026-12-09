@@ -36,12 +36,11 @@ The central idea is simple: **the agent is the center of gravity**, not a chat p
 
 ## Highlights
 
-- **Agent-first loop** — Autonomous multi-round tool execution with streaming parameter cards (`Read`, `Write`, `Edit`, `Glob`, `Grep`, Shell, etc.) and approval gates for sensitive operations.
-- **Four Composer modes** — **Agent** (full auto), **Plan** (review first, then run), **Ask** (read-only Q&A), and **Debug** (systematic troubleshooting).
-- **Team mode** — Multi-agent collaboration with Lead planning, specialist execution, reviewer verification, and plan-approval workflows.
-- **Multi-model, multi-provider** — Anthropic, OpenAI, Gemini, plus any OpenAI-compatible endpoint (Ollama, vLLM, self-hosted). Auto model selection included.
+- **Agent-first loop** — Agent/plan turns run on **Codex App Server** with streaming tool cards and approval gates for sensitive operations.
+- **Agent-only workspace** — Every chat turn runs through **Codex App Server** (same credentials as the Codex CLI). The composer left control is **+ Add content** for images, skills, and MCP — not a mode picker.
+- **Multi-model, multi-provider** — Model picker and provider settings remain for titles, ask-path helpers, and bot configuration; coding turns use Codex.
 - **Git-native** — Status, diff, staging, commit, and push integrated into the UI; agent-driven changes stay in sync with your real repo.
-- **IM bot bridge** — Wire **Telegram**, **Slack**, **Discord**, and **Feishu (Lark)** into the same Agent / Team toolchain as the desktop app, with per-integration model, workspace, and allowlist config.
+- **IM bot bridge** — Wire **Telegram**, **Slack**, **Discord**, and **Feishu (Lark)** into the same Codex agent/plan runtime as the desktop app, with per-integration workspace and allowlist config.
 - **Built-in tools** — Browser automation (with custom headers / fingerprint), LSP-powered editor intelligence, MCP server support, file index & symbol search, and an all-in-one terminal shared between user and agent.
 - **Local & private** — Threads, settings, and plans live on your machine. No cloud lock-in.
 
@@ -67,14 +66,8 @@ Browser Tool — Built-in browser with custom headers / fingerprint presets.
   <img src="docs/assets/browser_1.png" width="1920" alt="Async Browser Tool" />
 </p>
 
-### Multi-Agent Team
-Multi-Agent Team — Lead planning, specialist execution, reviewer verification.
-<p align="center">
-  <img src="docs/assets/multi_agent_1.png" width="1920" alt="Async Multi-Agent Team" />
-</p>
-
 ### External Chat Bots
-External Chat Bots — Telegram, Slack, Discord, and Feishu on the same Agent / Team toolchain.
+External Chat Bots — Telegram, Slack, Discord, and Feishu on the same Codex agent/plan runtime.
 <p align="center">
   <img src="docs/assets/bot_1.png" width="1920" alt="Async Bot Bridge" />
 </p>
@@ -93,12 +86,11 @@ Universal Terminal — Local shells and SSH profiles; agents and bots can invoke
 
 ## Core Features
 
-### Autonomous Agent Loop
+### Autonomous Agent (Codex)
+- Agent and Plan modes run through Codex App Server (same credentials as the Codex CLI).
 - Streaming tool parameters with trajectory cards for clear execution visibility.
-- Plan and Agent dual modes: review the plan first, or let the agent run directly.
-- Approval gates for shell commands and file writes.
-- Editor context sync so agent edits can focus on the relevant file and line range.
-- Support for nested sub-agents, background execution, and timeline-style activity rendering.
+- Approval gates for shell commands and file writes (Allow once / Always allow / Deny).
+- Diff apply and turn revert via local snapshots.
 
 ### Multi-Model Support
 - Built-in adapters for Anthropic, OpenAI, and Gemini.
@@ -119,8 +111,8 @@ Universal Terminal — Local shells and SSH profiles; agents and bots can invoke
 Async can act as the **host** for coding agents on external chat surfaces, not only inside the Electron UI.
 
 - **Platforms** — Telegram, Slack, Discord, and Feishu (Lark) via dedicated adapters under `main-src/bots/platforms/`.
-- **Same runtime** — Inbound messages run through `botRuntime`: normal threads use `agentLoop`, while Team mode uses the same `teamOrchestrator` path as the desktop Composer, including worker streaming and tool status where applicable.
-- **Per integration** — Enable/disable, display name, default model, default Composer mode (`agent` / `ask` / `plan` / `team`), workspace root(s), optional allowlists for chats and users, and an extra system prompt on top of project rules.
+- **Same runtime** — Inbound messages run through `botRuntime` on Codex App Server (agent-only), same backend as the desktop Composer.
+- **Per integration** — Enable/disable, display name, default model, workspace root(s), optional allowlists for chats and users, and an extra system prompt on top of project rules.
 - **Connectivity** — Optional HTTP proxy URL per platform when vendor APIs must go through a corporate proxy.
 - **Feishu** — App credentials, optional encryption, streaming interactive cards for long-running replies, and session hygiene when integration settings change.
 - **Configuration UI** — Managed from **Settings → Bots** (`SettingsBotsPanel.tsx`).

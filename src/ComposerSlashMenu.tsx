@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { computeClampedPopoverLayout, POPOVER_VIEW_MARGIN } from './anchorPopoverLayout';
 import type { CaretRectSnapshot } from './caretRectSnapshot';
-import type { SlashMenuRowItem } from './composerSlashCommands';
+import type { ComposerInvokeMenuItem } from './composerInvokeMenu';
 import { useI18n } from './i18n';
 
 function SlashCommandLabel({ label, query }: { label: string; query: string }) {
@@ -34,17 +34,46 @@ function SlashCommandLabel({ label, query }: { label: string; query: string }) {
 	);
 }
 
+function SkillInvokeLabel({ slug, query }: { slug: string; query: string }) {
+	const q = query.toLowerCase();
+	const s = slug.toLowerCase();
+	let matchLen = 0;
+	if (q.length > 0) {
+		for (let i = 0; i < Math.min(q.length, s.length); i++) {
+			if (s[i] === q[i]) {
+				matchLen++;
+			} else {
+				break;
+			}
+		}
+	}
+	return (
+		<span className="ref-slash-menu-label">
+			<span className="ref-slash-menu-slash">./</span>
+			{matchLen > 0 ? (
+				<>
+					<span className="ref-slash-menu-match">{slug.slice(0, matchLen)}</span>
+					<span className="ref-slash-menu-name-rest">{slug.slice(matchLen)}</span>
+				</>
+			) : (
+				<span className="ref-slash-menu-name-rest">{slug}</span>
+			)}
+		</span>
+	);
+}
+
 type Props = {
 	open: boolean;
 	query: string;
-	items: SlashMenuRowItem[];
+	items: ComposerInvokeMenuItem[];
 	highlightIndex: number;
 	caretRect: CaretRectSnapshot | null;
 	onHighlight: (index: number) => void;
-	onSelect: (item: SlashMenuRowItem) => void;
+	onSelect: (item: ComposerInvokeMenuItem) => void;
 	onClose: () => void;
 };
 
+/** Combined `/` caret menu: skills (./slug) then slash commands (/name). */
 export function ComposerSlashMenu({
 	open,
 	query,
@@ -157,7 +186,11 @@ export function ComposerSlashMenu({
 					onClick={() => onSelect(it)}
 				>
 					<div className="ref-slash-menu-row-main">
-						<SlashCommandLabel label={it.label} query={query} />
+						{it.kind === 'skill' ? (
+							<SkillInvokeLabel slug={it.skill.slug} query={query} />
+						) : (
+							<SlashCommandLabel label={it.command.label} query={query} />
+						)}
 						{i === safeHi ? (
 							<kbd className="ref-slash-menu-kbd" aria-hidden>
 								↵

@@ -110,18 +110,17 @@
 
 - `src/hooks/useStreamingChat.ts`
 - `src/App.tsx`
-- `src/hooks/useTeamSession.ts`
+- `main-src/ipc/chatRuntime.ts`
 - `main-src/ipc/register.ts`
 
 ## 相关页面
 
-- [useTeamSession.ts](./use-team-session.md)
-- [agentLoop.ts](./agent-loop.md)
+- [agentLoop.ts](./agent-loop.md)（已移除；见 Codex 路径）
 - [运行时架构](../architecture/runtime-architecture.md)
 
 ## 更新触发条件
 
 - 流式 payload 类型变化
-- Team / 普通流分发逻辑变化
+- Codex agent/plan vs ask/debug 分流变化
 - resend / abort / nonce 策略变化
 - live blocks 或 tool preview 映射方式变化

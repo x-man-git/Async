@@ -1,7 +1,7 @@
 import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import type { TFunction } from '../i18n';
 import type { ChatMessage } from '../threadTypes';
-import type { AgentRightSidebarView } from './useTeamSessionActions';
+import type { AgentRightSidebarView } from '../agentRightSidebarView';
 import type { AgentSessionState } from './useAgentSession';
 
 export type UseAgentSessionActionsParams = {
@@ -61,7 +61,6 @@ export function useAgentSessionActions(
 		shell,
 		currentId,
 		currentIdRef,
-		t,
 		agentRightSidebarOpen,
 		agentRightSidebarView,
 		setSelectedAgent,
@@ -112,107 +111,53 @@ export function useAgentSessionActions(
 	);
 
 	const onSendAgentInput = useCallback(
-		async (agentId: string, message: string, interrupt: boolean) => {
-			if (!currentId || !shell) {
-				return;
-			}
-			const result = (await shell.invoke('agent:sendInput', {
-				threadId: currentId,
-				agentId,
-				message,
-				interrupt,
-			})) as { ok?: boolean; error?: string };
-			if (!result?.ok) {
-				showTransientToast(false, result?.error || t('app.chatSendFailed'));
-				return;
-			}
-			setSelectedAgent(currentId, agentId);
-			showTransientToast(true, t('agent.session.sentToast'));
+		async (_agentId: string, _message: string, _interrupt: boolean) => {
+			showTransientToast(
+				false,
+				'Managed sub-agents from the legacy agent loop were removed. Agent turns now run through Codex.'
+			);
 		},
-		[currentId, shell, showTransientToast, t, setSelectedAgent]
+		[showTransientToast]
 	);
 
 	const onSubmitAgentUserInput = useCallback(
-		async (requestId: string, answers: Record<string, string>) => {
-			if (!currentId || !shell) {
-				return;
-			}
-			const result = (await shell.invoke('agent:userInputRespond', {
-				requestId,
-				answers,
-			})) as { ok?: boolean; error?: string };
-			if (!result?.ok) {
-				showTransientToast(false, result?.error || t('app.chatSendFailed'));
-				return;
-			}
-			showTransientToast(true, t('agent.userInput.submittedToast'));
+		async (_requestId: string, _answers: Record<string, string>) => {
+			showTransientToast(
+				false,
+				'Legacy request_user_input was removed with the built-in agent loop.'
+			);
 		},
-		[currentId, shell, showTransientToast, t]
+		[showTransientToast]
 	);
 
 	const onWaitAgent = useCallback(
-		async (agentId: string) => {
-			if (!currentId || !shell) {
-				return;
-			}
-			const result = (await shell.invoke('agent:wait', {
-				threadId: currentId,
-				agentIds: [agentId],
-				timeoutMs: 30000,
-			})) as {
-				ok?: boolean;
-				timedOut?: boolean;
-				statuses?: Record<string, { status: string }>;
-			};
-			if (!result?.ok) {
-				showTransientToast(false, t('agent.session.waitFailed'));
-				return;
-			}
-			const status = result.statuses?.[agentId]?.status ?? 'running';
+		async (_agentId: string) => {
 			showTransientToast(
-				true,
-				result.timedOut
-					? t('agent.session.waitTimedOut')
-					: t('agent.session.waitDone', { status })
+				false,
+				'Managed sub-agents from the legacy agent loop were removed.'
 			);
 		},
-		[currentId, shell, showTransientToast, t]
+		[showTransientToast]
 	);
 
 	const onResumeAgent = useCallback(
-		async (agentId: string) => {
-			if (!currentId || !shell) {
-				return;
-			}
-			const result = (await shell.invoke('agent:resume', {
-				threadId: currentId,
-				agentId,
-			})) as { ok?: boolean; error?: string };
-			if (!result?.ok) {
-				showTransientToast(false, result?.error || t('agent.session.resumeFailed'));
-				return;
-			}
-			showTransientToast(true, t('agent.session.resumeDone'));
+		async (_agentId: string) => {
+			showTransientToast(
+				false,
+				'Managed sub-agents from the legacy agent loop were removed.'
+			);
 		},
-		[currentId, shell, showTransientToast, t]
+		[showTransientToast]
 	);
 
 	const onCloseAgent = useCallback(
-		async (agentId: string) => {
-			if (!currentId || !shell) {
-				return;
-			}
-			const result = (await shell.invoke('agent:close', {
-				threadId: currentId,
-				agentId,
-			})) as { ok?: boolean; error?: string };
-			if (!result?.ok) {
-				showTransientToast(false, result?.error || t('agent.session.closeFailed'));
-				return;
-			}
-			showTransientToast(true, t('agent.session.closeDone'));
+		async (_agentId: string) => {
+			showTransientToast(
+				false,
+				'Managed sub-agents from the legacy agent loop were removed.'
+			);
 		},
-		[currentId, shell, showTransientToast, t]
+		[showTransientToast]
 	);
 
 	const onOpenAgentTranscript = useCallback(

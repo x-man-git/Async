@@ -17,7 +17,7 @@ import {
 } from './botRuntime.js';
 
 describe('buildBotOrchestratorPrompt', () => {
-	it('applies global always rules and auto reply language guidance to bot bridge replies', () => {
+	it('applies global always rules and bot skills without legacy Leader tool instructions', () => {
 		const settings: ShellSettings = {
 			language: 'zh-CN',
 			agent: {
@@ -77,14 +77,15 @@ describe('buildBotOrchestratorPrompt', () => {
 		expect(prompt).toContain('Always reply in Japanese.');
 		expect(prompt).not.toContain('#### Rule（路径匹配）: TypeScript Only');
 		expect(prompt).toContain('#### Rule: 自动语言：默认使用简体中文回应');
-		expect(prompt).toContain('screenshot_page');
-		expect(prompt).toContain('click_element');
-		expect(prompt).toContain('BrowserCapture');
-		expect(prompt).toContain('pause_for_qr_login');
 		expect(prompt).toContain('## Bot 专属 Skills');
 		expect(prompt).toContain('Ops Runbook (./ops-runbook)');
 		expect(prompt).toContain('Triage production issues first.');
 		expect(prompt).toContain('Always collect impact, scope, timeline, and rollback status before proposing actions.');
+		expect(prompt).not.toContain('screenshot_page');
+		expect(prompt).not.toContain('run_async_task');
+		expect(prompt).not.toContain('pause_for_qr_login');
+		expect(prompt).not.toContain('BrowserCapture');
+		expect(prompt).not.toContain('team');
 	});
 });
 

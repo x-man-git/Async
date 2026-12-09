@@ -25,10 +25,10 @@ describe('computeMergedAgentFileChanges', () => {
 		]);
 	});
 
-	it('includes snapshot-only paths for team mode', () => {
+	it('includes snapshot-only paths for agent mode', () => {
 		const result = computeMergedAgentFileChanges(
 			[assistant('')],
-			'team',
+			'agent',
 			t,
 			new Set(),
 			{ gitStatusOk: false, gitChangedPaths: [], diffPreviews: {} },

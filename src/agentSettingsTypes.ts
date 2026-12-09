@@ -88,48 +88,6 @@ export type AgentMemoryExtractionSettings = {
 	minToolCallsBetween?: number;
 };
 
-export type TeamRoleType = 'team_lead' | 'frontend' | 'backend' | 'qa' | 'reviewer' | 'custom';
-export type TeamSource = 'builtin' | 'custom';
-export type TeamPresetId = 'engineering' | 'planning' | 'design';
-
-export type TeamExpertConfig = {
-	id: string;
-	name: string;
-	roleType: TeamRoleType;
-	assignmentKey?: string;
-	systemPrompt: string;
-	preferredModelId?: string;
-	allowedTools?: string[];
-	enabled?: boolean;
-};
-
-export type TeamSettings = {
-	source?: TeamSource;
-	experts?: TeamExpertConfig[];
-	useDefaults?: boolean;
-	/** @deprecated 并行度由 Team Lead 的任务依赖与就绪队列决定，保留仅兼容旧配置 */
-	maxParallelExperts?: number;
-	presetId?: TeamPresetId;
-	/** 切换团队模板时按 preset 缓存角色列表（含模型等），切回时可恢复 */
-	presetExpertSnapshots?: Partial<Record<TeamPresetId, TeamExpertConfig[]>>;
-	/** 内置团队的全局模型；未设置时回退到当前会话所选模型 */
-	builtinGlobalModelId?: string;
-	/** 内置团队按角色覆盖模型；未命中时回退到 builtinGlobalModelId */
-	builtinExpertModelOverrides?: Record<string, string>;
-	/** Lead 出方案后先等用户确认再派发专家；默认值随 preset 决定 */
-	requirePlanApproval?: boolean;
-	/** 执行前先让评审专家评估需求/方案；默认值随 preset 决定（engineering 默认 false） */
-	enablePreflightReview?: boolean;
-	/** 可选的规划评审专家；为空时复用 reviewer */
-	planReviewer?: TeamExpertConfig | null;
-	/** 可选的交付评审专家；为空时复用 reviewer */
-	deliveryReviewer?: TeamExpertConfig | null;
-	/** 启用简单目标短路优化：当用户请求明显是单轮简单问题时，直接让 Team Lead 回答而不走完整 Planning */
-	enableSimpleGoalShortCircuit?: boolean;
-	/** 执行阶段任务调度策略：fifo | round-robin | least-busy | dependency-first | capability-match */
-	taskSchedulingStrategy?: 'fifo' | 'round-robin' | 'least-busy' | 'dependency-first' | 'capability-match';
-};
-
 /** Bash 执行权限三档（与 Composer 下拉、设置页一致） */
 export type ShellPermissionMode = 'always' | 'rules' | 'ask_every_time';
 

@@ -7,16 +7,16 @@
 
 ## 当前模块页
 
-- [agentLoop.ts](./agent-loop.md)
-- [toolExecutor.ts](./tool-executor.md)
+- [agentLoop.ts](./agent-loop.md)（已移除；agent/plan 走 Codex）
+- [toolExecutor.ts](./tool-executor.md)（已移除）
 - [threadStore.ts](./thread-store.md)
 - [settingsStore.ts](./settings-store.md)
 - [workspaceFileIndex.ts](./workspace-file-index.md)
 - [useSettings.ts](./use-settings.md)
 - [useWorkspaceManager.ts](./use-workspace-manager.md)
 - [workspaceContextExpand.ts](./workspace-context-expand.md)
-- [teamOrchestrator.ts](./team-orchestrator.md)
-- [useTeamSession.ts](./use-team-session.md)
+- [teamOrchestrator.ts](./team-orchestrator.md)（已移除）
+- [useTeamSession.ts](./use-team-session.md)（已移除）
 - [appShellContexts.tsx](./app-shell-contexts.md)
 - [modelResolve.ts](./model-resolve.md)
 - [useStreamingChat.ts](./use-streaming-chat.md)
@@ -29,7 +29,7 @@
 - [terminalPty.ts](./terminal-pty.md)（旧版 PTY 路径，已移除）
 - [mcpManager.ts](./mcp-manager.md)
 - [themeChrome.ts](./theme-chrome.md)
-- [toolApprovalGate.ts / mistakeLimitGate.ts](./tool-approval-gate.md)
+- [toolApprovalGate.ts](./tool-approval-gate.md)（Codex 审批 waiters）
 - [browserController.ts](./browser-controller.md)
 - [pluginRuntimeService.ts](./plugin-runtime-service.md)
 

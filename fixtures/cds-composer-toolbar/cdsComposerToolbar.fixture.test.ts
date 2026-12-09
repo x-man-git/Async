@@ -1,6 +1,6 @@
 /**
- * Prove CDS ChatComposer toolbar chrome: model pill (clay dot + 8px + hairline),
- * Thinking chip on-state, rounded-lg send, and model popover selected clay/10.
+ * Prove CDS ChatComposer toolbar chrome: Add content + clay send only;
+ * model popover selected clay/10 still covered as a Settings/list component.
  */
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -64,7 +64,7 @@ function parsePx(value: string): number {
 }
 
 describe('CDS Composer toolbar fixture', () => {
-	it('model pill / thinking chip / send / popover match CDS chrome', async () => {
+	it('idle toolbar is Add content + send; plus Image-only; slash combined; model dd chrome', async () => {
 		const executablePath = chromePath();
 		if (!executablePath) {
 			console.warn('[cds-composer-toolbar] Chromium not found — skipping');
@@ -98,38 +98,29 @@ describe('CDS Composer toolbar fixture', () => {
 						boxShadow: cs.boxShadow,
 					};
 				};
+				const idle = document.querySelector('[data-testid="composer-idle"]');
 				return {
 					bar: read('[data-testid="composer-bar"]'),
-					pill: read('[data-testid="model-pill"]'),
-					dot: read('[data-testid="model-status-dot"]'),
-					thinking: read('[data-testid="thinking-chip"]'),
 					send: read('[data-testid="send-btn"]'),
 					selected: read('[data-testid="model-row-selected"]'),
 					check: read('[data-testid="model-check"]'),
 					dd: read('[data-testid="model-dd"]'),
 					attach: read('[data-testid="attachment-chip"]'),
 					attachTile: read('[data-testid="attachment-tile"]'),
+					idleHasModelPill: Boolean(idle?.querySelector('[data-testid="model-pill"]')),
+					idleHasThinkingChip: Boolean(idle?.querySelector('[data-testid="thinking-chip"]')),
+					idleStartLabels: Array.from(
+						idle?.querySelectorAll('.ref-capsule-bar-start button .ref-add-content-btn-label, .ref-capsule-bar-start button .ref-model-name, .ref-capsule-bar-start button .ref-thinking-chip-label') ??
+							[]
+					).map((n) => n.textContent?.trim() ?? ''),
 				};
 			});
 
 			expect(styles.bar).toBeTruthy();
 			expect(styles.bar!.borderTopWidth === '0px' || styles.bar!.borderTopStyle === 'none').toBe(true);
-
-			expect(styles.pill).toBeTruthy();
-			const pillRadius = parsePx(styles.pill!.borderRadius.split(' ')[0] ?? '0');
-			expect(pillRadius).toBeGreaterThanOrEqual(7);
-			expect(pillRadius).toBeLessThanOrEqual(10);
-			expect(styles.pill!.borderTopWidth).not.toBe('0px');
-
-			expect(styles.dot).toBeTruthy();
-			expect(looksLikeClay(styles.dot!.backgroundColor)).toBe(true);
-
-			expect(styles.thinking).toBeTruthy();
-			const thinkBg = parseRgb(styles.thinking!.backgroundColor);
-			expect(thinkBg).toBeTruthy();
-			/* clay/15 tint — warm, not pure grey */
-			expect(thinkBg!.r).toBeGreaterThan(thinkBg!.b);
-			expect(looksLikeClay(styles.thinking!.color) || thinkBg!.r > thinkBg!.g).toBe(true);
+			expect(styles.idleHasModelPill).toBe(false);
+			expect(styles.idleHasThinkingChip).toBe(false);
+			expect(styles.idleStartLabels).toEqual(['Add content']);
 
 			expect(styles.send).toBeTruthy();
 			expect(parsePx(styles.send!.width)).toBe(32);
@@ -170,6 +161,40 @@ describe('CDS Composer toolbar fixture', () => {
 			const attachRadius = parsePx(styles.attach!.borderRadius.split(' ')[0] ?? '0');
 			expect(attachRadius).toBeGreaterThanOrEqual(7);
 			expect(attachRadius).toBeLessThanOrEqual(12);
+
+			/* Add content menu: Image only, with product row icon (no Skills/MCP) */
+			const plusMenu = await page.evaluate(() => {
+				const menu = document.querySelector('[data-testid="add-content-menu"]');
+				if (!menu) return null;
+				const rows = Array.from(menu.querySelectorAll('[role="menuitem"]')).map((row) => ({
+					label: row.querySelector('.ref-plus-menu-label')?.textContent?.trim() ?? '',
+					hasIcon: Boolean(row.querySelector('.ref-plus-menu-ico svg')),
+				}));
+				return { rowCount: rows.length, rows };
+			});
+			expect(plusMenu).toBeTruthy();
+			expect(plusMenu!.rowCount).toBe(1);
+			expect(plusMenu!.rows[0]).toEqual({ label: 'Image', hasIcon: true });
+			expect(await page.locator('[data-testid="menu-skills"]').count()).toBe(0);
+			expect(await page.locator('[data-testid="menu-mcp"]').count()).toBe(0);
+
+			/* Combined `/` menu: one popover with skill (./) + slash (/) rows */
+			const slashMenu = await page.evaluate(() => {
+				const menu = document.querySelector('[data-testid="combined-slash-menu"]');
+				if (!menu) return null;
+				const rows = Array.from(menu.querySelectorAll('[role="option"]')).map((row) => ({
+					prefix: row.querySelector('.ref-slash-menu-slash')?.textContent?.trim() ?? '',
+					label: row.querySelector('.ref-slash-menu-name-rest')?.textContent?.trim() ?? '',
+				}));
+				return {
+					menuCount: document.querySelectorAll('.ref-slash-menu').length,
+					rows,
+				};
+			});
+			expect(slashMenu).toBeTruthy();
+			expect(slashMenu!.menuCount).toBe(1);
+			expect(slashMenu!.rows[0]?.prefix).toBe('./');
+			expect(slashMenu!.rows.some((r) => r.prefix === '/')).toBe(true);
 		} finally {
 			await browser?.close();
 		}

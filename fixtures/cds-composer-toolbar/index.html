@@ -46,7 +46,7 @@
 		<div class="fixture-wrap">
 			<section data-testid="composer-idle">
 				<p class="fixture-label">
-					composer capsule idle — send uses IconArrowUp SVG at 16px (CDS size-4); CDS example path is →, Async keeps ↑
+					composer capsule idle — toolbar is + Add content (left) and clay send ↑ (right); no model pill / Thinking chip
 				</p>
 				<div
 					class="ref-capsule ref-capsule--stacked-chat"
@@ -58,31 +58,32 @@
 							class="ref-capsule-input ref-capsule-input--stacked-chat"
 							contenteditable="true"
 							data-testid="composer-input"
+							data-placeholder="Describe the task for steps and suggested edits... / for commands, @ for context"
 						></div>
 					</div>
 					<div class="ref-capsule-bar ref-capsule-bar--stacked" data-testid="composer-bar">
 						<div class="ref-capsule-bar-start">
-							<button type="button" class="ref-mode-chip ref-mode-chip--agent is-active" data-testid="mode-chip">
-								Agent
-							</button>
 							<button
 								type="button"
-								class="ref-model-pill"
-								data-cds="ModelPill"
-								data-testid="model-pill"
+								class="ref-add-content-btn"
+								data-cds="AddContentButton"
+								data-testid="add-content-btn"
 								aria-expanded="false"
+								aria-haspopup="menu"
 							>
-								<span class="ref-model-status-dot" data-testid="model-status-dot" aria-hidden></span>
-								<span class="ref-model-name">Codex</span>
-							</button>
-							<button
-								type="button"
-								class="ref-thinking-chip is-on"
-								data-cds="ThinkingChip"
-								data-testid="thinking-chip"
-								aria-pressed="true"
-							>
-								<span class="ref-thinking-chip-label">Thinking</span>
+								<svg
+									class="ref-add-content-btn-ico"
+									width="14"
+									height="14"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									aria-hidden="true"
+								>
+									<path d="M12 5v14M5 12h14" stroke-linecap="round" />
+								</svg>
+								<span class="ref-add-content-btn-label">Add content</span>
 							</button>
 						</div>
 						<div class="ref-capsule-bar-end">
@@ -104,6 +105,94 @@
 								</svg>
 							</button>
 						</div>
+					</div>
+				</div>
+			</section>
+
+			<section data-testid="add-content-menu-open">
+				<p class="fixture-label">Add content menu open — Image only (Skills via /; MCP in Settings → Tools &amp; MCPs)</p>
+				<div style="position: relative; min-height: 120px">
+					<button
+						type="button"
+						class="ref-add-content-btn"
+						data-cds="AddContentButton"
+						data-testid="add-content-btn-open"
+						aria-expanded="true"
+						aria-haspopup="menu"
+					>
+						<svg
+							class="ref-add-content-btn-ico"
+							width="14"
+							height="14"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							aria-hidden="true"
+						>
+							<path d="M12 5v14M5 12h14" stroke-linecap="round" />
+						</svg>
+						<span class="ref-add-content-btn-label">Add content</span>
+					</button>
+					<div
+						class="ref-plus-menu"
+						data-testid="add-content-menu"
+						role="menu"
+						aria-label="Add content"
+						style="position: absolute; left: 0; top: 40px; width: 280px"
+					>
+						<button type="button" class="ref-plus-menu-row ref-plus-menu-row--sub" role="menuitem" data-testid="menu-image">
+							<span class="ref-plus-menu-ico" aria-hidden="true">
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+									<rect x="3" y="5" width="18" height="14" rx="2"></rect>
+									<circle cx="8.5" cy="10" r="1.5" fill="currentColor" stroke="none"></circle>
+									<path d="M21 17l-5-5-4 4-2-2-4 4" stroke-linecap="round" stroke-linejoin="round"></path>
+								</svg>
+							</span>
+							<span class="ref-plus-menu-label">Image</span>
+						</button>
+					</div>
+				</div>
+			</section>
+
+			<section data-testid="slash-combined-menu">
+				<p class="fixture-label">Composer `/` combined menu — skills then slash commands (one popover)</p>
+				<div style="position: relative; min-height: 280px">
+					<div
+						class="ref-capsule ref-capsule--stacked-chat"
+						data-cds="ChatComposer"
+						style="max-width: 520px"
+					>
+						<div class="ref-composer-stacked-body">
+							<div class="ref-capsule-input ref-capsule-input--stacked-chat" data-testid="slash-composer-input">/</div>
+						</div>
+					</div>
+					<div
+						class="ref-slash-menu"
+						data-testid="combined-slash-menu"
+						role="listbox"
+						aria-label="Slash commands"
+						style="position: absolute; left: 12px; top: 72px; width: 360px; z-index: 20001"
+					>
+						<button type="button" class="ref-slash-menu-row is-active" role="option" aria-selected="true" data-testid="slash-row-skill">
+							<div class="ref-slash-menu-row-main">
+								<span class="ref-slash-menu-label">
+									<span class="ref-slash-menu-slash">./</span>
+									<span class="ref-slash-menu-name-rest">xlsx</span>
+								</span>
+								<kbd class="ref-slash-menu-kbd" aria-hidden>↵</kbd>
+							</div>
+							<div class="ref-slash-menu-desc">Spreadsheet Suite</div>
+						</button>
+						<button type="button" class="ref-slash-menu-row" role="option" aria-selected="false" data-testid="slash-row-cmd">
+							<div class="ref-slash-menu-row-main">
+								<span class="ref-slash-menu-label">
+									<span class="ref-slash-menu-slash">/</span>
+									<span class="ref-slash-menu-name-rest">create-skill</span>
+								</span>
+							</div>
+							<div class="ref-slash-menu-desc">Create a new skill</div>
+						</button>
 					</div>
 				</div>
 			</section>

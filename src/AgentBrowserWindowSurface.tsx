@@ -46,7 +46,7 @@ import {
 	type BrowserSidebarSettingsConfig,
 } from './browserSidebarConfig';
 
-type AgentRightSidebarView = 'git' | 'plan' | 'file' | 'team' | 'browser' | 'agents';
+type AgentRightSidebarView = 'git' | 'plan' | 'file' | 'browser' | 'agents';
 
 const BROWSER_HOME_URL = 'about:blank';
 const BROWSER_CAPTURE_DOCK_EXPANDED_KEY = 'async.browser.captureDock.expanded.v1';

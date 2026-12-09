@@ -102,7 +102,6 @@ export type UseThreadActionsParams = {
 	confirmDeleteTimerRef: MutableRefObject<ReturnType<typeof setTimeout> | null>;
 
 	// session clears
-	clearTeamSession: (id: string) => void;
 	clearAgentSession: (id: string) => void;
 
 	/** 后台仍在跑的 chat 流线程；切走时快照 streamingStore 用 */
@@ -201,7 +200,6 @@ export function useThreadActions(params: UseThreadActionsParams): UseThreadActio
 		confirmDeleteId,
 		setConfirmDeleteId,
 		confirmDeleteTimerRef,
-		clearTeamSession,
 		clearAgentSession,
 		ipcInFlightChatThreadIdRef,
 		offThreadStreamDraftsRef,
@@ -620,7 +618,6 @@ export function useThreadActions(params: UseThreadActionsParams): UseThreadActio
 			}
 			await shell.invoke('threads:delete', id, threadWorkspaceRoot ?? undefined);
 			clearPersistedAgentFileChanges(id);
-			clearTeamSession(id);
 			clearAgentSession(id);
 			planQuestionDismissedByThreadRef.current.delete(id);
 			await refreshThreads();
@@ -632,7 +629,6 @@ export function useThreadActions(params: UseThreadActionsParams): UseThreadActio
 			awaitingReply,
 			refreshThreads,
 			workspace,
-			clearTeamSession,
 			clearAgentSession,
 			clearStreamingToolPreviewNow,
 			resetLiveAgentBlocks,

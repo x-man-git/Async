@@ -2,10 +2,7 @@ import { useCallback, useEffect, type Dispatch, type SetStateAction } from 'reac
 import type { AppLocale } from '../i18n';
 import type { AppAppearanceSettings } from '../appearanceSettings';
 import type { ShellLayoutMode } from '../app/shellLayoutStorage';
-import type {
-	AgentCustomization,
-	TeamSettings,
-} from '../agentSettingsTypes';
+import type { AgentCustomization } from '../agentSettingsTypes';
 import type { BotIntegrationConfig } from '../botSettingsTypes';
 import type { McpServerConfig } from '../mcpTypes';
 import type {
@@ -36,7 +33,6 @@ export type UseSettingsPersistenceParams = {
 	enabledModelIds: string[];
 	thinkingByModelId: Record<string, ThinkingLevel>;
 	agentCustomization: AgentCustomization;
-	teamSettings: TeamSettings;
 	botIntegrations: BotIntegrationConfig[];
 	setBotIntegrations: Dispatch<SetStateAction<BotIntegrationConfig[]>>;
 	mcpServers: McpServerConfig[];
@@ -77,7 +73,6 @@ export function useSettingsPersistence(
 		enabledModelIds,
 		thinkingByModelId,
 		agentCustomization,
-		teamSettings,
 		botIntegrations,
 		setBotIntegrations,
 		mcpServers,
@@ -177,7 +172,6 @@ export function useSettingsPersistence(
 				shouldAvoidPermissionPrompts: agentCustomization.shouldAvoidPermissionPrompts,
 				memoryExtraction: agentCustomization.memoryExtraction,
 			},
-			team: teamSettings,
 			bots: { integrations: botIntegrations },
 			mcp: { servers: mcpServers },
 			ui: {
@@ -202,7 +196,6 @@ export function useSettingsPersistence(
 		agentCustomization,
 		locale,
 		mcpServers,
-		teamSettings,
 		botIntegrations,
 		appearanceSettings,
 		layoutMode,
