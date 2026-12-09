@@ -60,7 +60,8 @@
       }
     ],
     "asarUnpack": [
-      "**/*.node"
+      "**/*.node",
+      "**/node_modules/@openai/codex*/**"
     ],
     "win": {
       "icon": "resources/icons/icon.ico",

@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { resolveCodexBinary } from './resolveCodexBinary.js';
+import { mergeCodexSpawnEnv, resolveCodexBinary, type ResolvedCodexBinary } from './resolveCodexBinary.js';
 
 /**
  * Codex CLI auth (`codex login` / `codex logout`).
@@ -73,11 +73,14 @@ export function codexCliAuthArgs(command: CodexCliAuthCommand): string[] {
 	}
 }
 
-export function buildCodexCliAuthInvocation(command: CodexCliAuthCommand): { command: string; args: string[] } {
+export function buildCodexCliAuthInvocation(
+	command: CodexCliAuthCommand
+): { command: string; args: string[]; env?: ResolvedCodexBinary['env'] } {
 	const resolved = resolveCodexBinary();
 	return {
 		command: resolved.command,
 		args: [...resolved.argsPrefix, ...codexCliAuthArgs(command)],
+		...(resolved.env ? { env: resolved.env } : {}),
 	};
 }
 
@@ -273,7 +276,7 @@ function runCommand(
 		let child: ChildProcessWithoutNullStreams;
 		try {
 			child = spawn(invocation.command, invocation.args, {
-				env: process.env,
+				env: mergeCodexSpawnEnv(process.env, invocation.env),
 				stdio: ['pipe', 'pipe', 'pipe'],
 				windowsHide: true,
 			});
