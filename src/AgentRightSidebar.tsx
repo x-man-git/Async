@@ -36,13 +36,10 @@ import {
 import type { AgentFilePreviewState } from './hooks/useAgentFileReview';
 import { AgentGitScmChangedCards } from './GitScmVirtualLists';
 import { useAppShellChromeCore, useAppShellGit, useAppShellSettings } from './app/appShellContexts';
-import type { TeamSessionState } from './hooks/useTeamSession';
-import { TeamRoleWorkflowPanel } from './TeamRoleWorkflowPanel';
-import { buildTeamWorkflowItems } from './teamWorkflowItems';
 import { AgentSessionPanel } from './AgentSessionPanel';
 import type { AgentSessionState } from './hooks/useAgentSession';
 
-type AgentRightSidebarView = 'git' | 'plan' | 'file' | 'team' | 'browser' | 'agents';
+import type { AgentRightSidebarView } from './agentRightSidebarView';
 
 export type CommitAction = 'commit' | 'commit-push' | 'commit-pr';
 
@@ -92,10 +89,8 @@ export type AgentRightSidebarProps = {
 		action: CommitAction,
 		options: { includeUnstaged: boolean; isDraft: boolean; message: string }
 	) => Promise<{ ok: boolean; error?: string; prUrl?: string }>;
-	teamSession: TeamSessionState | null;
-	onSelectTeamExpert: (taskId: string) => void;
 	workspaceRoot: string | null;
-	onOpenTeamAgentFile: (
+	onOpenAgentFile: (
 		relPath: string,
 		revealLine?: number,
 		revealEndLine?: number,
@@ -1246,10 +1241,8 @@ export const AgentRightSidebar = memo(function AgentRightSidebar({
 	commitMsg,
 	setCommitMsg,
 	onCommit,
-	teamSession,
-	onSelectTeamExpert,
 	workspaceRoot,
-	onOpenTeamAgentFile,
+	onOpenAgentFile,
 	revertedPaths,
 	revertedChangeKeys,
 	agentSession,
@@ -1319,49 +1312,10 @@ export const AgentRightSidebar = memo(function AgentRightSidebar({
 				threadId={currentThreadId}
 				onClose={closeSidebar}
 				workspaceRoot={workspaceRoot}
-				onOpenAgentFile={onOpenTeamAgentFile}
+				onOpenAgentFile={onOpenAgentFile}
 				revertedPaths={revertedPaths}
 				revertedChangeKeys={revertedChangeKeys}
 			/>
-		);
-	} else if (view === 'team') {
-		const workflowItems = buildTeamWorkflowItems(teamSession);
-		content = (
-			<div className="ref-team-sidebar-shell">
-				<button
-					type="button"
-					className="ref-team-sidebar-close"
-					onClick={closeSidebar}
-					aria-label={t('common.close')}
-					title={t('common.close')}
-				>
-					<IconCloseSmall />
-				</button>
-				{workflowItems.length ? (
-					<div className="ref-team-right-sidebar-layout">
-						<TeamRoleWorkflowPanel
-							t={t}
-							session={teamSession}
-							selectedTaskId={teamSession?.selectedTaskId ?? null}
-							onSelectTask={onSelectTeamExpert}
-							layout="agent-sidebar"
-							isVisible={open && view === 'team'}
-							workspaceRoot={workspaceRoot}
-							onOpenAgentFile={onOpenTeamAgentFile}
-							revertedPaths={revertedPaths}
-							revertedChangeKeys={revertedChangeKeys}
-							allowAgentFileActions
-						/>
-					</div>
-				) : (
-					<div className="ref-team-sidebar-empty">
-						<div className="ref-agent-plan-status-main">
-							<div className="ref-agent-plan-status-title">{t('composer.mode.team')}</div>
-							<p className="ref-agent-plan-status-body">{t('settings.team.empty')}</p>
-						</div>
-					</div>
-				)}
-			</div>
 		);
 	} else {
 		content = (

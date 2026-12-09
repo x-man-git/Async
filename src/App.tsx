@@ -113,14 +113,12 @@ import { useThreadActions } from './hooks/useThreadActions';
 import { useComposerAttachments } from './hooks/useComposerAttachments';
 import { useSettingsPersistence } from './hooks/useSettingsPersistence';
 import { useAppShellSlices } from './hooks/useAppShellSlices';
-import { useTeamSessionActions } from './hooks/useTeamSessionActions';
 import { useAgentSessionActions } from './hooks/useAgentSessionActions';
 import { usePlanWizardActions } from './hooks/usePlanWizardActions';
 import { useAgentSidebarFilePreview } from './hooks/useAgentSidebarFilePreview';
-import { useTeamSession } from './hooks/useTeamSession';
 import { useAgentSession } from './hooks/useAgentSession';
 import type { AgentUserInputRequest } from './agentSessionTypes';
-import { buildTeamWorkflowItems } from './teamWorkflowItems';
+import type { AgentRightSidebarView } from './agentRightSidebarView';
 import { AppWorkspaceWelcome } from './app/AppWorkspaceWelcome';
 import { AgentAgentCenterColumn } from './app/AgentAgentCenterColumn';
 import type { ComposerAnchorSlot } from './ChatComposer';
@@ -173,7 +171,6 @@ const AgentBrowserWindowSurface = lazy(() =>
 );
 
 type LayoutMode = ShellLayoutMode;
-type AgentRightSidebarView = 'git' | 'plan' | 'file' | 'team' | 'browser' | 'agents';
 import { useI18n, normalizeLocale } from './i18n';
 import { hideBootSplash } from './bootSplash';
 import { diffCreatesNewFile, sameStringArray } from './appDiffUtils';
@@ -496,8 +493,6 @@ function AppMainWorkspaceInner() {
 		onStopMcpServer,
 		onRestartMcpServer,
 		applyLoadedSettings,
-		teamSettings,
-		setTeamSettings,
 		botIntegrations,
 		setBotIntegrations,
 	} = useAppShellSettings();
@@ -624,18 +619,6 @@ function AppMainWorkspaceInner() {
 		setStreaming,
 		setAwaitingReply,
 	} = useStreamingChat();
-	const {
-		applyTeamPayload,
-		getTeamSession,
-		setSelectedTask,
-		clearTeamSession,
-		clearPendingQuestion: clearTeamPendingQuestion,
-		clearPendingUserInput: clearTeamPendingUserInput,
-		abortTeamSession,
-		startTeamSession,
-		restoreTeamSession,
-		markTeamPlanProposalDecided,
-	} = useTeamSession();
 	const {
 		restoreAgentSession,
 		clearAgentSession,
@@ -768,11 +751,6 @@ function AppMainWorkspaceInner() {
 		flashComposerAttachErr,
 		resetComposerState,
 	} = useComposer();
-	useEffect(() => {
-		if (composerMode === 'team') {
-			setModelPickerOpen(false);
-		}
-	}, [composerMode]);
 
 	/** 切回仍在后台运行的线程时，恢复暂停态；若有离屏累积草稿则一并铺回 UI */
 	const restoreInFlightThreadUiIfNeeded = useCallback(
@@ -837,7 +815,6 @@ function AppMainWorkspaceInner() {
 		restoreAgentSession,
 		defaultModel,
 		composerMode,
-		teamSettings,
 		modelEntries,
 		resendFromUserIndex,
 		setResendFromUserIndex,
@@ -856,7 +833,6 @@ function AppMainWorkspaceInner() {
 		t,
 		clearAgentReviewForThread,
 		clearRootUserInputRequest,
-		startTeamSession,
 		clearPlanQuestion,
 		clearMistakeLimitRequest: () => setMistakeLimitRequest(null),
 		planBuildPendingMarkerRef,
@@ -904,7 +880,6 @@ function AppMainWorkspaceInner() {
 		loadMessages,
 		refreshThreads,
 		restoreAgentSession,
-		applyTeamPayload,
 		markThreadUnread: markAgentThreadUnread,
 	});
 
@@ -1001,26 +976,11 @@ function AppMainWorkspaceInner() {
 	);
 
 	const respondMistakeLimit = useCallback(
-		async (action: 'continue' | 'stop' | 'hint', hint?: string) => {
-			if (!shell) {
-				return;
-			}
-			const req = mistakeLimitRequest;
-			if (!req) {
-				return;
-			}
+		async (_action: 'continue' | 'stop' | 'hint', _hint?: string) => {
+			// Legacy consecutive-mistake gate was removed with the built-in agent loop.
 			setMistakeLimitRequest(null);
-			try {
-				await shell.invoke('agent:mistakeLimitRespond', {
-					recoveryId: req.recoveryId,
-					action,
-					hint: hint ?? '',
-				});
-			} catch {
-				/* ignore */
-			}
 		},
-		[shell, mistakeLimitRequest]
+		[]
 	);
 
 	useEffect(() => {
@@ -1577,9 +1537,6 @@ function AppMainWorkspaceInner() {
 			// 让 AgentFileChangesPanel 的撤销按钮按真实快照状态置灰。
 			void refreshRevertableSnapshots(threadId);
 			setRevertNotice(null);
-			if (extra?.teamSession && typeof extra.teamSession === 'object') {
-				restoreTeamSession(threadId, extra.teamSession as import('./hooks/useTeamSession').TeamSessionSnapshot);
-			}
 			if (extra?.agentSession && typeof extra.agentSession === 'object') {
 				restoreAgentSession(threadId, extra.agentSession as import('./agentSessionTypes').AgentSessionSnapshot);
 				if (shell) {
@@ -1587,7 +1544,7 @@ function AppMainWorkspaceInner() {
 				}
 			}
 		},
-		[restoreFileChangesState, restoreTeamSession, restoreAgentSession, refreshRevertableSnapshots, setRevertNotice, shell]
+		[restoreFileChangesState, restoreAgentSession, refreshRevertableSnapshots, setRevertNotice, shell]
 	);
 
 	useEffect(() => {
@@ -1868,7 +1825,6 @@ function AppMainWorkspaceInner() {
 		confirmDeleteId,
 		setConfirmDeleteId,
 		confirmDeleteTimerRef,
-		clearTeamSession,
 		clearAgentSession,
 		ipcInFlightChatThreadIdRef,
 		offThreadStreamDraftsRef,
@@ -2012,11 +1968,8 @@ function AppMainWorkspaceInner() {
 	onAbortRef.current = abortActiveStream;
 
 	const onAbort = useCallback(async () => {
-		if (currentId) {
-			abortTeamSession(currentId);
-		}
 		return onAbortRef.current();
-	}, [currentId, abortTeamSession]);
+	}, []);
 
 	// usePlanWizardActions 实际调用挪到下方 closeSettingsPage 解构之后
 
@@ -2044,7 +1997,6 @@ function AppMainWorkspaceInner() {
 		enabledModelIds,
 		thinkingByModelId,
 		agentCustomization,
-		teamSettings,
 		botIntegrations,
 		setBotIntegrations,
 		mcpServers,
@@ -2065,7 +2017,6 @@ function AppMainWorkspaceInner() {
 		t,
 		workspace,
 		currentIdRef,
-		composerMode,
 		awaitingReply,
 		layoutMode,
 		agentRightSidebarView,
@@ -2082,9 +2033,6 @@ function AppMainWorkspaceInner() {
 		setPlanFileRelPath,
 		setEditorPlanReviewDismissed,
 		getLatestAgentPlan,
-		getTeamSession,
-		clearTeamPendingQuestion,
-		clearTeamPendingUserInput,
 		rootUserInputRequestsByThread,
 		clearRootUserInputRequest,
 		setAgentRightSidebarView,
@@ -2350,33 +2298,20 @@ function AppMainWorkspaceInner() {
 		void line;
 	}, []);
 
-	const teamSession = useMemo(() => getTeamSession(currentId), [getTeamSession, currentId]);
 	const agentSession = useMemo(() => getAgentSession(currentId), [getAgentSession, currentId]);
 	const activePlanQuestion = useMemo(
-		() =>
-			resendFromUserIndex !== null
-				? null
-				: composerMode === 'team'
-					? teamSession?.pendingQuestion ?? planQuestion
-					: planQuestion,
-		[composerMode, teamSession, planQuestion, resendFromUserIndex]
+		() => (resendFromUserIndex !== null ? null : planQuestion),
+		[planQuestion, resendFromUserIndex]
 	);
 	const activeUserInputRequest = useMemo(
 		() =>
 			resendFromUserIndex !== null
 				? null
-				: composerMode === 'team'
-					? teamSession?.pendingUserInput ?? null
-					: currentId
-						? rootUserInputRequestsByThread[currentId] ?? null
-						: null,
-		[composerMode, currentId, resendFromUserIndex, rootUserInputRequestsByThread, teamSession]
+				: currentId
+					? rootUserInputRequestsByThread[currentId] ?? null
+					: null,
+		[currentId, resendFromUserIndex, rootUserInputRequestsByThread]
 	);
-	const hasActiveTeamSidebarContent = useMemo(
-		() => composerMode === 'team' && buildTeamWorkflowItems(teamSession).length > 0,
-		[composerMode, teamSession]
-	);
-
 	const agentPlanSidebarAutopenRef = useRef(false);
 
 	useEffect(() => {
@@ -2398,12 +2333,6 @@ function AppMainWorkspaceInner() {
 		}
 	}, [agentRightSidebarView, hasAgentPlanSidebarContent]);
 
-	useEffect(() => {
-		if (agentRightSidebarView === 'team' && !hasActiveTeamSidebarContent) {
-			setAgentRightSidebarOpen(false);
-			setAgentRightSidebarView(hasAgentPlanSidebarContent ? 'plan' : 'git');
-		}
-	}, [agentRightSidebarView, hasActiveTeamSidebarContent, hasAgentPlanSidebarContent]);
 
 	useEffect(() => {
 		if (!workspace && agentFilePreview) {
@@ -2828,14 +2757,6 @@ function AppMainWorkspaceInner() {
 			setPlanQuestionRequestId(null);
 			return;
 		}
-		/* Team 模式：澄清题由 IPC plan_question_request 驱动，勿按 Plan 逻辑清空 */
-		if (composerMode === 'team') {
-			if (resendFromUserIndex !== null) {
-				setPlanQuestion(null);
-				setPlanQuestionRequestId(null);
-			}
-			return;
-		}
 		if (composerMode !== 'plan') {
 			if (resendFromUserIndex !== null || !planQuestionRequestId) {
 				setPlanQuestion(null);
@@ -2958,8 +2879,6 @@ function AppMainWorkspaceInner() {
 				return t('composer.placeholder.ask');
 			case 'plan':
 				return t('composer.placeholder.plan');
-			case 'team':
-				return t('composer.placeholder.team');
 			case 'debug':
 				return t('composer.placeholder.debug');
 			case 'agent':
@@ -2975,8 +2894,6 @@ function AppMainWorkspaceInner() {
 				return t('composer.followup.ask');
 			case 'plan':
 				return t('composer.followup.plan');
-			case 'team':
-				return t('composer.followup.team');
 			case 'debug':
 				return t('composer.followup.debug');
 			case 'agent':
@@ -2993,15 +2910,6 @@ function AppMainWorkspaceInner() {
 		}
 	};
 
-	const { onSelectTeamTask, onTeamPlanApprove, onTeamPlanReject } = useTeamSessionActions({
-		shell,
-		currentId,
-		layoutMode,
-		setSelectedTask,
-		markTeamPlanProposalDecided,
-		setAgentRightSidebarView,
-		setAgentRightSidebarOpen,
-	});
 
 	const {
 		onSelectAgentSession,
@@ -3500,12 +3408,8 @@ function AppMainWorkspaceInner() {
 		scrollMessagesToBottom,
 		scheduleMessagesScrollToBottom,
 		agentPlanSummaryCard,
-		teamSession,
 		agentSession,
 		onSelectAgentSession,
-		onSelectTeamExpert: onSelectTeamTask,
-		onTeamPlanApprove,
-		onTeamPlanReject,
 	});
 
 
@@ -3546,10 +3450,8 @@ function AppMainWorkspaceInner() {
 		commitMsg,
 		setCommitMsg,
 		onCommit,
-		teamSession,
-		onSelectTeamExpert: onSelectTeamTask,
 		workspaceRoot: workspace,
-		onOpenTeamAgentFile: onAgentConversationOpenFile,
+		onOpenAgentFile: onAgentConversationOpenFile,
 		revertedPaths: revertedFiles,
 		revertedChangeKeys,
 		agentSession,
@@ -3703,8 +3605,6 @@ function AppMainWorkspaceInner() {
 			onPickDefaultModel: (id) => void onPickDefaultModel(id),
 			agentCustomization: mergedAgentCustomization,
 			onChangeAgentCustomization: onChangeMergedAgentCustomization,
-			teamSettings,
-			onChangeTeamSettings: setTeamSettings,
 			botIntegrations,
 			onChangeBotIntegrations,
 			onPersistLanguage: (loc) => void onPersistLanguage(loc),
@@ -3736,8 +3636,6 @@ function AppMainWorkspaceInner() {
 			onPickDefaultModel,
 			mergedAgentCustomization,
 			onChangeMergedAgentCustomization,
-			teamSettings,
-			setTeamSettings,
 			botIntegrations,
 			setBotIntegrations,
 			onPersistLanguage,

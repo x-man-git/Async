@@ -19,7 +19,6 @@ import {
 	isPluginImportedCommand,
 	isPluginImportedSkill,
 	mergeSkillsBySlug,
-	type TeamSettings,
 	type AgentCustomization,
 	type AgentRule,
 	type AgentSkill,
@@ -29,7 +28,6 @@ import type { BotIntegrationConfig } from '../botSettingsTypes';
 import { coerceThinkingByModelId, type ThinkingLevel } from '../ipcTypes';
 import type { ModelPickerItem } from '../ModelPickerDropdown';
 import type { TFunction } from '../i18n';
-import { normalizeTeamSettings } from '../teamPresetCatalog';
 import { EMPTY_PLUGIN_RUNTIME_STATE, type PluginRuntimeState } from '../pluginRuntimeTypes';
 
 /* ── Project agent slice ── */
@@ -65,7 +63,6 @@ export type LoadedSettingsSnapshot = {
 		thinkingByModelId?: Record<string, unknown>;
 	};
 	agent?: AgentCustomization;
-	team?: TeamSettings;
 	bots?: {
 		integrations?: BotIntegrationConfig[];
 	};
@@ -101,9 +98,6 @@ export function useSettings(
 	// ── MCP ──
 	const [mcpServers, setMcpServers] = useState<McpServerConfig[]>([]);
 	const [mcpStatuses, setMcpStatuses] = useState<McpServerStatus[]>([]);
-	const [teamSettings, setTeamSettings] = useState<TeamSettings>({
-		...normalizeTeamSettings(undefined),
-	});
 	const [botIntegrations, setBotIntegrations] = useState<BotIntegrationConfig[]>([]);
 
 	// ── Settings page UI ──
@@ -295,7 +289,6 @@ export function useSettings(
 			memoryExtraction: ag?.memoryExtraction !== undefined ? { ...ag.memoryExtraction } : undefined,
 		});
 
-		setTeamSettings(normalizeTeamSettings(st?.team));
 		setBotIntegrations(Array.isArray(st?.bots?.integrations) ? st!.bots!.integrations : []);
 	}, []);
 
@@ -425,7 +418,6 @@ export function useSettings(
 		// MCP
 		mcpServers, setMcpServers,
 		mcpStatuses, setMcpStatuses,
-		teamSettings, setTeamSettings,
 		botIntegrations, setBotIntegrations,
 		// Settings page
 		settingsPageOpen, setSettingsPageOpen,

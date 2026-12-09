@@ -1036,20 +1036,16 @@ export const messagesEn: Record<string, string> = {
 		'Ask or read code—won’t change the repo unless you ask… / for commands, @ for context',
 	'composer.placeholder.plan':
 		'Plan and design before implementation… / for commands, @ for context',
-	'composer.placeholder.team':
-		'Collaborate with your specialist team to deliver end-to-end… / for commands, @ for context',
 	'composer.placeholder.debug':
 		'Describe symptoms, errors, and repro steps… / for commands, @ for context',
 	'composer.placeholder.agent':
 		'Describe the task for steps and suggested edits… / for commands, @ for context',
 	'composer.followup.ask': 'Ask, / for commands, @ for context',
 	'composer.followup.plan': 'Plan, / for commands, @ for context',
-	'composer.followup.team': 'Team, / for commands, @ for context',
 	'composer.followup.debug': 'Debug, / for commands, @ for context',
 	'composer.followup.default': 'Build, / for commands, @ for context',
 	'composer.mode.agent': 'Agent',
 	'composer.mode.plan': 'Plan',
-	'composer.mode.team': 'Team',
 	'composer.mode.debug': 'Debug',
 	'composer.mode.ask': 'Ask',
 	'composer.plusMenuAria': 'Add & mode',
@@ -1129,7 +1125,6 @@ export const messagesEn: Record<string, string> = {
 	'settings.nav.plugins': 'Plugins',
 	'settings.nav.rules': 'Rules, Skills, Subagents',
 	'settings.nav.tools': 'Tools & MCPs',
-	'settings.nav.team': 'Team',
 	'settings.nav.hooks': 'Hooks',
 	'settings.nav.indexing': 'Project Memory',
 	'settings.nav.autoUpdate': 'Auto Update',
@@ -2192,7 +2187,6 @@ export const messagesEn: Record<string, string> = {
 	// settings nav
 	'settings.nav.editor': 'Editor',
 	'settings.title.editor': 'Editor',
-	'settings.title.team': 'Team',
 	'settings.title.indexing': 'Project memory',
 	'settings.title.usage': 'Statistics & Usage',
 	'settings.team.lead': 'Define specialist Team roles for Team mode.',

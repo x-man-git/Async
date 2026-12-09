@@ -32,9 +32,6 @@ import { SubagentScopeDialog } from './SubagentScopeDialog';
 import { ToolApprovalInlineCard, type ToolApprovalPayload } from './ToolApprovalCard';
 import { AgentMistakeLimitDialog, type MistakeLimitPayload } from './AgentMistakeLimitDialog';
 import { PlanReviewPanel } from './PlanReviewPanel';
-import { TeamPlanReviewPanel } from './TeamPlanReviewPanel';
-import { TeamPlanRevisionCard } from './TeamPlanRevisionCard';
-import { TeamRoleAvatar } from './TeamRoleAvatar';
 import { UserMessageRich } from './UserMessageRich';
 import { AssistantMessageHeader } from './cds/chat/AssistantMessageHeader';
 import { formatMessageTimeLabel } from './cds/chat/formatMessageTime';
@@ -76,10 +73,8 @@ import { extractTodosFromLiveBlocks } from './liveAgentBlocks';
 import { IconArrowDown, IconChevron, IconDoc } from './icons';
 import { type ParsedPlan, type PlanQuestion } from './planParser';
 import { type ChatMessage } from './threadTypes';
-import type { TeamSessionState } from './hooks/useTeamSession';
 import type { AgentLifecycleStatus, AgentUserInputRequest } from './agentSessionTypes';
 import type { AgentSessionState } from './hooks/useAgentSession';
-import { buildTeamConversationTimeline } from './teamChatTimeline';
 import {
 	filterDuplicateSubAgentReplies,
 	subAgentCardBodyLabel,
@@ -183,12 +178,8 @@ export type AgentChatPanelProps = {
 	) => void;
 	scheduleMessagesScrollToBottom: () => void;
 	agentPlanSummaryCard: ReactNode;
-	teamSession: TeamSessionState | null;
-	onSelectTeamExpert: (taskId: string) => void;
 	agentSession: AgentSessionState | null;
 	onSelectAgentSession: (agentId: string | null) => void;
-	onTeamPlanApprove: (proposalId: string, feedback?: string) => void;
-	onTeamPlanReject: (proposalId: string, feedback?: string) => void;
 	onChatPanelDropFiles: (files: File[]) => Promise<void>;
 };
 
@@ -241,12 +232,6 @@ function expandStartIndexByPixelBudget(
 	return newStart;
 }
 
-function sanitizeTeamCriteria(criteria?: readonly string[]): string[] {
-	if (!criteria || criteria.length === 0) {
-		return [];
-	}
-	return criteria.map((item) => String(item ?? '').trim()).filter(Boolean);
-}
 
 function agentStatusLabel(t: TFunction, status: AgentLifecycleStatus): string {
 	switch (status) {
@@ -351,12 +336,8 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 	scrollMessagesToBottom,
 	scheduleMessagesScrollToBottom,
 	agentPlanSummaryCard,
-	teamSession,
-	onSelectTeamExpert,
 	agentSession,
 	onSelectAgentSession,
-	onTeamPlanApprove,
-	onTeamPlanReject,
 	onChatPanelDropFiles,
 }: AgentChatPanelProps) {
 	const streamingToolPreview = useStreamingToolPreview();
@@ -371,7 +352,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 	);
 	const persistedMessageCount = chatVisiblePersistedMessages.length;
 	const displayMessages = useMemo<ChatMessage[]>(() => {
-		if (composerMode === 'team' && awaitingReply && streaming === '') {
+		if (false && awaitingReply && streaming === '') {
 			return chatVisiblePersistedMessages;
 		}
 		if (!awaitingReply && streaming === '') {
@@ -402,74 +383,8 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 		}
 		return idx;
 	}, [displayMessages, latestUserMessageIndex]);
-	const teamConversationTimeline = useMemo(
-		() =>
-			teamSession && composerMode === 'team' && hasConversation
-				? buildTeamConversationTimeline(teamSession, displayMessages)
-				: null,
-		[teamSession, composerMode, hasConversation, displayMessages]
-	);
-	const shouldRenderCurrentTeamLeaderRow = useMemo(() => {
-		if (!teamSession || composerMode !== 'team' || !hasConversation) {
-			return false;
-		}
-		const workflow = teamSession.leaderWorkflow;
-		const content = teamConversationTimeline?.currentLeaderMessage ?? teamSession.leaderMessage ?? '';
-		const lastAssistantContent =
-			[...displayMessages].reverse().find((message) => message.role === 'assistant')?.content?.trim() || '';
-		const hasLiveBlocks = (workflow?.liveBlocks.blocks.length ?? 0) > 0;
-		const isBootstrapping = awaitingReply && !workflow && !content.trim();
-		const isWorking = Boolean(workflow?.awaitingReply) || isBootstrapping;
-		const hideAsDuplicateTerminalReply =
-			teamSession.phase === 'delivering' &&
-			teamSession.tasks.length === 0 &&
-			lastAssistantContent.length > 0 &&
-			lastAssistantContent === content.trim();
-		if (!content.trim() && !isWorking && !hasLiveBlocks) {
-			return false;
-		}
-		if (hideAsDuplicateTerminalReply) {
-			return false;
-		}
-		return true;
-	}, [
-		teamSession,
-		composerMode,
-		hasConversation,
-		teamConversationTimeline,
-		displayMessages,
-		awaitingReply,
-	]);
-	const hasTeamSupplementalRows =
-		(teamConversationTimeline?.entries.length ?? 0) > 0 || shouldRenderCurrentTeamLeaderRow;
-	const teamLiveReplyMeta = useMemo(() => {
-		if (!teamSession || composerMode !== 'team' || !hasConversation) {
-			return {
-				isLive: false,
-				hasNarrativeContent: false,
-				hasLiveBlocks: false,
-				hasStreamingThinking: false,
-			};
-		}
-		const workflow = teamSession.leaderWorkflow;
-		const currentLeaderMessage = teamConversationTimeline?.currentLeaderMessage?.trim() ?? '';
-		const hasLiveBlocks = (workflow?.liveBlocks.blocks.length ?? 0) > 0;
-		const hasStreamingThinking = Boolean(workflow?.streamingThinking?.trim());
-		const hasNarrativeContent = currentLeaderMessage.length > 0;
-		return {
-			isLive:
-				awaitingReply ||
-				Boolean(workflow?.awaitingReply) ||
-				hasLiveBlocks ||
-				hasStreamingThinking,
-			hasNarrativeContent,
-			hasLiveBlocks,
-			hasStreamingThinking,
-		};
-	}, [teamSession, composerMode, hasConversation, teamConversationTimeline, awaitingReply]);
-	const shouldUseStableTeamLiveLayout =
-		composerMode === 'team' &&
-		teamLiveReplyMeta.isLive;
+	const hasTeamSupplementalRows = false;
+	const shouldUseStableTeamLiveLayout = false;
 	const subAgentTaskCards = useMemo(() => {
 		if (resendFromUserIndex !== null) {
 			return null;
@@ -789,16 +704,6 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 			})
 			.filter((row): row is MeasuredTurnFocusRow => row != null);
 	}, [messagesTrackRef, messagesViewportRef]);
-	const notifyTeamCardLayoutChange = useCallback(() => {
-		setLayoutMeasureVersion((version) => version + 1);
-		scheduleMessagesScrollToBottom();
-		window.requestAnimationFrame(() => {
-			scheduleMessagesScrollToBottom();
-			window.requestAnimationFrame(() => {
-				scheduleMessagesScrollToBottom();
-			});
-		});
-	}, [scheduleMessagesScrollToBottom]);
 	const notifyPreflightLayoutChange = useCallback(() => {
 		setLayoutMeasureVersion((version) => version + 1);
 		if (!pinnedToBottomRef.current) {
@@ -1160,7 +1065,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 			stickyEnabled,
 		});
 		const shouldSuppressPinnedTeamSticky =
-			composerMode === 'team' &&
+			false &&
 			isAtBottom &&
 			effectiveActiveTurnSpacerPx > 0 &&
 			nextStickyIndex === latestTurnStartUserIndex;
@@ -1262,44 +1167,6 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 	}, [hasConversation, conversationRenderKey, messagesViewportRef, messagesTrackRef]);
 
 	/**
-	 * Team 时间线（plan proposal / revision / 角色卡 / leader workflow）并不完全依赖
-	 * `displayMessages.length` 驱动。像方案评审卡这类大容器首次插入时，仍需要显式补一次
-	 * “follow output” 调度，才能稳住自动置底。
-	 */
-	useLayoutEffect(() => {
-		if (
-			!hasConversation ||
-			composerMode !== 'team' ||
-			!teamSession ||
-			teamLiveReplyMeta.isLive
-		) {
-			return;
-		}
-		scheduleMessagesScrollToBottom();
-		let raf2 = 0;
-		const raf1 = window.requestAnimationFrame(() => {
-			scheduleMessagesScrollToBottom();
-			raf2 = window.requestAnimationFrame(() => {
-				scheduleMessagesScrollToBottom();
-			});
-		});
-		return () => {
-			window.cancelAnimationFrame(raf1);
-			if (raf2 !== 0) {
-				window.cancelAnimationFrame(raf2);
-			}
-		};
-	}, [
-		hasConversation,
-		composerMode,
-		conversationRenderKey,
-		teamConversationTimeline?.entries,
-		shouldRenderCurrentTeamLeaderRow,
-		teamLiveReplyMeta.isLive,
-		scheduleMessagesScrollToBottom,
-	]);
-
-	/**
 	 * 构造 assistant row 与 user 气泡之间的「过程区」props（live thought + 是否 streaming）。
 	 * 提取为内部函数，供 messageNodeAtIndex 与构建 preflight row 时复用。
 	 */
@@ -1309,7 +1176,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 		const stAt = streamStartedAtRef.current;
 		const ftAt = firstTokenAtRef.current;
 		const showLiveThought =
-			isLast && m.role === 'assistant' && awaitingReply && composerMode !== 'team';
+			isLast && m.role === 'assistant' && awaitingReply && true;
 		const agentOrPlanStreaming =
 			(composerMode === 'agent' || composerMode === 'plan') && awaitingReply && isLast;
 		const frozenSec =
@@ -1519,7 +1386,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 	): ChatRenderRow | null => {
 		const m = displayMessages[assistantIdx];
 		if (!m || m.role !== 'assistant') return null;
-		if (composerMode === 'team' || composerMode === 'ask' || composerMode === 'debug') return null;
+		if (composerMode === 'ask' || composerMode === 'debug') return null;
 		if (isChatAssistantErrorLine(m.content, t)) return null;
 		const useAgentSplit =
 			composerMode === 'plan' ||
@@ -1673,322 +1540,15 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 		return rows;
 	};
 
-	const buildTeamLeaderRow = (
-		turnOwnerUserIndex: number | null,
-		contentOverride?: string
-	): ChatRenderRow | null => {
-		if (!teamSession || composerMode !== 'team' || !hasConversation) {
-			return null;
-		}
-		const workflow = teamSession.leaderWorkflow;
-		const content = contentOverride ?? teamSession.leaderMessage ?? '';
-		const lastAssistantContent =
-			[...displayMessages].reverse().find((message) => message.role === 'assistant')?.content?.trim() || '';
-		const hasLiveBlocks = (workflow?.liveBlocks.blocks.length ?? 0) > 0;
-		const isBootstrapping = awaitingReply && !workflow && !content.trim();
-		const isWorking = Boolean(workflow?.awaitingReply) || isBootstrapping;
-		const hideAsDuplicateTerminalReply =
-			teamSession.phase === 'delivering' &&
-			teamSession.tasks.length === 0 &&
-			lastAssistantContent.length > 0 &&
-			lastAssistantContent === content.trim();
-		if (!content.trim() && !isWorking && !hasLiveBlocks) {
-			return null;
-		}
-		if (hideAsDuplicateTerminalReply) {
-			return null;
-		}
-		const liveThoughtMeta =
-			isWorking || workflow?.streamingThinking
-				? {
-						phase: (workflow?.streaming?.trim() ||
-						(workflow?.liveBlocks?.blocks.some(
-							(b) => b.type === 'text' && typeof b.text === 'string' && b.text.trim().length > 0
-						) ??
-							false)
-							? 'streaming'
-							: 'thinking') as 'thinking' | 'streaming' | 'done',
-						elapsedSeconds: 0,
-						streamingThinking: workflow?.streamingThinking ?? '',
-						tokenUsage: workflow?.lastTurnUsage ?? null,
-					}
-				: null;
-		const rowId = `row-${conversationRenderKey}-team-leader`;
-
-		return {
-			key: rowId,
-			rowId,
-			messageIndex: null,
-			turnOwnerUserIndex,
-			isTurnStart: false,
-			stickyUserIndex: null,
-			className: 'ref-msg-row-measure ref-msg-row-measure--team-leader',
-			dataContentBottom: true,
-			content: (
-				<div
-					data-cds="AssistantMessage"
-					className="ref-msg-slot ref-msg-slot--assistant cds-assistant-message"
-				>
-					<div className="ref-msg-assistant-body cds-assistant-message-body">
-						<AssistantMessageHeader modelName="Codex" timeLabel={formatMessageTimeLabel(Date.now())} />
-						<ChatMarkdown
-							content={content}
-							agentUi
-							workspaceRoot={workspace}
-							onOpenAgentFile={onOpenAgentConversationFile}
-							onRunCommand={onRunCommand}
-							showAgentWorking={isWorking}
-							hidePendingActivityTextCluster
-							liveAgentBlocksState={workflow?.liveBlocks ?? null}
-							liveThoughtMeta={liveThoughtMeta}
-							revertedPaths={revertedFiles}
-							revertedChangeKeys={revertedChangeKeys}
-							skipPlanTodo
-							typewriter={isWorking}
-						/>
-						{!isWorking ? <MessageActions text={content} /> : null}
-					</div>
-				</div>
-			),
-		};
-	};
-
-	const buildHistoricalTeamLeaderRow = (
-		turnOwnerUserIndex: number | null,
-		content: string,
-		rowKey: string
-	): ChatRenderRow => {
-		const rowId = `row-${conversationRenderKey}-${rowKey}`;
-		return {
-			key: rowId,
-			rowId,
-			messageIndex: null,
-			turnOwnerUserIndex,
-			isTurnStart: false,
-			stickyUserIndex: null,
-			className: 'ref-msg-row-measure ref-msg-row-measure--team-leader',
-			dataContentBottom: true,
-			content: (
-				<div
-					data-cds="AssistantMessage"
-					className="ref-msg-slot ref-msg-slot--assistant cds-assistant-message"
-				>
-					<div className="ref-msg-assistant-body cds-assistant-message-body">
-						<AssistantMessageHeader modelName="Codex" timeLabel={formatMessageTimeLabel(Date.now())} />
-						<ChatMarkdown
-							content={content}
-							agentUi
-							workspaceRoot={workspace}
-							onOpenAgentFile={onOpenAgentConversationFile}
-							onRunCommand={onRunCommand}
-							hidePendingActivityTextCluster
-							revertedPaths={revertedFiles}
-							revertedChangeKeys={revertedChangeKeys}
-							skipPlanTodo
-						/>
-						<MessageActions text={content} />
-					</div>
-				</div>
-			),
-		};
-	};
-
-	const buildTeamTaskRow = (
-		turnOwnerUserIndex: number | null,
-		item: {
-			id: string;
-			roleType: Parameters<typeof TeamRoleAvatar>[0]['roleType'];
-			expertAssignmentKey?: string;
-			expertId?: string;
-			roleKind: 'specialist' | 'reviewer';
-			expertName: string;
-			description: string;
-			acceptanceCriteria?: string[];
-			status: 'pending' | 'in_progress' | 'completed' | 'failed' | 'revision';
-		}
-	): ChatRenderRow => {
-		const criteria = sanitizeTeamCriteria(item.acceptanceCriteria);
-		const rowId = `row-${conversationRenderKey}-team-item-${item.id}`;
-		return {
-			key: rowId,
-			rowId,
-			messageIndex: null,
-			turnOwnerUserIndex,
-			isTurnStart: false,
-			stickyUserIndex: null,
-			className: 'ref-msg-row-measure ref-msg-row-measure--team-item',
-			dataContentBottom: true,
-			content: (
-				<div data-cds="AssistantMessage" className="ref-msg-slot ref-msg-slot--assistant ref-msg-slot--team-item cds-assistant-message">
-					<button
-						type="button"
-						className={`ref-team-timeline-item ${teamSession?.selectedTaskId === item.id ? 'is-active' : ''}`}
-						onClick={() => onSelectTeamExpert(item.id)}
-					>
-						<TeamRoleAvatar
-							roleType={item.roleType}
-							assignmentKey={item.expertAssignmentKey ?? item.expertId}
-						/>
-						<span className="ref-team-timeline-item-copy">
-							<span className="ref-team-timeline-item-meta">{t(`team.timeline.role.${item.roleKind}`)}</span>
-							<span className="ref-team-timeline-item-title">{item.expertName}</span>
-							<span className="ref-team-timeline-item-body">{item.description}</span>
-							{criteria.length > 0 ? (
-								<ul className="ref-team-timeline-item-criteria">
-									{criteria.map((criterion, idx) => (
-										<li key={idx}>{criterion}</li>
-									))}
-								</ul>
-							) : null}
-						</span>
-						<span className={`ref-team-expert-status ref-team-expert-status--${item.status}`}>
-							{item.status === 'in_progress' ? <span className="ref-team-pulse" /> : null}
-							{t(`team.timeline.status.${item.status}`)}
-						</span>
-					</button>
-				</div>
-			),
-		};
-	};
-
-	const buildTeamTimelineRows = (): ChatRenderRow[] => {
-		const nodes = buildFlatMessageRows();
-		if (!teamSession || composerMode !== 'team' || !hasConversation || !teamConversationTimeline) {
-			return nodes;
-		}
-		const teamTimeline = teamConversationTimeline;
-		const turnOwnerUserIndex = latestUserMessageIndex;
-		const timelineRows = teamTimeline.entries.map((entry) => {
-			if (entry.kind === 'leader_message') {
-				return buildHistoricalTeamLeaderRow(turnOwnerUserIndex, entry.content, entry.id);
-			}
-			if (entry.kind === 'plan_proposal') {
-				const rowId = `row-${conversationRenderKey}-${entry.id}`;
-				return (
-					{
-						key: rowId,
-						rowId,
-						messageIndex: null,
-						turnOwnerUserIndex,
-						isTurnStart: false,
-						stickyUserIndex: null,
-						className: 'ref-msg-row-measure ref-msg-row-measure--team-plan',
-						dataContentBottom: true,
-						content: (
-							<div data-cds="AssistantMessage" className="ref-msg-slot ref-msg-slot--assistant ref-msg-slot--team-plan cds-assistant-message">
-								<TeamPlanReviewPanel
-									proposal={entry.proposal}
-									hideSummary={entry.hideSummary}
-									onApprove={(fb) => onTeamPlanApprove(entry.proposal.proposalId, fb)}
-									onReject={(fb) => onTeamPlanReject(entry.proposal.proposalId, fb)}
-									onHeightMayChange={notifyTeamCardLayoutChange}
-								/>
-							</div>
-						),
-					}
-				);
-			}
-			if (entry.kind === 'plan_revision') {
-				const rowId = `row-${conversationRenderKey}-${entry.id}`;
-				return (
-					{
-						key: rowId,
-						rowId,
-						messageIndex: null,
-						turnOwnerUserIndex,
-						isTurnStart: false,
-						stickyUserIndex: null,
-						className: 'ref-msg-row-measure ref-msg-row-measure--team-plan',
-						dataContentBottom: true,
-						content: (
-							<div data-cds="AssistantMessage" className="ref-msg-slot ref-msg-slot--assistant ref-msg-slot--team-plan cds-assistant-message">
-								<TeamPlanRevisionCard
-									revision={entry.revision}
-									onHeightMayChange={notifyTeamCardLayoutChange}
-								/>
-							</div>
-						),
-					}
-				);
-			}
-			return buildTeamTaskRow(turnOwnerUserIndex, entry.item);
-		});
-		const hasTrailingAssistantRow =
-			lastAssistantMessageIndex === displayMessages.length - 1 &&
-			lastAssistantMessageIndex >= messageStartIndex &&
-			displayMessages[displayMessages.length - 1]?.role === 'assistant';
-		const liveLeaderContent =
-			hasTrailingAssistantRow && lastAssistantMessageIndex >= 0
-				? displayMessages[lastAssistantMessageIndex]?.content ?? teamTimeline.currentLeaderMessage
-				: teamTimeline.currentLeaderMessage;
-		const currentLeaderRow = buildTeamLeaderRow(
-			turnOwnerUserIndex,
-			liveLeaderContent
-		);
-		const leaderWorkflow = teamSession.leaderWorkflow;
-		const isLiveTeamReply =
-			awaitingReply ||
-			Boolean(leaderWorkflow?.awaitingReply) ||
-			(leaderWorkflow?.liveBlocks.blocks.length ?? 0) > 0 ||
-			Boolean(leaderWorkflow?.streamingThinking);
-		const shouldKeepLiveLeaderAtBottom =
-			teamSession.phase === 'synthesizing' ||
-			teamSession.phase === 'delivering';
-		const isTrailingDeliveryMessage =
-			!awaitingReply &&
-			hasTrailingAssistantRow;
-
-		if (isLiveTeamReply) {
-			if (hasTrailingAssistantRow && nodes.length > 0) {
-				nodes.pop();
-			}
-			if (shouldKeepLiveLeaderAtBottom) {
-				nodes.push(...timelineRows);
-				if (currentLeaderRow) {
-					nodes.push(currentLeaderRow);
-				}
-				return nodes;
-			}
-			if (currentLeaderRow) {
-				nodes.push(currentLeaderRow);
-			}
-			nodes.push(...timelineRows);
-			return nodes;
-		}
-
-		if (isTrailingDeliveryMessage) {
-			const trailingAssistant = nodes.length > 0 ? nodes.pop() ?? null : null;
-			nodes.push(...timelineRows);
-			if (currentLeaderRow) {
-				nodes.push(currentLeaderRow);
-			}
-			if (trailingAssistant) {
-				nodes.push(trailingAssistant);
-			}
-			return nodes;
-		}
-
-		nodes.push(...timelineRows);
-		if (currentLeaderRow) {
-			nodes.push(currentLeaderRow);
-		}
-		return nodes;
-	};
-
-	const renderedChatRows =
-		composerMode === 'team' ? buildTeamTimelineRows() : buildFlatMessageRows();
+	const renderedChatRows = buildFlatMessageRows();
 	renderRowsRef.current = renderedChatRows;
 	const renderedChatRowNodes = renderedChatRows.map((row) => {
 		const isStickyRow =
 			row.stickyUserIndex != null && row.stickyUserIndex === stickyUserIndex;
-		const stickyModeClass =
-			isStickyRow && composerMode === 'team'
-				? ' ref-msg-sticky-user-wrap--team'
-				: '';
 		return (
 			<div
 				key={row.key}
-				className={`${row.className}${isStickyRow ? ' ref-msg-sticky-user-wrap' : ''}${stickyModeClass}`}
+				className={`${row.className}${isStickyRow ? ' ref-msg-sticky-user-wrap' : ''}`}
 				style={
 					isStickyRow
 						? ({ '--ref-sticky-user-top': `${stickyUserTopPx}px` } as CSSProperties)
@@ -2193,7 +1753,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 				/>
 			) : null}
 
-			{hasConversation && planQuestion && (composerMode === 'plan' || composerMode === 'team') ? (
+			{hasConversation && planQuestion && (composerMode === 'plan') ? (
 				<PlanQuestionDialog
 					question={planQuestion}
 					onSubmit={onPlanQuestionSubmit}
@@ -2304,7 +1864,7 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 				/>
 			) : null}
 			{hasConversation &&
-			(composerMode === 'agent' || composerMode === 'team') &&
+			(composerMode === 'agent') &&
 			agentFileChanges.length > 0 &&
 			!fileChangesDismissed ? (
 				<div className={`ref-fcp-slot ${awaitingReply ? 'is-reserved' : ''}`}>

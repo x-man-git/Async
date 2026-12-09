@@ -7,7 +7,6 @@ import type { AsyncShellAPI } from './vite-env';
 export type CodexSettingsSlice = {
 	enabled?: boolean;
 	model?: string;
-	fallbackToLegacy?: boolean;
 };
 
 export type CodexStatusSnapshot = {

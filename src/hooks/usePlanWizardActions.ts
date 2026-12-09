@@ -12,8 +12,7 @@ import type { ChatPlanExecutePayload } from '../ipcTypes';
 import type { ComposerMode } from '../ComposerPlusMenu';
 import type { ShellLayoutMode } from '../app/shellLayoutStorage';
 import type { AgentUserInputRequest } from '../agentSessionTypes';
-import type { TeamSessionState } from './useTeamSession';
-import type { AgentRightSidebarView } from './useTeamSessionActions';
+import type { AgentRightSidebarView } from '../agentRightSidebarView';
 
 /** 与 App.tsx 内 onSendRef 的局部 OnSendOptions 等价（保持搬运后行为一致） */
 type OnSendOptions = {
@@ -29,7 +28,6 @@ export type UsePlanWizardActionsParams = {
 	t: TFunction;
 	workspace: string | null;
 	currentIdRef: MutableRefObject<string | null>;
-	composerMode: ComposerMode;
 	awaitingReply: boolean;
 	layoutMode: ShellLayoutMode;
 	agentRightSidebarView: AgentRightSidebarView;
@@ -50,11 +48,6 @@ export type UsePlanWizardActionsParams = {
 	setPlanFileRelPath: Dispatch<SetStateAction<string | null>>;
 	setEditorPlanReviewDismissed: Dispatch<SetStateAction<boolean>>;
 	getLatestAgentPlan: () => ParsedPlan | null;
-
-	// team interactions
-	getTeamSession: (threadId: string | null) => TeamSessionState | null;
-	clearTeamPendingQuestion: (threadId: string) => void;
-	clearTeamPendingUserInput: (threadId: string) => void;
 
 	// root userInput
 	rootUserInputRequestsByThread: Record<string, AgentUserInputRequest>;
@@ -106,11 +99,7 @@ export type UsePlanWizardActionsResult = {
 /**
  * Plan / userInput / Skill Creator 三组相关动作。
  *
- * 行为与原 App.tsx 完全一致：
- *  - plan question 在 team 模式下走 teamSession 的 pending 字段，否则走全局 planQuestion；
- *  - plan build 通过 onSend(planExecute) 触发，并标记本次 planBuildPathKey；
- *  - plan review close 在 agent 布局且 view==='plan' 时关闭侧栏，否则只是标记提示已关闭；
- *  - startSkillCreatorFlow：先关闭设置页 → 新建线程 → 切到 create-skill 命令气泡。
+ * Plan / userInput / Skill Creator actions (team mode removed).
  */
 export function usePlanWizardActions(
 	params: UsePlanWizardActionsParams
@@ -120,7 +109,6 @@ export function usePlanWizardActions(
 		t,
 		workspace,
 		currentIdRef,
-		composerMode,
 		awaitingReply,
 		layoutMode,
 		agentRightSidebarView,
@@ -137,9 +125,6 @@ export function usePlanWizardActions(
 		setPlanFileRelPath,
 		setEditorPlanReviewDismissed,
 		getLatestAgentPlan,
-		getTeamSession,
-		clearTeamPendingQuestion,
-		clearTeamPendingUserInput,
 		rootUserInputRequestsByThread,
 		clearRootUserInputRequest,
 		setAgentRightSidebarView,
@@ -167,18 +152,11 @@ export function usePlanWizardActions(
 	} = params;
 
 	const getCurrentPlanQuestionState = useCallback(() => {
-		if (composerMode === 'team') {
-			const liveTeamSession = getTeamSession(currentIdRef.current);
-			return {
-				question: liveTeamSession?.pendingQuestion ?? planQuestion,
-				requestId: liveTeamSession?.pendingQuestionRequestId ?? planQuestionRequestId,
-			};
-		}
 		return {
 			question: planQuestion,
 			requestId: planQuestionRequestId,
 		};
-	}, [composerMode, getTeamSession, planQuestion, planQuestionRequestId, currentIdRef]);
+	}, [planQuestion, planQuestionRequestId]);
 
 	const formatPlanQuestionReply = useCallback(
 		(answer: string) => {
@@ -200,31 +178,14 @@ export function usePlanWizardActions(
 
 	const onPlanQuestionSubmit = useCallback(
 		(answer: string) => {
-			const { requestId: rid } = getCurrentPlanQuestionState();
-			const threadId = currentIdRef.current;
 			const reply = formatPlanQuestionReply(answer);
-			if (composerMode === 'team' && threadId) {
-				clearTeamPendingQuestion(threadId);
-			}
-			if (rid && shell) {
-				setPlanQuestion(null);
-				setPlanQuestionRequestId(null);
-				void shell
-					.invoke('plan:toolQuestionRespond', { requestId: rid, answerText: reply })
-					.catch((e) => console.error('[plan:toolQuestionRespond]', e));
-				return;
-			}
 			setPlanQuestion(null);
 			setPlanQuestionRequestId(null);
+			// Plan mode runs through Codex; legacy ask_plan_question IPC is gone.
 			void onSend(reply);
 		},
 		[
-			clearTeamPendingQuestion,
-			composerMode,
-			currentIdRef,
 			formatPlanQuestionReply,
-			getCurrentPlanQuestionState,
-			shell,
 			setPlanQuestion,
 			setPlanQuestionRequestId,
 			onSend,
@@ -233,35 +194,13 @@ export function usePlanWizardActions(
 
 	const onPlanQuestionSkip = useCallback(() => {
 		recordPlanQuestionDismissed();
-		const { requestId: rid } = getCurrentPlanQuestionState();
-		const threadId = currentIdRef.current;
 		const skipText = t('plan.q.skipUserMessage');
-		if (composerMode === 'team' && threadId) {
-			clearTeamPendingQuestion(threadId);
-		}
-		if (rid && shell) {
-			setPlanQuestion(null);
-			setPlanQuestionRequestId(null);
-			void shell
-				.invoke('plan:toolQuestionRespond', {
-					requestId: rid,
-					skipped: true,
-					answerText: skipText,
-				})
-				.catch((e) => console.error('[plan:toolQuestionRespond]', e));
-			return;
-		}
 		setPlanQuestion(null);
 		setPlanQuestionRequestId(null);
 		void onSend(skipText);
 	}, [
 		t,
 		onSend,
-		shell,
-		composerMode,
-		currentIdRef,
-		clearTeamPendingQuestion,
-		getCurrentPlanQuestionState,
 		recordPlanQuestionDismissed,
 		setPlanQuestion,
 		setPlanQuestionRequestId,
@@ -272,42 +211,27 @@ export function usePlanWizardActions(
 		if (!threadId) {
 			return null;
 		}
-		if (composerMode === 'team') {
-			return getTeamSession(threadId)?.pendingUserInput ?? null;
-		}
 		return rootUserInputRequestsByThread[threadId] ?? null;
-	}, [composerMode, currentIdRef, getTeamSession, rootUserInputRequestsByThread]);
+	}, [currentIdRef, rootUserInputRequestsByThread]);
 
 	const onUserInputSubmit = useCallback(
-		async (answers: Record<string, string>) => {
+		async (_answers: Record<string, string>) => {
 			const threadId = currentIdRef.current;
 			const request = getCurrentUserInputRequest();
-			if (!threadId || !request?.requestId || !shell) {
+			if (!threadId || !request?.requestId) {
 				return;
-			}
-			const result = (await shell.invoke('agent:userInputRespond', {
-				requestId: request.requestId,
-				answers,
-			})) as { ok?: boolean; error?: string };
-			if (!result?.ok) {
-				showTransientToast(false, result?.error || t('app.chatSendFailed'));
-				return;
-			}
-			if (composerMode === 'team') {
-				clearTeamPendingUserInput(threadId);
 			}
 			clearRootUserInputRequest(threadId);
-			showTransientToast(true, t('agent.userInput.submittedToast'));
+			showTransientToast(
+				false,
+				'Legacy request_user_input was removed; plan/agent turns now use Codex.'
+			);
 		},
 		[
 			clearRootUserInputRequest,
-			clearTeamPendingUserInput,
-			composerMode,
 			currentIdRef,
 			getCurrentUserInputRequest,
-			shell,
 			showTransientToast,
-			t,
 		]
 	);
 

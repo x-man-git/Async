@@ -55,12 +55,6 @@ import {
 	savePlan,
 	getExecutedPlanFileKeys,
 	markPlanFileExecuted,
-	getContextCompactState,
-	getDeferredToolState,
-	saveDeferredToolState,
-	getToolResultReplacementState,
-	saveContextCompactState,
-	saveToolResultReplacementState,
 	getAgentSession,
 	type ThreadRecord,
 } from '../threadStore.js';
@@ -76,23 +70,7 @@ import {
 } from '../agent/applyAgentDiffs.js';
 import { countDiffLinesInChunk } from '../diffLineCount.js';
 import { recordAgentLineDelta } from '../workspaceUsageStats.js';
-import {
-	resolveMistakeLimitRecovery,
-	type MistakeLimitDecision,
-} from '../agent/mistakeLimitGate.js';
 import { resolveToolApproval } from '../agent/toolApprovalGate.js';
-import {
-	abortPlanQuestionWaitersForThread,
-	resolvePlanQuestionTool,
-} from '../agent/planQuestionTool.js';
-import {
-	abortRequestUserInputWaitersForThread,
-	resolveRequestUserInput,
-} from '../agent/requestUserInputTool.js';
-import {
-	abortTeamPlanApprovalForThread,
-	resolveTeamPlanApproval,
-} from '../agent/teamPlanApprovalTool.js';
 import {
 	buildThreadTitleRuleAppend,
 	loadClaudeWorkspaceSkills,
@@ -129,9 +107,6 @@ import {
 } from '../threadListSummary.js';
 import { registerTerminalSessionIpc } from '../terminalSessionIpc.js';
 
-import {
-	getWorkspaceLspManagerForWebContents,
-} from '../lspSessionsByWebContents.js';
 import { registerClipboardHandlers } from './handlers/clipboardHandlers.js';
 import { registerAutoUpdateHandlers } from './handlers/autoUpdateHandlers.js';
 import { registerUsageStatsHandlers } from './handlers/usageStatsHandlers.js';
@@ -154,23 +129,11 @@ import {
 	preflightAbortByThread,
 	agentRevertSnapshotsByThread,
 	toolApprovalWaiters,
-	mistakeLimitWaiters,
 	activeUsageStatsDir,
 	queueThreadTitleGeneration,
-	resolveManagedAgentLoopOptions,
 	runChatStream,
 } from './chatRuntime.js';
 import { flushThreadSnapshots, removeThreadSnapshots } from '../agent/agentSnapshotStore.js';
-import {
-	attachManagedAgentEmitter,
-	clearManagedAgentsForThread,
-	closeManagedAgent,
-	closeManagedAgentsForThread,
-	getManagedAgentSession,
-	resumeManagedAgent,
-	sendInputToManagedAgent,
-	waitForManagedAgents,
-} from '../agent/managedSubagents.js';
 import { getGitContextBlock } from '../gitContext.js';
 import { ensureMemoryDirExists, loadMemoryPrompt } from '../memdir/memdir.js';
 import { scanMemoryFiles } from '../memdir/memoryScan.js';
@@ -1059,7 +1022,7 @@ export function registerIpc(): void {
 			messages: t.messages.filter((m) => m.role !== 'system'),
 			schemaVersion: t.schemaVersion,
 			teamSession: t.teamSession ?? null,
-			agentSession: getManagedAgentSession(threadId) ?? getAgentSession(threadId),
+			agentSession: getAgentSession(threadId),
 		};
 	});
 
@@ -1564,10 +1527,6 @@ export function registerIpc(): void {
 
 				const editParts = sanitizeUserMessagePartsPayload(payload.parts);
 				const t = replaceFromUserVisibleIndex(threadId, visibleIndex, userText, editParts);
-				clearManagedAgentsForThread({
-					threadId,
-					emit: (evt) => event.sender.send('async-shell:chat', evt),
-				});
 				if (visibleIndex === 0 && t.titleSource !== 'manual') {
 					queueThreadTitleGeneration({
 						sender: event.sender,
@@ -1594,161 +1553,23 @@ export function registerIpc(): void {
 	);
 
 	ipcMain.handle('chat:abort', (_e, threadId: string) => {
-		abortPlanQuestionWaitersForThread(threadId);
-		abortRequestUserInputWaitersForThread(threadId);
-		abortTeamPlanApprovalForThread(threadId);
 		preflightAbortByThread.get(threadId)?.abort();
 		preflightAbortByThread.delete(threadId);
 		abortByThread.get(threadId)?.abort();
 		abortByThread.delete(threadId);
-		closeManagedAgentsForThread({ threadId, suppressCompletionEmit: true });
 		const prefix = `ta-${threadId}-`;
 		for (const id of [...toolApprovalWaiters.keys()]) {
 			if (id.startsWith(prefix)) {
 				resolveToolApproval(toolApprovalWaiters, id, false);
 			}
 		}
-		const prefixMl = `ml-${threadId}-`;
-		for (const [id, fn] of [...mistakeLimitWaiters.entries()]) {
-			if (id.startsWith(prefixMl)) {
-				mistakeLimitWaiters.delete(id);
-				fn({ action: 'stop' });
-			}
-		}
 		return { ok: true };
 	});
 
-	ipcMain.handle('agent:getSession', (event, threadId: string) => {
-		const session =
-			getManagedAgentSession(String(threadId ?? '').trim()) ??
-			getAgentSession(String(threadId ?? '').trim()) ??
-			null;
-		if (session) {
-			attachManagedAgentEmitter(String(threadId ?? '').trim(), (evt) => {
-				event.sender.send('async-shell:chat', evt);
-			});
-		}
+	ipcMain.handle('agent:getSession', (_event, threadId: string) => {
+		const session = getAgentSession(String(threadId ?? '').trim()) ?? null;
 		return { ok: true as const, session };
 	});
-
-	ipcMain.handle('agent:sendInput', async (event, payload: { threadId?: string; agentId?: string; message?: string; interrupt?: boolean }) => {
-		const threadId = String(payload?.threadId ?? '').trim();
-		const agentId = String(payload?.agentId ?? '').trim();
-		const message = String(payload?.message ?? '').trim();
-		if (!threadId || !agentId || !message) {
-			return { ok: false as const, error: 'missing agent input payload' };
-		}
-		const workspaceRoot = senderWorkspaceRoot(event);
-		const settings = getSettings();
-		const options = resolveManagedAgentLoopOptions(
-			settings,
-			workspaceRoot,
-			getWorkspaceLspManagerForWebContents(event.sender),
-			event.sender.id
-		);
-		if (!options) {
-			return { ok: false as const, error: 'no-model' };
-		}
-		options.deferredToolState = getDeferredToolState(threadId);
-		options.onDeferredToolStateChange = (state) => saveDeferredToolState(threadId, state);
-		options.contextCompactState = getContextCompactState(threadId);
-		options.onContextCompactStateChange = (state) => saveContextCompactState(threadId, state);
-		options.toolResultReplacementState = getToolResultReplacementState(threadId);
-		options.onToolResultReplacementStateChange = (state) =>
-			saveToolResultReplacementState(threadId, state);
-		const send = (evt: import('../agent/managedSubagents.js').ManagedAgentUiEvent) =>
-			event.sender.send('async-shell:chat', evt);
-		const result = await sendInputToManagedAgent({
-			threadId,
-			agentId,
-			message,
-			interrupt: payload?.interrupt === true,
-			settings,
-			options,
-			emit: send,
-		});
-		return result.ok ? { ok: true as const } : { ok: false as const, error: result.error };
-	});
-
-	ipcMain.handle('agent:wait', async (_event, payload: { threadId?: string; agentIds?: string[]; timeoutMs?: number }) => {
-		const threadId = String(payload?.threadId ?? '').trim();
-		const agentIds = Array.isArray(payload?.agentIds)
-			? payload.agentIds.map((value) => String(value ?? '').trim()).filter(Boolean)
-			: [];
-		if (!threadId || agentIds.length === 0) {
-			return { ok: false as const, error: 'missing wait payload' };
-		}
-		const timeoutMsRaw = Number(payload?.timeoutMs ?? 30000);
-		const timeoutMs = Number.isFinite(timeoutMsRaw) && timeoutMsRaw > 0 ? timeoutMsRaw : 30000;
-		const statuses = await waitForManagedAgents(threadId, agentIds, timeoutMs);
-		return {
-			ok: true as const,
-			statuses,
-			timedOut: Object.keys(statuses).length < agentIds.length,
-		};
-	});
-
-	ipcMain.handle('agent:resume', async (event, payload: { threadId?: string; agentId?: string }) => {
-		const threadId = String(payload?.threadId ?? '').trim();
-		const agentId = String(payload?.agentId ?? '').trim();
-		if (!threadId || !agentId) {
-			return { ok: false as const, error: 'missing resume payload' };
-		}
-		const workspaceRoot = senderWorkspaceRoot(event);
-		const settings = getSettings();
-		const options = resolveManagedAgentLoopOptions(
-			settings,
-			workspaceRoot,
-			getWorkspaceLspManagerForWebContents(event.sender),
-			event.sender.id
-		);
-		if (!options) {
-			return { ok: false as const, error: 'no-model' };
-		}
-		options.deferredToolState = getDeferredToolState(threadId);
-		options.onDeferredToolStateChange = (state) => saveDeferredToolState(threadId, state);
-		options.contextCompactState = getContextCompactState(threadId);
-		options.onContextCompactStateChange = (state) => saveContextCompactState(threadId, state);
-		options.toolResultReplacementState = getToolResultReplacementState(threadId);
-		options.onToolResultReplacementStateChange = (state) =>
-			saveToolResultReplacementState(threadId, state);
-		const send = (evt: import('../agent/managedSubagents.js').ManagedAgentUiEvent) =>
-			event.sender.send('async-shell:chat', evt);
-		const result = await resumeManagedAgent({
-			threadId,
-			agentId,
-			settings,
-			options,
-			emit: send,
-		});
-		return result.ok ? { ok: true as const } : { ok: false as const, error: result.error };
-	});
-
-	ipcMain.handle('agent:close', (event, payload: { threadId?: string; agentId?: string }) => {
-		const threadId = String(payload?.threadId ?? '').trim();
-		const agentId = String(payload?.agentId ?? '').trim();
-		if (!threadId || !agentId) {
-			return { ok: false as const, error: 'missing close payload' };
-		}
-		const send = (evt: import('../agent/managedSubagents.js').ManagedAgentUiEvent) =>
-			event.sender.send('async-shell:chat', evt);
-		const result = closeManagedAgent({ threadId, agentId, emit: send });
-		return result.ok ? { ok: true as const } : { ok: false as const, error: result.error };
-	});
-
-	ipcMain.handle(
-		'agent:userInputRespond',
-		(_e, payload: { requestId?: string; answers?: Record<string, unknown> }) => {
-			const requestId = String(payload?.requestId ?? '');
-			if (!requestId) {
-				return { ok: false as const, error: 'missing requestId' as const };
-			}
-			const ok = resolveRequestUserInput(requestId, {
-				answers: payload?.answers,
-			});
-			return ok ? ({ ok: true as const } as const) : ({ ok: false as const, error: 'unknown request' as const });
-		}
-	);
 
 	ipcMain.handle(
 		'agent:toolApprovalRespond',
@@ -1764,66 +1585,6 @@ export function registerIpc(): void {
 			return { ok: true as const };
 		}
 	);
-
-	ipcMain.handle(
-		'plan:toolQuestionRespond',
-		(
-			_e,
-			payload: { requestId?: string; skipped?: boolean; answerText?: string }
-		) => {
-			const requestId = String(payload?.requestId ?? '');
-			if (!requestId) return { ok: false as const, error: 'missing requestId' as const };
-			const ok = resolvePlanQuestionTool(requestId, {
-				skipped: Boolean(payload?.skipped),
-				answerText: typeof payload?.answerText === 'string' ? payload.answerText : undefined,
-			});
-			return ok ? ({ ok: true as const } as const) : ({ ok: false as const, error: 'unknown request' as const });
-		}
-	);
-
-	ipcMain.handle(
-		'team:planApprovalRespond',
-		(
-			_e,
-			payload: { proposalId?: string; approved?: boolean; feedbackText?: string }
-		) => {
-			const proposalId = String(payload?.proposalId ?? '');
-			if (!proposalId) return { ok: false as const, error: 'missing proposalId' as const };
-			const ok = resolveTeamPlanApproval(proposalId, {
-				approved: Boolean(payload?.approved),
-				feedbackText: typeof payload?.feedbackText === 'string' ? payload.feedbackText : undefined,
-			});
-			return ok ? ({ ok: true as const } as const) : ({ ok: false as const, error: 'unknown request' as const });
-		}
-	);
-
-	ipcMain.handle(
-		'agent:mistakeLimitRespond',
-		(
-			_e,
-			payload: {
-				recoveryId?: string;
-				action?: string;
-				hint?: string;
-			}
-		) => {
-			const id = String(payload?.recoveryId ?? '');
-			if (!id) return { ok: false as const, error: 'missing id' as const };
-			const act = String(payload?.action ?? 'continue');
-			let decision: MistakeLimitDecision;
-			if (act === 'stop') {
-				decision = { action: 'stop' };
-			} else if (act === 'hint') {
-				const h = String(payload?.hint ?? '').trim();
-				decision = h ? { action: 'hint', userText: h } : { action: 'continue' };
-			} else {
-				decision = { action: 'continue' };
-			}
-			resolveMistakeLimitRecovery(mistakeLimitWaiters, id, decision);
-			return { ok: true as const };
-		}
-	);
-
 
 	ipcMain.handle('agent:keepLastTurn', (_e, threadId: string) => {
 		const had = (agentRevertSnapshotsByThread.get(threadId)?.size ?? 0) > 0;

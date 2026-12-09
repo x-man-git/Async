@@ -161,8 +161,6 @@ export function useAppShellSlices(params: UseAppShellSlicesParams): UseAppShellS
 		onStopMcpServer,
 		onRestartMcpServer,
 		applyLoadedSettings,
-		teamSettings,
-		setTeamSettings,
 		botIntegrations,
 		setBotIntegrations,
 	} = settings;
@@ -267,8 +265,6 @@ export function useAppShellSlices(params: UseAppShellSlicesParams): UseAppShellS
 			refreshWorkspaceDiskSkills,
 			mergedAgentCustomization,
 			onChangeMergedAgentCustomization,
-			teamSettings,
-			setTeamSettings,
 			botIntegrations,
 			setBotIntegrations,
 			mcpServers,
@@ -325,8 +321,6 @@ export function useAppShellSlices(params: UseAppShellSlicesParams): UseAppShellS
 			onStopMcpServer,
 			onRestartMcpServer,
 			applyLoadedSettings,
-			teamSettings,
-			setTeamSettings,
 		]
 	);
 

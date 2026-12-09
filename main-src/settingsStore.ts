@@ -166,20 +166,11 @@ export type ShellLspSettings = {
 	servers?: ShellLspUserServer[];
 };
 
-export type TeamRoleType = 'team_lead' | 'frontend' | 'backend' | 'qa' | 'reviewer' | 'custom';
-export type TeamSource = 'builtin' | 'custom';
-export type TeamPresetId = 'engineering' | 'planning' | 'design';
-
 export type CodexIntegrationSettings = {
 	/** Prefer Codex App Server for agent/plan turns; default true */
 	enabled?: boolean;
 	/** Optional preferred Codex model id */
 	model?: string;
-	/**
-	 * When true, a missing Codex CLI falls back to the legacy agent loop.
-	 * Default is to surface an install/configure error instead.
-	 */
-	fallbackToLegacy?: boolean;
 };
 
 /**
@@ -187,56 +178,23 @@ export type CodexIntegrationSettings = {
  * (`~/.codex` / keyring). Never write `apiKey` or `authMethod` back to settings.json.
  */
 function stripLegacyCodexAuth(settings: ShellSettings): { next: ShellSettings; didMutate: boolean } {
-	const codex = settings.codex as (CodexIntegrationSettings & { apiKey?: unknown; authMethod?: unknown }) | undefined;
+	const codex = settings.codex as (CodexIntegrationSettings & { apiKey?: unknown; authMethod?: unknown; fallbackToLegacy?: unknown }) | undefined;
 	if (!codex) {
 		return { next: settings, didMutate: false };
 	}
-	const hasLegacy = Object.prototype.hasOwnProperty.call(codex, 'apiKey') || Object.prototype.hasOwnProperty.call(codex, 'authMethod');
-	if (!hasLegacy) {
+	const hasLegacyAuth =
+		Object.prototype.hasOwnProperty.call(codex, 'apiKey') ||
+		Object.prototype.hasOwnProperty.call(codex, 'authMethod');
+	const hasFallback = Object.prototype.hasOwnProperty.call(codex, 'fallbackToLegacy');
+	if (!hasLegacyAuth && !hasFallback) {
 		return { next: settings, didMutate: false };
 	}
-	const nextCodex: CodexIntegrationSettings & { apiKey?: unknown; authMethod?: unknown } = { ...codex };
+	const nextCodex: CodexIntegrationSettings & { apiKey?: unknown; authMethod?: unknown; fallbackToLegacy?: unknown } = { ...codex };
 	delete nextCodex.apiKey;
 	delete nextCodex.authMethod;
+	delete nextCodex.fallbackToLegacy;
 	return { next: { ...settings, codex: nextCodex }, didMutate: true };
 }
-
-export type TeamExpertConfig = {
-	id: string;
-	name: string;
-	roleType: TeamRoleType;
-	assignmentKey?: string;
-	systemPrompt: string;
-	preferredModelId?: string;
-	allowedTools?: string[];
-	enabled?: boolean;
-};
-
-export type TeamSettings = {
-	source?: TeamSource;
-	experts?: TeamExpertConfig[];
-	useDefaults?: boolean;
-	/** @deprecated 保留仅兼容旧 settings.json */
-	maxParallelExperts?: number;
-	presetId?: TeamPresetId;
-	presetExpertSnapshots?: Partial<Record<TeamPresetId, TeamExpertConfig[]>>;
-	/** 内置团队的全局模型；未设置时回退到当前会话所选模型 */
-	builtinGlobalModelId?: string;
-	/** 内置团队按角色覆盖模型；未命中时回退到 builtinGlobalModelId */
-	builtinExpertModelOverrides?: Record<string, string>;
-	/** Lead 出方案后先等用户确认再派发专家；默认 true */
-	requirePlanApproval?: boolean;
-	/** 执行前先让评审专家评估需求/方案；默认值随 preset 决定（engineering 默认 false） */
-	enablePreflightReview?: boolean;
-	/** 简单请求可由 Team Lead 直接回答，避免不必要的专家派发；默认 false */
-	enableSimpleGoalShortCircuit?: boolean;
-	/** 多个就绪任务同时存在时的排序策略；默认 dependency-first */
-	taskSchedulingStrategy?: 'fifo' | 'round-robin' | 'least-busy' | 'dependency-first' | 'capability-match';
-	/** 可选的规划评审专家；为空时复用 reviewer */
-	planReviewer?: TeamExpertConfig | null;
-	/** 可选的交付评审专家；为空时复用 reviewer */
-	deliveryReviewer?: TeamExpertConfig | null;
-};
 
 type PluginMcpServerOverride = {
 	enabled?: boolean;
@@ -319,8 +277,6 @@ export type ShellSettings = {
 		/** 是否允许下载差异化更新包（否则全量更新） */
 		allowDifferential?: boolean;
 	};
-	/** Team 模式角色配置 */
-	team?: TeamSettings;
 	/** 外部机器人接入 */
 	bots?: {
 		integrations?: BotIntegrationConfig[];
@@ -340,20 +296,6 @@ const defaultSettings: ShellSettings = {
 	recentWorkspaces: [],
 	lastOpenedWorkspace: null,
 	providerIdentity: defaultProviderIdentitySettings(),
-	team: {
-		source: 'builtin',
-		useDefaults: true,
-		presetId: 'engineering',
-		experts: [],
-		builtinGlobalModelId: undefined,
-		builtinExpertModelOverrides: {},
-		requirePlanApproval: true,
-		enablePreflightReview: false,
-		enableSimpleGoalShortCircuit: false,
-		taskSchedulingStrategy: 'dependency-first',
-		planReviewer: null,
-		deliveryReviewer: null,
-	},
 	bots: {
 		integrations: [],
 	},
@@ -363,7 +305,7 @@ const MAX_RECENTS = 24;
 
 let cached: ShellSettings = { ...defaultSettings };
 let settingsPath = '';
-type LegacyShellSettings = ShellSettings & { indexing?: unknown };
+type LegacyShellSettings = ShellSettings & { indexing?: unknown; team?: unknown };
 
 /** 保证每个选择器 id 在 thinkingByModelId 中有条目；无历史 map 时用旧版全局 thinkingLevel 或 medium 填充。 */
 function migrateThinkingByModel(settings: ShellSettings): { next: ShellSettings; didMutate: boolean } {
@@ -615,7 +557,7 @@ export function initSettingsStore(userData: string): void {
 		try {
 			const raw = fs.readFileSync(settingsPath, 'utf8');
 			const parsed = JSON.parse(raw) as LegacyShellSettings;
-			const { indexing: _legacyIndexing, ...rest } = parsed;
+			const { indexing: _legacyIndexing, team: _legacyTeam, ...rest } = parsed;
 			cached = { ...defaultSettings, ...rest };
 		} catch {
 			cached = { ...defaultSettings };
@@ -730,8 +672,11 @@ export function patchSettings(partial: Partial<ShellSettings>): ShellSettings {
 		providerIdentity: partialProviderIdentity,
 		plugins: partialPlugins,
 		codex: partialCodex,
-		...partialRest
-	} = partial;
+		...partialRestRaw
+	} = partial as Partial<ShellSettings> & { team?: unknown };
+	const { team: _ignoredTeam, ...partialRest } = partialRestRaw as Partial<ShellSettings> & {
+		team?: unknown;
+	};
 
 	const nextModels =
 		partial.models !== undefined
@@ -842,7 +787,11 @@ export function patchSettings(partial: Partial<ShellSettings>): ShellSettings {
 				}
 			: cached.bots;
 
-	const { indexing: _legacyIndexing, ...cachedWithoutLegacyIndexing } = cached as LegacyShellSettings;
+	const {
+		indexing: _legacyIndexing,
+		team: _legacyTeamCached,
+		...cachedWithoutLegacyIndexing
+	} = cached as LegacyShellSettings;
 
 	cached = {
 		...cachedWithoutLegacyIndexing,

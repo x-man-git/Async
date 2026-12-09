@@ -113,8 +113,6 @@ export type AppShellSettingsValue = Pick<
 	| 'onStopMcpServer'
 	| 'onRestartMcpServer'
 	| 'applyLoadedSettings'
-	| 'teamSettings'
-	| 'setTeamSettings'
 	| 'botIntegrations'
 	| 'setBotIntegrations'
 > & { openSettingsPageBase: SettingsHook['openSettingsPage'] };

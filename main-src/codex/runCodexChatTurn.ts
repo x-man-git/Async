@@ -53,7 +53,7 @@ export class CodexUnavailableError extends Error {
 }
 
 const CODEX_INSTALL_HINT =
-	'Codex App Server is not available. Install the Codex CLI so `codex` is on PATH (or set ASYNC_CODEX_BIN). Set settings.codex.fallbackToLegacy to true to use the built-in agent when the CLI is missing.';
+	'Codex App Server is not available. Install the Codex CLI so `codex` is on PATH (or set ASYNC_CODEX_BIN), then sign in from Settings → Codex.';
 
 export const CODEX_CLI_LOGIN_REQUIRED = 'Run Codex login from Settings (uses Codex CLI)';
 

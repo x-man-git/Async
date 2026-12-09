@@ -4,7 +4,7 @@ import { computeClampedPopoverLayout, POPOVER_VIEW_MARGIN, type ClampedPopoverLa
 import { useI18n } from './i18n';
 import type { McpServerStatus } from './mcpTypes';
 
-export type ComposerMode = 'agent' | 'plan' | 'team' | 'debug' | 'ask';
+export type ComposerMode = 'agent' | 'plan' | 'debug' | 'ask';
 
 export type ComposerPlusSkillItem = {
 	id: string;
@@ -23,7 +23,7 @@ export type ComposerPlusMcpItem = {
 	toolsCount: number;
 };
 
-const MODE_IDS: ComposerMode[] = ['agent', 'plan', 'team', 'debug', 'ask'];
+const MODE_IDS: ComposerMode[] = ['agent', 'plan', 'debug', 'ask'];
 const PLUS_SUBMENU_WIDTH = 320;
 const PLUS_SUBMENU_GAP = 10;
 const PLUS_SUBMENU_EST_HEIGHT = 280;
@@ -110,17 +110,6 @@ function IconDebug({ className }: { className?: string }) {
 	);
 }
 
-function IconTeam({ className }: { className?: string }) {
-	return (
-		<svg className={className} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-			<circle cx="7" cy="9" r="2" />
-			<circle cx="12" cy="7" r="2" />
-			<circle cx="17" cy="9" r="2" />
-			<path d="M4 18a3 3 0 0 1 6 0M9 18a3 3 0 0 1 6 0M14 18a3 3 0 0 1 6 0" strokeLinecap="round" />
-		</svg>
-	);
-}
-
 function IconAsk({ className }: { className?: string }) {
 	return (
 		<svg className={className} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
@@ -179,8 +168,6 @@ function modeIcon(id: ComposerMode) {
 			return <IconAgent />;
 		case 'plan':
 			return <IconPlan />;
-		case 'team':
-			return <IconTeam />;
 		case 'debug':
 			return <IconDebug />;
 		case 'ask':

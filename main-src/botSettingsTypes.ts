@@ -1,6 +1,6 @@
 import type { AgentSkill } from './agentSettingsTypes.js';
 
-export type BotComposerMode = 'agent' | 'ask' | 'plan' | 'team';
+export type BotComposerMode = 'agent' | 'ask' | 'plan';
 
 export type BotPlatform = 'feishu' | 'telegram' | 'discord' | 'slack';
 

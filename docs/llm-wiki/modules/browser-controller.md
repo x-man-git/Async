@@ -63,7 +63,7 @@ Agent 工具中的 `Browser` 工具最终调用 `browserController.ts` 中的命
 - `src/SettingsBrowserPanel.tsx` / `src/SettingsBrowserFingerprintEditor.tsx`（浏览器设置 UI）
 - `src/AgentBrowserWindowSurface.tsx`（Agent 浏览器工具 UI）
 - `main-src/ipc/handlers/browserHandlers.ts`（`browser:*` / `browserCapture:*` IPC）
-- `main-src/agent/toolExecutor.ts`（Browser 工具执行分支）
+- Codex App Server（agent/plan 浏览器工具）；本地 `browser:*` IPC 仍服务设置与浏览器面板
 
 ## Primary Sources
 

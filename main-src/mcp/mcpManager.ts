@@ -10,9 +10,19 @@ import type {
 	McpServerStatus,
 	McpToolResult,
 } from './mcpTypes.js';
-import type { AgentToolDef } from '../agent/agentTools.js';
 import { buildMcpToolName } from './mcpStringUtils.js';
 import { resolveMcpToolInvocation } from './mcpToolResolve.js';
+
+/** Minimal tool shape for MCP settings UI (`mcp:getTools`). */
+export type McpAgentToolDef = {
+	name: string;
+	description: string;
+	parameters: {
+		type: 'object';
+		properties: Record<string, Record<string, unknown>>;
+		required: string[];
+	};
+};
 
 export type McpManagerEvents = {
 	servers_changed: [];
@@ -53,14 +63,11 @@ function mcpConfigsEquivalent(a: McpServerConfig, b: McpServerConfig): boolean {
 	);
 }
 
-/** 将 MCP 工具转换为 Agent 工具格式 */
-function mcpToolToAgentTool(tool: McpToolWithSource): AgentToolDef {
+/** Convert MCP tools to the shape used by the MCP settings UI. */
+function mcpToolToAgentTool(tool: McpToolWithSource): McpAgentToolDef {
 	return {
 		name: buildMcpToolName(tool.serverId, tool.name),
 		description: tool.description ?? `MCP tool: ${tool.name} (from ${tool.serverName})`,
-		shouldDefer: true,
-		isMcp: true,
-		schemaCacheKey: `${tool.serverId}:${tool.name}`,
 		parameters: {
 			type: 'object',
 			properties: (tool.inputSchema.properties ?? {}) as Record<string, Record<string, unknown>>,
@@ -109,8 +116,8 @@ export class McpManager extends EventEmitter<McpManagerEvents> {
 		return this.toolsWithSource;
 	}
 
-	/** 获取 Agent 工具定义列表 */
-	getAgentTools(): AgentToolDef[] {
+	/** Tool definitions for MCP settings UI (`mcp:getTools`). */
+	getAgentTools(): McpAgentToolDef[] {
 		return this.toolsWithSource.map(mcpToolToAgentTool);
 	}
 

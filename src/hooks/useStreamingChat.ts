@@ -14,7 +14,6 @@ import {
 	ensureDraftHasLiveBlocks,
 } from '../streamInflightSnapshot';
 import type { ComposerMode } from '../ComposerPlusMenu';
-import type { TeamSettings } from '../agentSettingsTypes';
 import { userMessageToSegments, type ComposerSegment } from '../composerSegments';
 import { segmentsToParts, type UserMessagePart } from '../messageParts';
 import {
@@ -31,7 +30,6 @@ import {
 } from '../ipcTypes';
 import type { AgentSessionSnapshot, AgentUserInputRequest } from '../agentSessionTypes';
 import { parseQuestions, parsePlanDocument, toPlanMd, generatePlanFilename, type ParsedPlan, type PlanQuestion } from '../planParser';
-import { findTeamRolesMissingModels } from '../teamModelValidation';
 import { flattenAssistantTextPartsForSearch } from '../agentStructuredMessage';
 import { clearPersistedAgentFileChanges } from '../agentFileChangesPersist';
 import { translateChatError, type TFunction } from '../i18n';
@@ -41,7 +39,6 @@ import {
 	planDraftToParsedPlan,
 	planDraftToThreadPlan,
 } from '../planDraft';
-import type { TeamModelValidationIssue } from '../teamModelValidation';
 
 export type StreamingToast = {
 	key: number;
@@ -70,7 +67,6 @@ type StreamingSendRuntime = {
 	restoreAgentSession: (threadId: string, snapshot: AgentSessionSnapshot | null | undefined) => void;
 	defaultModel: string;
 	composerMode: ComposerMode;
-	teamSettings?: TeamSettings;
 	modelEntries: UserModelEntry[];
 	resendFromUserIndex: number | null;
 	setResendFromUserIndex: Dispatch<SetStateAction<number | null>>;
@@ -89,7 +85,6 @@ type StreamingSendRuntime = {
 	t: TFunction;
 	clearAgentReviewForThread: (threadId: string) => void;
 	clearRootUserInputRequest: (threadId?: string | null) => void;
-	startTeamSession: (threadId: string, userRequest: string) => void;
 	clearPlanQuestion: () => void;
 	clearMistakeLimitRequest: () => void;
 	planBuildPendingMarkerRef: MutableRefObject<{ threadId: string; pathKey: string } | null>;
@@ -148,31 +143,8 @@ type StreamingSubscriptionRuntime = {
 	setPlanFileRelPath: Dispatch<SetStateAction<string | null>>;
 	loadMessages: (threadId: string) => Promise<unknown>;
 	refreshThreads: () => Promise<unknown> | void;
-	applyTeamPayload: (payload: ChatStreamPayload) => void;
 	markThreadUnread: (threadId: string) => void;
 };
-
-function humanizeBuiltinExpertId(expertId: string): string {
-	return String(expertId ?? '')
-		.replace(/^builtin-/, '')
-		.replace(/[_-]+/g, ' ')
-		.trim();
-}
-
-function formatTeamModelValidationIssueLabel(
-	issue: TeamModelValidationIssue,
-	t: TFunction
-): string {
-	if (issue.kind === 'builtin_global') {
-		return t('settings.team.builtinGlobalModel');
-	}
-	if (issue.kind === 'builtin_role') {
-		return t('settings.team.builtinRoleModelIssue', {
-			role: humanizeBuiltinExpertId(issue.expertId),
-		});
-	}
-	return issue.role.name.trim() || t(`settings.team.role.${issue.role.roleType}`);
-}
 
 export function useStreamingChat() {
 	/**
@@ -344,16 +316,6 @@ export function useStreamingChatControls(runtime: StreamingSendRuntime) {
 			return;
 		}
 		const effectiveMode = opts?.modeOverride ?? rt.composerMode;
-		if (effectiveMode === 'team') {
-			const missingRoles = findTeamRolesMissingModels(rt.teamSettings, rt.modelEntries);
-			if (missingRoles.length > 0) {
-				const roles = missingRoles
-					.map((issue) => formatTeamModelValidationIssueLabel(issue, rt.t))
-					.join('、');
-				rt.flashComposerAttachErr(rt.t('team.sendMissingRoleModels', { roles }));
-				return;
-			}
-		}
 
 		rt.clearPlanQuestion();
 		rt.clearRootUserInputRequest(targetThreadId);
@@ -365,9 +327,6 @@ export function useStreamingChatControls(runtime: StreamingSendRuntime) {
 		}
 
 		rt.clearAgentReviewForThread(targetThreadId);
-		if (effectiveMode === 'team') {
-			rt.startTeamSession(targetThreadId, text);
-		}
 		const structuredParts: UserMessagePart[] | undefined = opts?.segments
 			? segmentsToParts(opts.segments)
 			: undefined;
@@ -565,27 +524,17 @@ export function useStreamingChatSubscription(runtime: StreamingSubscriptionRunti
 			}
 
 			const visible = payload.threadId === rt.currentIdRef.current;
-			/* plan_question_request 可能带 teamRoleScope；须先弹出 UI，再写入对应专家工作流 */
 			if (payload.type === 'plan_question_request') {
 				if (visible) {
 					rt.setPlanQuestion(payload.question);
 					rt.setPlanQuestionRequestId(payload.requestId);
 				}
-				if ('teamRoleScope' in payload && payload.teamRoleScope) {
-					rt.applyTeamPayload(payload);
-				}
 				return;
 			}
 			if (payload.type === 'user_input_request') {
-				if ('teamRoleScope' in payload && payload.teamRoleScope) {
-					rt.applyTeamPayload(payload);
-				} else if (visible) {
+				if (visible) {
 					rt.setRootUserInputRequest(payload.threadId, payload.request);
 				}
-				return;
-			}
-			if ('teamRoleScope' in payload && payload.teamRoleScope) {
-				rt.applyTeamPayload(payload);
 				return;
 			}
 			const ensureDraft = (): OffThreadStreamDraft => {
@@ -627,8 +576,7 @@ export function useStreamingChatSubscription(runtime: StreamingSubscriptionRunti
 			) => {
 				const agentLike =
 					rt.composerMode === 'agent' ||
-					rt.composerMode === 'plan' ||
-					rt.composerMode === 'team';
+					rt.composerMode === 'plan';
 				if (!agentLike) {
 					return;
 				}
@@ -791,21 +739,6 @@ export function useStreamingChatSubscription(runtime: StreamingSubscriptionRunti
 						threshold: payload.threshold,
 					});
 				}
-			} else if (
-				payload.type === 'team_phase' ||
-				payload.type === 'team_task_created' ||
-				payload.type === 'team_expert_started' ||
-				payload.type === 'team_expert_progress' ||
-				payload.type === 'team_expert_done' ||
-				payload.type === 'team_review' ||
-				payload.type === 'team_lead_final' ||
-				payload.type === 'team_plan_summary' ||
-				payload.type === 'team_preflight_review' ||
-				payload.type === 'team_plan_proposed' ||
-				payload.type === 'team_plan_decision' ||
-				payload.type === 'team_plan_revised'
-			) {
-				rt.applyTeamPayload(payload);
 			} else if (payload.type === 'done') {
 				rt.recordThoughtSeconds(payload.threadId, 0.5);
 				if (!visible) {

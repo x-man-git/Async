@@ -5,8 +5,6 @@ import { resolveAsyncDataDir } from './dataDir.js';
 import { syncThreadMessages } from './sessionDb.js';
 import { appendSuffixToStructuredAssistant, isStructuredAssistantMessage } from '../src/agentStructuredMessage.js';
 import type { AgentSessionSnapshot } from '../src/agentSessionTypes.js';
-import type { ToolResultReplacementState } from './agent/toolResultBudget.js';
-import type { AgentContextCompactState } from './agent/agentConversationContext.js';
 import {
 	THREAD_SCHEMA_VERSION_CURRENT,
 	THREAD_SCHEMA_VERSION_LEGACY,
@@ -45,6 +43,27 @@ export type FileState = {
 	action: FileStateAction;
 	firstTouchedAt: number;
 	touchCount: number;
+};
+
+/** Persisted tool-result budget replacements (legacy agent; kept for old threads). */
+export type ToolResultReplacementRecord = {
+	toolUseId: string;
+	toolName: string;
+	replacement: string;
+	originalSize: number;
+};
+
+export type ToolResultReplacementState = {
+	seenToolUseIds: string[];
+	replacements: ToolResultReplacementRecord[];
+};
+
+/** Persisted context-compaction markers (legacy agent; kept for old threads). */
+export type AgentContextCompactState = {
+	lastBoundaryId?: string;
+	lastSummary?: string;
+	failureCount?: number;
+	lastCompactedAt?: number;
 };
 
 export type TeamSessionSnapshotTask = {

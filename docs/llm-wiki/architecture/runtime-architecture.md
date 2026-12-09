@@ -60,7 +60,7 @@ Main (Electron / Node)
 | `handlers/lspHandlers.ts` | `lsp:ts:*` |
 | `handlers/mcpHandlers.ts` | `mcp:*` |
 | `handlers/pluginsHandlers.ts` | `plugins:*` |
-| `handlers/settingsHandlers.ts` | `settings:*`、`team:getBuiltinCatalog`、`feishu:*` |
+| `handlers/settingsHandlers.ts` | `settings:*`、`feishu:*` |
 | `handlers/shellHandlers.ts` | `shell:*` |
 | `handlers/terminalExecHandlers.ts` | `terminal:execLine` |
 | `handlers/usageStatsHandlers.ts` | `usageStats:*` |

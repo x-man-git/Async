@@ -73,12 +73,12 @@
 - 细节页见 [useSettings.ts](./modules/use-settings.md)
 - 细节页见 [modelResolve.ts](./modules/model-resolve.md)
 
-### 想改 Agent 工具循环
+### 想改 Agent / Plan 运行时
 
-- 先看 `main-src/agent/agentLoop.ts`
-- 再看 `main-src/agent/toolExecutor.ts`
-- 再看 `main-src/agent/agentTools.ts`
-- 最后看 `main-src/ipc/register.ts`
+- 先看 `main-src/ipc/chatRuntime.ts` 与 `main-src/codex/runCodexChatTurn.ts`
+- 再看 `main-src/agent/toolApprovalGate.ts`（审批 waiters）
+- 再看 `main-src/agent/applyAgentDiffs.ts` / `agentSnapshotStore.ts`
+- 迁移说明见 [agent-only-codex-migration.md](./architecture/agent-only-codex-migration.md)
 
 ### 想改文件检索、`@` 提及或快速打开
 
@@ -125,15 +125,10 @@
 - 再看 `main-src/plugins/pluginRuntimeService.ts` 中 `getEffectiveMcpServerConfigs`（细节页见 [pluginRuntimeService.ts](./modules/plugin-runtime-service.md)）
 - IPC 面见 [IPC 通道地图](./architecture/ipc-channel-map.md) 与 [mcpManager.ts](./modules/mcp-manager.md)
 
-### 想改 Team 模式
+### Team 模式（已移除）
 
-- 先看 `main-src/agent/teamOrchestrator.ts`
-- 再看 `main-src/ipc/register.ts`
-- 再看 `src/hooks/useTeamSession.ts`
-- bot 场景再补看 `main-src/bots/botRuntime.ts`
-- 细节页见 [teamOrchestrator.ts](./modules/team-orchestrator.md)
-- 细节页见 [useTeamSession.ts](./modules/use-team-session.md)
-- 细节页见 [botRuntime.ts](./modules/bot-runtime.md)
+- Team orchestrator / UI / builtin catalog 已删除；见 [team-orchestrator.md](./modules/team-orchestrator.md)（removed）。
+- 多步工作请用 Codex agent/plan；bots 见 [botRuntime.ts](./modules/bot-runtime.md)。
 
 ### 想改 App 根状态切片或减少重渲染
 

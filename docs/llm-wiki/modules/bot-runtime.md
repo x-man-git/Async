@@ -1,64 +1,62 @@
 # botRuntime.ts
 
-- 模块：`main-src/bots/botRuntime.ts`
-- 状态：已根据当前源码校验。
-- 主题：Slack/Discord/飞书等外部会话如何复用 Async 的模型解析、Agent 循环、Team、线程存储与工作区上下文，以及 Leader Bot 特有的会话工具与浏览器宿主选择。
+- Module: `main-src/bots/botRuntime.ts`
+- Status: verified against current source.
+- Topic: How Slack/Discord/Feishu (and other) external chats reuse Async model resolution, Codex agent/plan turns, ask-mode streaming, thread storage, and workspace context.
 
-## 一句话职责
+## One-line responsibility
 
-`botRuntime.ts` 是 **主进程侧** 的 bot 编排核心：为每个外部 `conversationKey` 维护 `BotSessionState`，用 **`runBotOrchestratorTurn`** 跑一层「全局 Leader」工具循环，并在用户需要深度改代码时再 **`run_async_task`** 派发到内部 `runAgentLoop` / `runTeamSession` worker，与桌面端共用 `threadStore`、`modelResolve`、`workspaceContextExpand` 等基础设施。
+`botRuntime.ts` is the **main-process** bot orchestration core: it keeps a `BotSessionState` per external `conversationKey`, and **`runBotOrchestratorTurn`** runs one worker turn for inbound user text — **agent/plan via Codex App Server** (`runCodexChatTurn`), **ask via `streamChatUnified`**. There is no Leader LLM tool loop and no team mode.
 
-## 与其它模块的关系
+## Relationship to other modules
 
-- **模型**：`resolveModelRequest`、`resolveThinkingLevelForSelection`；Bot 路径要求可选用工具调用的范式，**不接受纯 Gemini 范式**（源码在 orchestrator 入口显式校验）。
-- **Agent / Team**：`runAgentLoop`、`runTeamSession`；worker 侧与 Composer 同源逻辑。
-- **线程**：`createThread`、`appendMessage`、`getThread`、`saveTeamSession` 等，按 `session.workspaceRoot` 与模式映射到 `threadIdsByWorkspace`。
-- **上下文**：`buildWorkspaceTreeSummary`、`cloneMessagesWithExpandedLastUser`、`modeExpandsWorkspaceFileContext`；记忆与 Git 块通过 `appendMemoryAndRetrievalContext` 等与桌面 Agent 类似的策略注入。
-- **索引 / LSP**：`ensureWorkspaceFileIndex`；`createBotWorkspaceLspManager` 为 bot worker 提供 `WorkspaceLspManager` 实例。
-- **设置合并**：`mergeAgentWithProjectSlice`、`readWorkspaceAgentProjectSlice`、`mergeAgentWithPluginRuntime`，与桌面一致地把项目级 Agent 与插件运行时拼进上下文。
+- **Codex (agent/plan)**: `runCodexChatTurn` with `threadId` from `ensureThreadForSession`, `prepareUserTurnForChat` for skills/@files, and headless **auto-approve** `approvalWaiters` (bots have no approval UI). Codex model comes from `settings.codex.model`; `session.modelId` is still used for usage/memories. If Codex is disabled or unavailable, the turn fails with a clear English error — **no legacy agent fallback**.
+- **Ask mode**: `resolveModelRequest` + `compressForSend` + `streamChatUnified`; requires a configured OpenAI-compatible / Anthropic model via `session.modelId`.
+- **Threads**: `createThread`, `appendMessage`, `getThread`, etc., keyed by `session.workspaceRoot` and mode in `threadIdsByWorkspace`.
+- **Context**: `prepareUserTurnForChat`, memory (`loadMemoryPrompt`), git block, dialectic / relationship prompts; ask-mode also appends `buildBotOrchestratorPrompt` (bot skills + global rules).
+- **Index / LSP**: `ensureWorkspaceFileIndex`; `createBotWorkspaceLspManager` still supplies a `WorkspaceLspManager` for the bot controller (Codex path does not drive the legacy tool executor).
+- **Settings merge**: `mergeAgentWithProjectSlice`, `readWorkspaceAgentProjectSlice`, `mergeAgentWithPluginRuntime` for skill prep.
 
-## `BotSessionState` 要点
+## `BotSessionState` notes
 
-- `integrationId`、`conversationKey`、`workspaceRoot`、`modelId`、`mode`（`BotComposerMode`）。
-- `threadIdsByWorkspace`：按工作区键缓存内部 worker 线程 id。
-- `leaderMessages`：Leader 轮次自己的消息历史（可与 worker 线程分离）。
-- `browserHostWebContentsId` / `pendingQrLogin`：把内置浏览器操作绑定到**仍存活的** `webContents`；必要时回退到前台窗口或 **无头 `BrowserWindow`**（`getOrCreateHeadlessBotWindow`）。
+- `integrationId`, `conversationKey`, `workspaceRoot`, `modelId`, `mode` (`BotComposerMode`: `agent` | `ask` | `plan` only).
+- `threadIdsByWorkspace`: caches internal worker thread ids per workspace + mode.
+- `leaderMessages`: short user/assistant transcript for session continuity (not a Leader tool loop).
+- `browserHostWebContentsId` / `pendingQrLogin`: retained for QR-login resume helpers used by `botController`.
 
-## Leader 专用工具 `BOT_TOOL_DEFS`
+## Removed Leader tooling
 
-包括但不限于：`get_async_session`、`switch_workspace`、`switch_model`、`new_async_thread`、`run_async_task`、`send_local_attachment`、`pause_for_qr_login`。  
-`run_async_task` 内部走 `runBotAsyncTask`，可按参数覆盖 `agent` / `ask` / `plan` / `team` 并可选强制新线程。
+Custom Leader tools (`run_async_task`, Feishu LLM tool bundle, native `AGENT_TOOLS` filter, headless `beforeExecuteTool`) are gone. Feishu messaging adapters (`feishuAdapter`, `feishuApiClient`, oauth, cardKit) remain; Feishu Open API tool modules that only served the Leader loop were deleted.
 
-与完整 `AGENT_TOOLS` 叠加时，Leader 侧对一部分原生工具名（如 `Read`、`Grep`、`Browser`）有白名单式的使用策略，系统提示 `buildBotOrchestratorPrompt` 中说明了「默认优先 Leader 直接答，仅在写改、shell、长链路时再派 worker」的产品语义。
+## Helper exports
 
-## 辅助导出
+- `getAvailableBotModels`: OpenAI-compatible / Anthropic entries from `ShellSettings`.
+- `createInitialBotSession`: default model + workspace intersection with the integration config.
+- `looksLikeQrLoginConfirmation` / `looksLikeQrLoginScreenshotResendRequest` / `buildQrLoginResumeUserTurn`: QR login pause/resume helpers for inbound handling.
+- `createBotWorkspaceLspManager`: LSP lifecycle for the bot pipeline.
+- `buildBotOrchestratorPrompt`: slim ask-mode / documentation system append (skills + global rules); no Leader tool instructions.
 
-- `getAvailableBotModels`：从 `ShellSettings` 过滤出 OpenAI-compatible / Anthropic 且（若配置了）enabled 的条目。
-- `createInitialBotSession`：解析默认模型、默认工作区（与集成配置里可用根目录列表求交）。
-- `looksLikeQrLoginConfirmation` / `looksLikeQrLoginScreenshotResendRequest` / `buildQrLoginResumeUserTurn`：二维码登录暂停流的用户回复识别与续聊拼装。
-- `createBotWorkspaceLspManager`：给 bot 管道注入与桌面类似的 LSP 生命周期。
+## When changing this file, also check
 
-## 修改这个文件时要一起看
+- `main-src/bots/platforms/*` and platform inbound adapters
+- `main-src/bots/botController.ts`
+- `main-src/codex/runCodexChatTurn.ts`
+- [threadStore.ts](./thread-store.md), [workspaceContextExpand.ts](./workspace-context-expand.md)
 
-- `main-src/bots/platforms/*` 与各平台 inbound 适配
-- `main-src/ipc/register.ts` 中触发 bot 的 IPC
-- [agentLoop.ts](./agent-loop.md)、[teamOrchestrator.ts](./team-orchestrator.md)、[toolExecutor.ts](./tool-executor.md)
-- [threadStore.ts](./thread-store.md)、[workspaceContextExpand.ts](./workspace-context-expand.md)
-
-## Primary Sources
+## Primary sources
 
 - `main-src/bots/botRuntime.ts`
-- `main-src/bots/platforms/common.ts`（类型与流通道）
+- `main-src/bots/platforms/common.ts` (types and stream channels)
 - `main-src/botSettingsTypes.ts`
 
-## 相关页面
+## Related pages
 
-- [Agent 系统](../architecture/agent-system.md)
-- [运行时架构](../architecture/runtime-architecture.md)
-- [状态与记忆](../architecture/state-and-memory.md)
+- [Agent system](../architecture/agent-system.md)
+- [Runtime architecture](../architecture/runtime-architecture.md)
+- [State and memory](../architecture/state-and-memory.md)
 
-## 更新触发条件
+## Update triggers
 
-- 新增 bot 平台或 inbound 附件语义变化。
-- Leader / worker 分工、工具白名单或 `BOT_TOOL_DEFS` 契约变化。
-- 浏览器宿主选择、二维码登录流程或线程映射策略变化。
+- New bot platform or inbound attachment semantics.
+- Codex bot wiring, approval auto-accept, or ask-mode system append changes.
+- QR login resume flow or thread mapping strategy changes.

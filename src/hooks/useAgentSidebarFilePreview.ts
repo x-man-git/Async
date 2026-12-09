@@ -11,7 +11,7 @@ import type {
 	AgentFilePreviewState,
 	AgentFilePreviewUnsupportedReason,
 } from './useAgentFileReview';
-import type { AgentRightSidebarView } from './useTeamSessionActions';
+import type { AgentRightSidebarView } from '../agentRightSidebarView';
 
 type DiffPreview = {
 	diff: string;

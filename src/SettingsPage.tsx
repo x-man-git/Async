@@ -17,7 +17,7 @@ import {
 	type ProviderIdentityPreset,
 	type ProviderIdentitySettings,
 } from './providerIdentitySettings';
-import type { AgentCustomization, TeamSettings } from './agentSettingsTypes';
+import type { AgentCustomization } from './agentSettingsTypes';
 import type { BotIntegrationConfig } from './botSettingsTypes';
 import type { McpServerConfig, McpServerStatus } from './mcpTypes';
 import { useI18n, type AppLocale, type TFunction } from './i18n';
@@ -31,7 +31,6 @@ const SettingsIndexingPanel = lazy(() => import('./SettingsIndexingPanel').then(
 const SettingsMcpPanel = lazy(() => import('./SettingsMcpPanel').then((m) => ({ default: m.SettingsMcpPanel })));
 const SettingsUsageStatsPanel = lazy(() => import('./SettingsUsageStatsPanel').then((m) => ({ default: m.SettingsUsageStatsPanel })));
 const SettingsAutoUpdatePanel = lazy(() => import('./SettingsAutoUpdatePanel').then((m) => ({ default: m.SettingsAutoUpdatePanel })));
-const SettingsTeamPanel = lazy(() => import('./SettingsTeamPanel').then((m) => ({ default: m.SettingsTeamPanel })));
 const SettingsBotsPanel = lazy(() => import('./SettingsBotsPanel').then((m) => ({ default: m.SettingsBotsPanel })));
 const SettingsBrowserPanel = lazy(() => import('./SettingsBrowserPanel').then((m) => ({ default: m.SettingsBrowserPanel })));
 const SettingsPluginsPanel = lazy(() => import('./SettingsPluginsPanel').then((m) => ({ default: m.SettingsPluginsPanel })));
@@ -40,7 +39,6 @@ const SettingsCodexPanel = lazy(() => import('./SettingsCodexPanel').then((m) =>
 export type SettingsNavId =
 	| 'general'
 	| 'plan'
-	| 'team'
 	| 'bots'
 	| 'agents'
 	| 'codex'
@@ -66,7 +64,6 @@ export const ALL_SETTINGS_NAV_IDS: SettingsNavId[] = [
 	'browser',
 	'tools',
 	'plan',
-	'team',
 ];
 
 
@@ -199,7 +196,6 @@ function navItemsForT(t: (key: string) => string): NavItem[] {
 		{ id: 'browser', label: t('settings.nav.browser') },
 		{ id: 'tools', label: t('settings.nav.tools') },
 		{ id: 'plan', label: t('settings.nav.plan') },
-		{ id: 'team', label: t('settings.nav.team') },
 	];
 }
 
@@ -371,16 +367,6 @@ function IconBotNav({ className }: { className?: string }) {
 	);
 }
 
-function IconTeamNav({ className }: { className?: string }) {
-	return (
-		<svg className={className} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-			<circle cx="7" cy="9" r="2" />
-			<circle cx="12" cy="7" r="2" />
-			<circle cx="17" cy="9" r="2" />
-			<path d="M4 18a3 3 0 0 1 6 0M9 18a3 3 0 0 1 6 0M14 18a3 3 0 0 1 6 0" strokeLinecap="round" />
-		</svg>
-	);
-}
 
 function IconListChecks({ className }: { className?: string }) {
 	return (
@@ -461,8 +447,6 @@ function navIcon(id: SettingsNavId) {
 			return <IconPuzzle />;
 		case 'plan':
 			return <IconBarChart />;
-		case 'team':
-			return <IconTeamNav />;
 		default:
 			return <IconSlidersNav />;
 	}
@@ -500,8 +484,6 @@ type Props = {
 	onPickDefaultModel: (id: string) => void;
 	agentCustomization: AgentCustomization;
 	onChangeAgentCustomization: (v: AgentCustomization) => void;
-	teamSettings: TeamSettings;
-	onChangeTeamSettings: (v: TeamSettings) => void;
 	botIntegrations: BotIntegrationConfig[];
 	onChangeBotIntegrations: (v: BotIntegrationConfig[]) => void;
 	/** 打开 Skill Creator：新建对话并发送引导消息 */
@@ -542,8 +524,6 @@ export function SettingsPage({
 	onPickDefaultModel,
 	agentCustomization,
 	onChangeAgentCustomization,
-	teamSettings,
-	onChangeTeamSettings,
 	botIntegrations,
 	onChangeBotIntegrations,
 	onOpenSkillCreator,
@@ -1100,7 +1080,6 @@ export function SettingsPage({
 								{nav === 'autoUpdate' ? t('settings.title.autoUpdate') : null}
 								{nav === 'browser' ? t('settings.title.browser') : null}
 								{nav === 'plan' ? t('settings.title.usage') : null}
-								{nav === 'team' ? t('settings.title.team') : null}
 								{nav === 'bots' ? t('settings.title.bots') : null}
 								{nav === 'plugins' ? t('settings.title.plugins') : null}
 							</h1>
@@ -1822,16 +1801,6 @@ export function SettingsPage({
 								<SettingsUsageStatsPanel shell={shell} modelEntries={modelEntries} modelProviders={modelProviders} />
 							</Suspense>
 						) : null}
-						{nav === 'team' ? (
-							<Suspense fallback={<SettingsPanelSkeleton />}>
-								<SettingsTeamPanel
-									value={teamSettings}
-									onChange={onChangeTeamSettings}
-									modelEntries={modelEntries}
-									modelProviders={modelProviders}
-								/>
-							</Suspense>
-						) : null}
 
 						{nav === 'tools' ? (
 							<Suspense fallback={<SettingsPanelSkeleton />}>
@@ -1865,7 +1834,6 @@ export function SettingsPage({
 						nav !== 'autoUpdate' &&
 						nav !== 'browser' &&
 						nav !== 'plan' &&
-						nav !== 'team' &&
 						nav !== 'plugins' ? (
 							<div className="ref-settings-panel">
 								<p className="ref-settings-lead">{t('settings.comingCategory')}</p>

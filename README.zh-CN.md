@@ -36,12 +36,11 @@ Async IDE 是一款基于 **Electron + React + Monaco 从零搭建**的 AI 原�
 
 ## 核心亮点
 
-- **Agent 优先闭环** —— 自主多轮工具执行，流式参数卡片（`Read`、`Write`、`Edit`、`Glob`、`Grep`、Shell 等）实时展示，敏感操作带审批门控。
-- **四种 Composer 模式** —— **Agent**（全自主）、**Plan**（先审后跑）、**Ask**（只读问答）、**Debug**（系统排查）。
-- **Team 模式** —— 多 Agent 协作：Lead 规划、Specialist 执行、Reviewer 审验，支持计划审批与工作流编排。
-- **多模型多厂商** —— Anthropic、OpenAI、Gemini，以及任意 OpenAI-compatible 端点（Ollama、vLLM、自建服务），支持自动选模。
+- **Agent 优先闭环** —— Agent/Plan 回合走 **Codex App Server**，流式工具卡片与敏感操作审批门控。
+- **四种 Composer 模式** —— **Agent**（Codex 工具）、**Plan**（Codex 规划）、**Ask**（只读问答）、**Debug**（系统排查）。
+- **多模型多厂商** —— Ask/Debug 可用 Anthropic、OpenAI、Gemini 或任意 OpenAI-compatible 端点；Agent/Plan 共用 Codex CLI 凭据。
 - **Git 原生集成** —— 状态、Diff、暂存、提交、推送一站式 UI 操作；Agent 改动与真实仓库实时同步。
-- **IM 机器人桥接** —— **Telegram**、**Slack**、**Discord**、**飞书** 接入与桌面端同一套 Agent / Team 编排能力，可按集成配置模型、工作区、白名单。
+- **IM 机器人桥接** —— **Telegram**、**Slack**、**Discord**、**飞书** 接入与桌面端同一套 Codex agent/plan 运行时，可按集成配置工作区与白名单。
 - **内置工具箱** —— 浏览器自动化（自定义请求头 / 指纹）、LSP 编辑器智能、MCP 服务器支持、文件索引与符号搜索、用户与 Agent 共享的全能终端。
 - **本地私密** —— 对话、设置、计划全部落在本地，无云端锁定。
 
@@ -67,14 +66,8 @@ Codex（App Server）— 使用 Codex CLI 登录。Async 不会为 agent 回合�
   <img src="docs/assets/browser_1.png" width="1920" alt="Async 浏览器工具" />
 </p>
 
-### 多 Agent 团队
-多 Agent 团队 — 主控规划、专家执行、评审核验。
-<p align="center">
-  <img src="docs/assets/multi_agent_1.png" width="1920" alt="Async 多 Agent 团队" />
-</p>
-
 ### 外部聊天机器人
-外部聊天机器人 — Telegram、Slack、Discord、飞书共用同一套 Agent / Team 工具链。
+外部聊天机器人 — Telegram、Slack、Discord、飞书共用同一套 Codex agent/plan 运行时。
 <p align="center">
   <img src="docs/assets/bot_1.png" width="1920" alt="Async 机器人桥接" />
 </p>
@@ -93,12 +86,11 @@ Codex（App Server）— 使用 Codex CLI 登录。Async 不会为 agent 回合�
 
 ## 核心特性
 
-### 自主 Agent 循环
+### 自主 Agent（Codex）
+- Agent / Plan 模式经 Codex App Server 执行（与 Codex CLI 共用凭据）。
 - 工具参数流式展示，配合轨迹卡片，执行过程一目了然。
-- Plan / Agent 双模式：可以先看计划再执行，也可以直接让 Agent 开跑。
-- Shell 命令和文件写入支持审批门控。
-- Agent 改代码时可联动编辑器定位到对应文件和行范围。
-- 支持嵌套子 Agent、后台执行和时间线式活动展示。
+- Shell 命令和文件写入支持审批门控（Allow once / Always allow / Deny）。
+- 本地快照支持 Diff 应用与回合回滚。
 
 ### 多模型支持
 - 内置 Anthropic、OpenAI、Gemini 适配。
@@ -119,8 +111,8 @@ Codex（App Server）— 使用 Codex CLI 登录。Async 不会为 agent 回合�
 除了桌面 Composer，Async 也可以作为外部聊天面上的 **Agent 宿主**。
 
 - **支持平台** —— Telegram、Slack、Discord、飞书，适配代码在 `main-src/bots/platforms/`。
-- **同一套运行时** —— 外部消息由 `botRuntime` 驱动：普通会话走 `agentLoop`；Team 模式则与桌面端一致，走 `teamOrchestrator`（含子 Agent 流式增量与工具状态等）。
-- **按集成配置** —— 开关、名称、默认模型、默认 Composer 模式（`agent` / `ask` / `plan` / `team`）、工作区根目录（可多选）、可选会话/用户白名单，以及附加系统提示词（叠在项目规则之上）。
+- **同一套运行时** —— 外部消息由 `botRuntime` 驱动：agent/plan 走 Codex App Server；ask 走普通流式对话（与桌面 Composer 分流一致）。
+- **按集成配置** —— 开关、名称、默认模型、默认 Composer 模式（`agent` / `ask` / `plan`）、工作区根目录（可多选）、可选会话/用户白名单，以及附加系统提示词（叠在项目规则之上）。
 - **网络与代理** —— 各平台可单独配置 HTTP 代理 URL，便于在企业网络下访问厂商 API / Webhook。
 - **飞书** —— 应用凭证、可选加解密、流式互动卡片展示长任务进度；集成配置变更时会清理相关会话状态，避免串会话。
 - **界面入口** —— 设置 → 机器人（`SettingsBotsPanel.tsx`）。

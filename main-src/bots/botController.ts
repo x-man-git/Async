@@ -255,7 +255,7 @@ class BotController {
 						'/status 显示当前 model / workspace / mode',
 						'/model <id> 切换模型',
 						'/workspace <path|none> 切换工作区',
-						'/mode <agent|ask|plan|team> 切换 worker 模式',
+						'/mode <agent|ask|plan> 切换 worker 模式',
 					].join('\n')
 				);
 				return true;
@@ -304,8 +304,8 @@ class BotController {
 			}
 			case 'mode': {
 				const mode = command.value.trim().toLowerCase() as BotComposerMode;
-				if (!['agent', 'ask', 'plan', 'team'].includes(mode)) {
-					await reply('用法：/mode <agent|ask|plan|team>');
+				if (!['agent', 'ask', 'plan'].includes(mode)) {
+					await reply('用法：/mode <agent|ask|plan>');
 					return true;
 				}
 				session.mode = mode;

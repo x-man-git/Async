@@ -1,65 +1,40 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import {
 	clearSessionToolApprovals,
-	createToolApprovalBeforeExecute,
+	isSessionToolAllowed,
+	rememberApprovalToolName,
 	resolveToolApproval,
 } from './toolApprovalGate.js';
-import type { ToolCall } from './agentTools.js';
 
-const bash = (command: string): ToolCall => ({
-	id: `call-${command}`,
-	name: 'Bash',
-	arguments: { command },
-});
-
-describe('tool approval acceptForSession', () => {
+describe('resolveToolApproval', () => {
 	beforeEach(() => {
 		clearSessionToolApprovals();
 	});
 
-	it('skips later prompts for the same tool after Always allow', async () => {
-		const waiters = new Map<string, (approved: boolean) => void>();
-		const sent: Array<{ approvalId?: string }> = [];
-		const gate = createToolApprovalBeforeExecute(
-			(obj) => {
-				sent.push(obj as { approvalId?: string });
-			},
-			'thread-1',
-			new AbortController().signal,
-			() => ({ shellPermissionMode: 'ask_every_time', confirmShellCommands: true }),
-			waiters
-		);
-
-		const first = gate(bash('rm -rf /tmp/async-not-safe'));
-		const approvalId = sent[0]?.approvalId;
-		expect(approvalId).toBeTruthy();
-		resolveToolApproval(waiters, approvalId!, true, true);
-		await expect(first).resolves.toEqual({ proceed: true });
-
-		await expect(gate(bash('echo still-needs-session'))).resolves.toEqual({ proceed: true });
-		expect(sent).toHaveLength(1);
+	it('invokes waiter and removes it', () => {
+		const waiters = new Map<string, (approved: boolean, acceptForSession?: boolean) => void>();
+		let got: { approved: boolean; acceptForSession?: boolean } | undefined;
+		waiters.set('id-1', (approved, acceptForSession) => {
+			got = { approved, acceptForSession };
+		});
+		resolveToolApproval(waiters, 'id-1', true, true);
+		expect(got).toEqual({ approved: true, acceptForSession: true });
+		expect(waiters.size).toBe(0);
 	});
 
-	it('does not remember a denial', async () => {
-		const waiters = new Map<string, (approved: boolean) => void>();
-		const sent: Array<{ approvalId?: string }> = [];
-		const gate = createToolApprovalBeforeExecute(
-			(obj) => {
-				sent.push(obj as { approvalId?: string });
-			},
-			'thread-2',
-			new AbortController().signal,
-			() => ({ shellPermissionMode: 'ask_every_time', confirmShellCommands: true }),
-			waiters
-		);
+	it('remembers tool for session when acceptForSession and tool name were registered', () => {
+		const waiters = new Map<string, (approved: boolean, acceptForSession?: boolean) => void>();
+		waiters.set('id-2', () => {});
+		rememberApprovalToolName('id-2', 'Bash');
+		resolveToolApproval(waiters, 'id-2', true, true);
+		expect(isSessionToolAllowed('Bash')).toBe(true);
+	});
 
-		const first = gate(bash('rm -rf /tmp/async-deny'));
-		resolveToolApproval(waiters, sent[0]!.approvalId!, false, true);
-		await expect(first).resolves.toMatchObject({ proceed: false });
-
-		const second = gate(bash('echo ask-again'));
-		expect(sent).toHaveLength(2);
-		resolveToolApproval(waiters, sent[1]!.approvalId!, false);
-		await expect(second).resolves.toMatchObject({ proceed: false });
+	it('does not remember a denial', () => {
+		const waiters = new Map<string, (approved: boolean, acceptForSession?: boolean) => void>();
+		waiters.set('id-3', () => {});
+		rememberApprovalToolName('id-3', 'Bash');
+		resolveToolApproval(waiters, 'id-3', false, true);
+		expect(isSessionToolAllowed('Bash')).toBe(false);
 	});
 });

@@ -24,7 +24,6 @@ import {
 	runProviderOAuthLogin,
 	type ProviderOAuthDiscoveredModel,
 } from '../../llm/providerOAuthLogin.js';
-import { getBuiltinTeamCatalogPayload } from '../../agent/builtinTeamCatalog.js';
 import { cancelFeishuOauth, runFeishuOauth, FEISHU_OAUTH_CALLBACK_URLS } from '../../bots/platforms/feishu/feishuOauth.js';
 import { isClaudeOAuthAccessToken } from '../../llm/providerIdentity.js';
 
@@ -351,9 +350,9 @@ async function handleProviderOAuthLoginPayload(rawPayload: unknown) {
 }
 
 /**
- * `settings:*`、`team:getBuiltinCatalog` IPC：读写 settings、内置 team 目录、
- * provider 模型发现、bot 连接测试、bot skill 文件夹导入。
- * 行为与原 register.ts 一致；颜色模式同步广播 `async-shell:themeMode`。
+ * `settings:*` IPC: read/write settings, provider model discovery,
+ * bot connection tests, and bot skill folder import.
+ * Color mode changes broadcast `async-shell:themeMode`.
  */
 export function registerSettingsHandlers(): void {
 	ipcMain.handle('settings:get', () => getSettings());
@@ -371,8 +370,6 @@ export function registerSettingsHandlers(): void {
 		}
 		return next;
 	});
-
-	ipcMain.handle('team:getBuiltinCatalog', () => getBuiltinTeamCatalogPayload());
 
 	ipcMain.handle('settings:discoverProviderModels', async (_e, rawProvider: unknown) => {
 		const provider = rawProvider as Partial<UserLlmProvider> | null | undefined;
