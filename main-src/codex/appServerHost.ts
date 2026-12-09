@@ -1,7 +1,7 @@
 import { BrowserWindow } from 'electron';
 
 import { CodexAppServerClient } from './appServerClient.js';
-import { resolveCodexBinary } from './resolveCodexBinary.js';
+import { mergeCodexSpawnEnv, resolveCodexBinary } from './resolveCodexBinary.js';
 import type {
 	CodexAccountSnapshot,
 	CodexTurnStartParams,
@@ -166,11 +166,12 @@ export async function ensureCodexAppServer(): Promise<CodexHostStatus> {
 	if (state.client?.isInitialized) {
 		return getCodexHostStatus();
 	}
-	const { command, argsPrefix } = resolveCodexBinary();
+	const { command, argsPrefix, env } = resolveCodexBinary();
 	state.binaryLabel = argsPrefix[0] ?? command;
 	const client = new CodexAppServerClient({
 		command,
 		args: [...argsPrefix, 'app-server'],
+		env: mergeCodexSpawnEnv(process.env, env),
 	});
 	attachClientListeners(client);
 	try {
