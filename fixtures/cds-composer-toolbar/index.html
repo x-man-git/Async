@@ -128,8 +128,8 @@
 			</section>
 
 			<section data-testid="add-content-menu-open">
-				<p class="fixture-label">Add content menu open — Image / Skills / MCP (no mode list)</p>
-				<div style="position: relative; min-height: 220px">
+				<p class="fixture-label">Add content menu open — Image only (Skills via /; MCP in Settings → Tools &amp; MCPs)</p>
+				<div style="position: relative; min-height: 120px">
 					<button
 						type="button"
 						class="ref-add-content-btn"
@@ -160,13 +160,56 @@
 						style="position: absolute; left: 0; top: 40px; width: 280px"
 					>
 						<button type="button" class="ref-plus-menu-row ref-plus-menu-row--sub" role="menuitem" data-testid="menu-image">
+							<span class="ref-plus-menu-ico" aria-hidden="true">
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+									<rect x="3" y="5" width="18" height="14" rx="2"></rect>
+									<circle cx="8.5" cy="10" r="1.5" fill="currentColor" stroke="none"></circle>
+									<path d="M21 17l-5-5-4 4-2-2-4 4" stroke-linecap="round" stroke-linejoin="round"></path>
+								</svg>
+							</span>
 							<span class="ref-plus-menu-label">Image</span>
 						</button>
-						<button type="button" class="ref-plus-menu-row ref-plus-menu-row--sub" role="menuitem" data-testid="menu-skills">
-							<span class="ref-plus-menu-label">Skills</span>
+					</div>
+				</div>
+			</section>
+
+			<section data-testid="slash-combined-menu">
+				<p class="fixture-label">Composer `/` combined menu — skills then slash commands (one popover)</p>
+				<div style="position: relative; min-height: 280px">
+					<div
+						class="ref-capsule ref-capsule--stacked-chat"
+						data-cds="ChatComposer"
+						style="max-width: 520px"
+					>
+						<div class="ref-composer-stacked-body">
+							<div class="ref-capsule-input ref-capsule-input--stacked-chat" data-testid="slash-composer-input">/</div>
+						</div>
+					</div>
+					<div
+						class="ref-slash-menu"
+						data-testid="combined-slash-menu"
+						role="listbox"
+						aria-label="Slash commands"
+						style="position: absolute; left: 12px; top: 72px; width: 360px; z-index: 20001"
+					>
+						<button type="button" class="ref-slash-menu-row is-active" role="option" aria-selected="true" data-testid="slash-row-skill">
+							<div class="ref-slash-menu-row-main">
+								<span class="ref-slash-menu-label">
+									<span class="ref-slash-menu-slash">./</span>
+									<span class="ref-slash-menu-name-rest">xlsx</span>
+								</span>
+								<kbd class="ref-slash-menu-kbd" aria-hidden>↵</kbd>
+							</div>
+							<div class="ref-slash-menu-desc">Spreadsheet Suite</div>
 						</button>
-						<button type="button" class="ref-plus-menu-row ref-plus-menu-row--sub" role="menuitem" data-testid="menu-mcp">
-							<span class="ref-plus-menu-label">MCP</span>
+						<button type="button" class="ref-slash-menu-row" role="option" aria-selected="false" data-testid="slash-row-cmd">
+							<div class="ref-slash-menu-row-main">
+								<span class="ref-slash-menu-label">
+									<span class="ref-slash-menu-slash">/</span>
+									<span class="ref-slash-menu-name-rest">create-skill</span>
+								</span>
+							</div>
+							<div class="ref-slash-menu-desc">Create a new skill</div>
 						</button>
 					</div>
 				</div>

@@ -10,11 +10,7 @@ import {
 	type SetStateAction,
 } from 'react';
 import { ComposerAtMenu } from '../ComposerAtMenu';
-import {
-	ComposerPlusMenu,
-	type ComposerPlusMcpItem,
-	type ComposerPlusSkillItem,
-} from '../ComposerPlusMenu';
+import { ComposerPlusMenu } from '../ComposerPlusMenu';
 import { ComposerSkillMenu } from '../ComposerSkillMenu';
 import { ComposerSlashMenu } from '../ComposerSlashMenu';
 import { GitBranchPickerDropdown } from '../GitBranchPickerDropdown';
@@ -125,12 +121,6 @@ export type AppShellOverlaysProps = {
 	handleClosePlusMenu: () => void;
 	plusMenuAnchorRefForDropdown: RefObject<HTMLElement | null>;
 	onComposerPickImages: () => Promise<void> | void;
-	composerPlusSkills: ComposerPlusSkillItem[];
-	onComposerInsertSkill: (slug: string, name: string) => Promise<void> | void;
-	handleOpenSettingsRules: () => void;
-	composerPlusMcpServers: ComposerPlusMcpItem[];
-	onComposerToggleMcpServer: (id: string, nextEnabled: boolean) => Promise<void> | void;
-	handleOpenSettingsTools: () => void;
 	composerGitBranchAnchorRef: RefObject<HTMLElement | null>;
 	showTransientToast: (ok: boolean, text: string, durationMs?: number) => void;
 	modelPickerOpen: boolean;
@@ -218,12 +208,6 @@ export const AppShellOverlays = memo(function AppShellOverlays({
 	handleClosePlusMenu,
 	plusMenuAnchorRefForDropdown,
 	onComposerPickImages,
-	composerPlusSkills,
-	onComposerInsertSkill,
-	handleOpenSettingsRules,
-	composerPlusMcpServers,
-	onComposerToggleMcpServer,
-	handleOpenSettingsTools,
 	composerGitBranchAnchorRef,
 	showTransientToast,
 	modelPickerOpen,
@@ -385,12 +369,6 @@ export const AppShellOverlays = memo(function AppShellOverlays({
 				onClose={handleClosePlusMenu}
 				anchorRef={plusMenuAnchorRefForDropdown}
 				onPickImages={onComposerPickImages}
-				skills={composerPlusSkills}
-				onInsertSkill={onComposerInsertSkill}
-				onOpenSkillSettings={handleOpenSettingsRules}
-				mcpServers={composerPlusMcpServers}
-				onToggleMcpServer={onComposerToggleMcpServer}
-				onOpenMcpSettings={handleOpenSettingsTools}
 			/>
 
 			<GitBranchPickerOverlaySection

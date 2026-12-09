@@ -170,6 +170,40 @@ describe('CDS Composer toolbar fixture', () => {
 			const attachRadius = parsePx(styles.attach!.borderRadius.split(' ')[0] ?? '0');
 			expect(attachRadius).toBeGreaterThanOrEqual(7);
 			expect(attachRadius).toBeLessThanOrEqual(12);
+
+			/* Add content menu: Image only, with product row icon (no Skills/MCP) */
+			const plusMenu = await page.evaluate(() => {
+				const menu = document.querySelector('[data-testid="add-content-menu"]');
+				if (!menu) return null;
+				const rows = Array.from(menu.querySelectorAll('[role="menuitem"]')).map((row) => ({
+					label: row.querySelector('.ref-plus-menu-label')?.textContent?.trim() ?? '',
+					hasIcon: Boolean(row.querySelector('.ref-plus-menu-ico svg')),
+				}));
+				return { rowCount: rows.length, rows };
+			});
+			expect(plusMenu).toBeTruthy();
+			expect(plusMenu!.rowCount).toBe(1);
+			expect(plusMenu!.rows[0]).toEqual({ label: 'Image', hasIcon: true });
+			expect(await page.locator('[data-testid="menu-skills"]').count()).toBe(0);
+			expect(await page.locator('[data-testid="menu-mcp"]').count()).toBe(0);
+
+			/* Combined `/` menu: one popover with skill (./) + slash (/) rows */
+			const slashMenu = await page.evaluate(() => {
+				const menu = document.querySelector('[data-testid="combined-slash-menu"]');
+				if (!menu) return null;
+				const rows = Array.from(menu.querySelectorAll('[role="option"]')).map((row) => ({
+					prefix: row.querySelector('.ref-slash-menu-slash')?.textContent?.trim() ?? '',
+					label: row.querySelector('.ref-slash-menu-name-rest')?.textContent?.trim() ?? '',
+				}));
+				return {
+					menuCount: document.querySelectorAll('.ref-slash-menu').length,
+					rows,
+				};
+			});
+			expect(slashMenu).toBeTruthy();
+			expect(slashMenu!.menuCount).toBe(1);
+			expect(slashMenu!.rows[0]?.prefix).toBe('./');
+			expect(slashMenu!.rows.some((r) => r.prefix === '/')).toBe(true);
 		} finally {
 			await browser?.close();
 		}

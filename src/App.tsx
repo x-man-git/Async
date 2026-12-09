@@ -1351,8 +1351,6 @@ function AppMainWorkspaceInner() {
 		persistComposerAttachments,
 		onChatPanelDropFiles,
 		pickComposerImagesFromDialog,
-		insertComposerSkillInvocation,
-		toggleComposerMcpServerEnabled,
 	} = useComposerAttachments({
 		shell,
 		workspace,
@@ -1361,10 +1359,6 @@ function AppMainWorkspaceInner() {
 		composerRichBottomRef,
 		composerRichHeroRef,
 		setComposerSegments,
-		mcpServers,
-		setMcpServers,
-		setMcpStatuses,
-		plusMenuOpen,
 	});
 
 	const {
@@ -1672,8 +1666,6 @@ function AppMainWorkspaceInner() {
 	const handleCloseEditorChatMore = useCallback(() => setEditorChatMoreOpen(false), []);
 	const handleOpenSettingsGeneral = useCallback(() => openSettingsPage('general'), [openSettingsPage]);
 	const handleOpenSettingsModels = useCallback(() => openSettingsPage('models'), [openSettingsPage]);
-	const handleOpenSettingsRules = useCallback(() => openSettingsPage('rules'), [openSettingsPage]);
-	const handleOpenSettingsTools = useCallback(() => openSettingsPage('tools'), [openSettingsPage]);
 	const handleOpenAutoUpdate = useCallback(() => openSettingsPage('autoUpdate'), [openSettingsPage]);
 
 	const toggleSidebarVisibility = useCallback(() => {
@@ -2564,6 +2556,7 @@ function AppMainWorkspaceInner() {
 	const slashCommand = useComposerSlashCommand(getComposerSegmentsSetter, composerRichSurface, {
 		t,
 		userCommands: mergedAgentCustomization.commands,
+		skills: composerPlusSkills,
 	});
 	const syncComposerOverlays = useCallback(
 		(root: HTMLElement, slot: AtComposerSlot) => {
@@ -3527,22 +3520,6 @@ function AppMainWorkspaceInner() {
 		]
 	);
 
-	const composerPlusMcpServers = useMemo(() => {
-		const statusById = new Map(mcpStatuses.map((status) => [status.id, status]));
-		return mcpServers.map((server) => {
-			const status = statusById.get(server.id);
-			return {
-				id: server.id,
-				name: server.name,
-				enabled: server.enabled,
-				transport: server.transport,
-				status: status?.status ?? (server.enabled ? 'not_started' : 'disabled'),
-				error: status?.error,
-				toolsCount: status?.tools.length ?? 0,
-			};
-		});
-	}, [mcpServers, mcpStatuses]);
-
 	return (
 		<AppProvider shell={shell} workspace={workspace} t={t}>
 		<ComposerActionsProvider value={composerActions}>
@@ -3674,12 +3651,6 @@ function AppMainWorkspaceInner() {
 				handleClosePlusMenu={handleClosePlusMenu}
 				plusMenuAnchorRefForDropdown={plusMenuAnchorRefForDropdown}
 				onComposerPickImages={pickComposerImagesFromDialog}
-				composerPlusSkills={composerPlusSkills}
-				onComposerInsertSkill={insertComposerSkillInvocation}
-				handleOpenSettingsRules={handleOpenSettingsRules}
-				composerPlusMcpServers={composerPlusMcpServers}
-				onComposerToggleMcpServer={toggleComposerMcpServerEnabled}
-				handleOpenSettingsTools={handleOpenSettingsTools}
 				composerGitBranchAnchorRef={composerGitBranchAnchorRef}
 				showTransientToast={showTransientToast}
 				modelPickerOpen={modelPickerOpen}
