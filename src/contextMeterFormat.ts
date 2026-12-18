@@ -40,7 +40,7 @@ export function formatTokenCountShort(n: number): string {
 	return String(Math.round(n));
 }
 
-/** 与主进程 `compressForSend` 一致：按字符 /4 粗估 token */
+/** 按字符 /4 粗估 token（与历史主进程估算一致） */
 export function estimateTokensFromCharLength(charCount: number): number {
 	return Math.ceil(Math.max(0, charCount) / 4);
 }

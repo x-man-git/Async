@@ -1,7 +1,7 @@
 import type { ComposerMode } from './ComposerPlusMenu';
 import type { AgentSessionSnapshot, AgentUserInputRequest } from './agentSessionTypes';
 
-/** 与 main-src/llm/types.ts TurnTokenUsage 保持一致（渲染端独立定义，避免跨进程 import） */
+/** Turn token usage (renderer-local; mirrors main-process usage fields without cross-process import). */
 export type TurnTokenUsage = {
 	inputTokens?: number;
 	outputTokens?: number;
