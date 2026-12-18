@@ -33,6 +33,7 @@ import { ToolApprovalInlineCard, type ToolApprovalPayload } from './ToolApproval
 import { AgentMistakeLimitDialog, type MistakeLimitPayload } from './AgentMistakeLimitDialog';
 import { PlanReviewPanel } from './PlanReviewPanel';
 import { UserMessageRich } from './UserMessageRich';
+import { partitionUserMessageSegments, UserMessageAttachments } from './UserMessageAttachments';
 import { AssistantMessageHeader } from './cds/chat/AssistantMessageHeader';
 import { formatMessageTimeLabel } from './cds/chat/formatMessageTime';
 import { MessageActions } from './cds/chat/MessageActions';
@@ -1247,7 +1248,12 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 
 			if (m.role === 'user') {
 				const userSegs = cachedUserMessageToSegments(m.content, m.parts);
+				const { files: userFiles, body: userBody } = partitionUserMessageSegments(userSegs);
 				const userTimeLabel = formatMessageTimeLabel(m.createdAt);
+				const bodyNode =
+					userBody.length > 0 ? (
+						<UserMessageRich segments={userBody} onFileClick={onOpenWorkspaceFile} />
+					) : null;
 
 				return (
 					<div className="ref-msg-slot ref-msg-slot--user">
@@ -1264,8 +1270,16 @@ export const AgentChatPanel = memo(function AgentChatPanel({
 								}
 								onStartInlineResend(userMessageIndex, m.content, m.parts);
 							}}
+							attachments={
+								userFiles.length > 0 ? (
+									<UserMessageAttachments
+										files={userFiles}
+										onFileClick={onOpenWorkspaceFile}
+									/>
+								) : null
+							}
 						>
-							<UserMessageRich segments={userSegs} onFileClick={onOpenWorkspaceFile} />
+							{bodyNode}
 						</UserMessageBubble>
 					</div>
 				);

@@ -55,6 +55,8 @@ const MEDIA_PREVIEW_EXTS = new Set([
 	'.flac',
 	'.aac',
 	'.ogg',
+	'.m4a',
+	'.opus',
 	'.mp4',
 	'.mov',
 	'.avi',
@@ -62,6 +64,22 @@ const MEDIA_PREVIEW_EXTS = new Set([
 	'.webm',
 	'.m4v',
 ]);
+const MEDIA_PREVIEW_MAX_BYTES = 32 * 1024 * 1024;
+const MEDIA_PREVIEW_MIME_BY_EXT: Record<string, string> = {
+	'.mp3': 'audio/mpeg',
+	'.wav': 'audio/wav',
+	'.flac': 'audio/flac',
+	'.aac': 'audio/aac',
+	'.ogg': 'audio/ogg',
+	'.m4a': 'audio/mp4',
+	'.opus': 'audio/opus',
+	'.mp4': 'video/mp4',
+	'.mov': 'video/quicktime',
+	'.avi': 'video/x-msvideo',
+	'.mkv': 'video/x-matroska',
+	'.webm': 'video/webm',
+	'.m4v': 'video/x-m4v',
+};
 const FONT_PREVIEW_EXTS = new Set(['.ttf', '.otf', '.woff', '.woff2', '.eot']);
 const EXECUTABLE_PREVIEW_EXTS = new Set([
 	'.exe',
@@ -212,6 +230,14 @@ export function registerFsHandlers(): void {
 								imageUrl: `data:${imagePreviewMime(full)};base64,${fs.readFileSync(full).toString('base64')}`,
 							}
 						: {};
+				const mediaPreview =
+					previewKind === 'media' && stat.size <= MEDIA_PREVIEW_MAX_BYTES
+						? {
+								mediaUrl: `data:${MEDIA_PREVIEW_MIME_BY_EXT[path.extname(full).toLowerCase()] ?? 'application/octet-stream'};base64,${fs.readFileSync(full).toString('base64')}`,
+							}
+						: {};
+				const tooLargeMedia = previewKind === 'media' && stat.size > MEDIA_PREVIEW_MAX_BYTES;
+				const tooLargeImage = previewKind === 'image' && stat.size > IMAGE_PREVIEW_MAX_BYTES;
 				return {
 					ok: true as const,
 					canReadText: false as const,
@@ -219,10 +245,11 @@ export function registerFsHandlers(): void {
 					fileSize: stat.size,
 					previewKind,
 					unsupportedReason:
-						previewKind === 'image' && stat.size > IMAGE_PREVIEW_MAX_BYTES
+						tooLargeImage || tooLargeMedia
 							? ('too-large' as const)
 							: ('unsupported-type' as const),
 					...imagePreview,
+					...mediaPreview,
 				};
 			}
 

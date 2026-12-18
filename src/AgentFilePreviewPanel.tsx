@@ -32,6 +32,7 @@ type Props = {
 	fileSize?: number;
 	unsupportedReason?: AgentFilePreviewUnsupportedReason | null;
 	imageUrl?: string;
+	mediaUrl?: string;
 	revealLine?: number;
 	revealEndLine?: number;
 	onOpenInEditor?: () => void;
@@ -178,6 +179,7 @@ export function AgentFilePreviewPanel({
 	fileSize,
 	unsupportedReason = null,
 	imageUrl,
+	mediaUrl,
 	revealLine,
 	revealEndLine,
 	onOpenInEditor,
@@ -262,7 +264,14 @@ export function AgentFilePreviewPanel({
 	const name = basename(filePath);
 	const displaySize = formatFileSize(fileSize);
 	const showUnsupported = !loading && !readError && (isBinary || unsupportedReason != null);
-	const showImagePreview = showUnsupported && previewKind === 'image' && typeof imageUrl === 'string' && imageUrl.length > 0;
+	const showImagePreview =
+		showUnsupported && previewKind === 'image' && typeof imageUrl === 'string' && imageUrl.length > 0;
+	const showMediaPreview =
+		showUnsupported &&
+		previewKind === 'media' &&
+		typeof mediaUrl === 'string' &&
+		mediaUrl.length > 0;
+	const mediaIsVideo = /\.(mp4|mov|webm|mkv|avi|m4v)(\?|$)/i.test(filePath);
 	const canOpenInEditor = !showUnsupported && onOpenInEditor;
 
 	useEffect(() => {
@@ -416,12 +425,35 @@ export function AgentFilePreviewPanel({
 					<div
 						className={[
 							'ref-agent-file-preview-unsupported',
-							showImagePreview ? 'ref-agent-file-preview-unsupported--image' : '',
-						].filter(Boolean).join(' ')}
+							showImagePreview || showMediaPreview
+								? 'ref-agent-file-preview-unsupported--image'
+								: '',
+						]
+							.filter(Boolean)
+							.join(' ')}
 					>
 						{showImagePreview ? (
 							<div className="ref-agent-file-preview-image-stage">
 								<img className="ref-agent-file-preview-image" src={imageUrl} alt={name} />
+							</div>
+						) : null}
+						{showMediaPreview ? (
+							<div className="ref-agent-file-preview-image-stage ref-agent-file-preview-media-stage">
+								{mediaIsVideo ? (
+									<video
+										className="ref-agent-file-preview-video"
+										src={mediaUrl}
+										controls
+										preload="metadata"
+									/>
+								) : (
+									<audio
+										className="ref-agent-file-preview-audio"
+										src={mediaUrl}
+										controls
+										preload="metadata"
+									/>
+								)}
 							</div>
 						) : null}
 						<div className="ref-agent-file-preview-unsupported-copy">
@@ -429,11 +461,11 @@ export function AgentFilePreviewPanel({
 								{previewKindLabel(t, previewKind)}
 							</span>
 							<div className="ref-agent-file-preview-unsupported-title">
-								{showImagePreview
+								{showImagePreview || showMediaPreview
 									? t('app.filePreviewImageTitle')
 									: t('app.filePreviewUnsupportedTitle')}
 							</div>
-							{showImagePreview ? null : (
+							{showImagePreview || showMediaPreview ? null : (
 								<p>{unsupportedPreviewMessage(t, previewKind, unsupportedReason)}</p>
 							)}
 							{displaySize ? (

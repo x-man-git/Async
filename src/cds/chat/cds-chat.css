@@ -1332,3 +1332,577 @@
 	overflow: auto;
 	max-height: 220px;
 }
+
+/* ==========================================================================
+   CDS media attachments — pending strip, tiles/chips, sent cards, lightbox
+   ========================================================================== */
+
+.cds-composer-attachments,
+[data-cds-composer-attachments] {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 10px;
+	/* Extra top/end padding so floating −top-2/−end-2 × buttons are not clipped */
+	padding: 12px 14px 6px 12px;
+	min-width: 0;
+	overflow: visible;
+}
+
+/* Keep capsule / body from clipping floating remove pills */
+.ref-capsule:has([data-cds-composer-attachments]),
+.ref-composer-stacked-body:has([data-cds-composer-attachments]),
+.ref-composer-hero-body:has([data-cds-composer-attachments]) {
+	overflow: visible;
+}
+
+.cds-attachment-chip {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 10px;
+	border-radius: 10px;
+	background: var(--cds-surface-2, rgba(255, 255, 255, 0.06));
+	border: 1px solid color-mix(in srgb, var(--cds-border-subtle, rgba(255, 255, 255, 0.12)) 80%, transparent);
+	box-shadow: var(--cds-shadow-field, 0 1px 2px rgba(0, 0, 0, 0.12));
+	user-select: none;
+	cursor: default;
+	max-width: 100%;
+}
+
+.cds-attachment-chip:hover {
+	border-color: color-mix(in srgb, var(--cds-border-subtle, rgba(255, 255, 255, 0.2)) 100%, transparent);
+}
+
+.cds-attachment-tile {
+	position: relative;
+	isolation: isolate;
+	width: calc(7.5rem * var(--cds-rem-scale, 1));
+	height: calc(7.5rem * var(--cds-rem-scale, 1));
+	flex-shrink: 0;
+	/* Outer wrapper stays overflow:visible so floating × can hang outside */
+	overflow: visible;
+	user-select: none;
+	cursor: pointer;
+	outline: none;
+}
+
+.cds-attachment-tile-media {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	border-radius: var(--cds-radius-card, 12px);
+	border: 1px solid color-mix(in srgb, var(--cds-border-subtle, rgba(255, 255, 255, 0.1)) 90%, transparent);
+	background: var(--cds-surface-2, rgba(255, 255, 255, 0.06));
+	padding: 12px;
+	box-shadow: var(--cds-shadow-field, 0 1px 2px rgba(0, 0, 0, 0.12));
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	overflow: hidden;
+}
+
+.cds-attachment-tile--thumb .cds-attachment-tile-media {
+	padding: 0;
+}
+
+.cds-attachment-tile-img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	border-radius: inherit;
+}
+
+.cds-attachment-tile-top {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	width: 100%;
+	padding: 10px;
+}
+
+.cds-attachment-tile--thumb .cds-attachment-tile-top {
+	pointer-events: none;
+}
+
+.cds-attachment-tile-footer {
+	position: relative;
+	z-index: 1;
+	min-width: 0;
+	padding: 0 2px;
+}
+
+.cds-attachment-badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 2px 6px;
+	border-radius: 4px;
+	font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+	font-size: 9px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	flex-shrink: 0;
+}
+
+.cds-attachment-badge--lg {
+	font-size: 11px;
+	padding: 4px 8px;
+	min-width: 2rem;
+	min-height: 2rem;
+}
+
+.cds-attachment-name {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	font-size: 12px;
+	color: var(--cds-text-primary, rgba(255, 255, 255, 0.92));
+}
+
+.cds-attachment-name-head {
+	/* Mid-truncation already inserts Unicode … — do not add CSS … (renders as ....ext) */
+	overflow: hidden;
+	text-overflow: clip;
+	white-space: nowrap;
+	max-width: 7.5rem;
+}
+
+.cds-attachment-name-ext {
+	flex-shrink: 0;
+}
+
+.cds-attachment-size {
+	margin: 0;
+	font-size: 10.5px;
+	color: var(--cds-text-secondary, rgba(255, 255, 255, 0.55));
+}
+
+.cds-attachment-remove {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: none;
+	cursor: pointer;
+	line-height: 1;
+	padding: 0;
+	background: transparent;
+	color: var(--cds-text-secondary, rgba(255, 255, 255, 0.55));
+}
+
+.cds-attachment-remove--chip {
+	width: 16px;
+	height: 16px;
+	border-radius: 999px;
+	margin-left: 2px;
+}
+
+.cds-attachment-remove--chip:hover {
+	color: #f87171;
+}
+
+.cds-attachment-remove--float {
+	position: absolute;
+	inset-inline-end: -8px;
+	top: -8px;
+	z-index: 10;
+	width: 20px;
+	height: 20px;
+	border-radius: 999px;
+	background: var(--cds-surface-3, #2a2a2a);
+	border: 1px solid color-mix(in srgb, var(--cds-border-subtle, rgba(255, 255, 255, 0.14)) 60%, transparent);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+	font-size: 12px;
+	pointer-events: auto;
+}
+
+.cds-attachment-remove--float:hover {
+	color: var(--cds-text-primary, #fff);
+}
+
+.cds-attachment-upload-bar {
+	position: absolute;
+	inset-inline: 0;
+	bottom: 0;
+	height: 3px;
+	background: rgba(255, 255, 255, 0.08);
+	overflow: hidden;
+	border-radius: 0 0 inherit inherit;
+}
+
+.cds-attachment-upload-fill {
+	height: 100%;
+	background: var(--cds-clay, #d97757);
+	transition: width 0.2s ease;
+}
+
+.cds-attachment-message {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: min(14rem, 100%);
+	padding: 8px;
+	border-radius: 12px;
+	border: 1px solid color-mix(in srgb, var(--cds-border-subtle, rgba(255, 255, 255, 0.12)) 80%, transparent);
+	background: color-mix(in srgb, var(--cds-surface-2, #1e1e1e) 92%, transparent);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+	cursor: pointer;
+	text-align: start;
+}
+
+.cds-attachment-message-thumb {
+	width: 40px;
+	height: 40px;
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--cds-clay, #d97757) 12%, transparent);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	overflow: hidden;
+}
+
+.cds-attachment-message-img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.cds-attachment-message-meta {
+	min-width: 0;
+	flex: 1;
+}
+
+.cds-attachment-message-name {
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--cds-text-primary, rgba(255, 255, 255, 0.92));
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.cds-attachment-audio {
+	display: block;
+	width: 100%;
+	margin-top: 6px;
+	height: 28px;
+}
+
+.cds-user-message-attachments {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 8px;
+	margin-bottom: 6px;
+	max-width: min(85%, 420px);
+	width: 100%;
+}
+
+.cds-user-attachment-image-btn {
+	display: block;
+	padding: 0;
+	border: none;
+	background: transparent;
+	cursor: zoom-in;
+	border-radius: var(--cds-radius-card, 12px);
+	overflow: hidden;
+	max-width: 100%;
+}
+
+.cds-user-attachment-image {
+	display: block;
+	max-width: min(280px, 70vw);
+	max-height: 200px;
+	width: auto;
+	height: auto;
+	object-fit: cover;
+	border-radius: var(--cds-radius-card, 12px);
+	border: 1px solid color-mix(in srgb, var(--cds-border-subtle, rgba(255, 255, 255, 0.1)) 80%, transparent);
+}
+
+.cds-user-message-row {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 4px;
+	width: 100%;
+	min-width: 0;
+}
+
+.cds-media-lightbox {
+	position: fixed;
+	inset: 0;
+	z-index: 80;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	outline: none;
+	user-select: none;
+	animation: cds-fade-in 0.2s ease-out;
+	/* Size container so runway uses cqw/cqh (works when lightbox is not full window) */
+	container-type: size;
+	container-name: cds-lightbox;
+}
+
+.cds-media-lightbox--blur {
+	background: rgba(0, 0, 0, 0.85);
+	backdrop-filter: blur(40px);
+}
+
+.cds-media-lightbox--dim {
+	background: rgba(0, 0, 0, 0.9);
+}
+
+.cds-media-lightbox-header {
+	position: absolute;
+	top: 0;
+	inset-inline: 0;
+	height: 64px;
+	padding: 0 20px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	z-index: 20;
+	pointer-events: none;
+	background: linear-gradient(180deg, rgba(0, 0, 0, 0.75) 0%, rgba(0, 0, 0, 0.5) 60%, transparent 100%);
+}
+
+.cds-media-lightbox-header-start,
+.cds-media-lightbox-header-end {
+	pointer-events: auto;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.cds-media-lightbox-close {
+	width: 32px;
+	height: 32px;
+	border-radius: 999px;
+	border: none;
+	background: transparent;
+	color: rgba(255, 255, 255, 0.8);
+	cursor: pointer;
+}
+
+.cds-media-lightbox-close:hover {
+	color: #fff;
+	background: rgba(255, 255, 255, 0.1);
+}
+
+.cds-media-lightbox-zoom-label {
+	font-size: 12px;
+	color: rgba(255, 255, 255, 0.7);
+	background: rgba(255, 255, 255, 0.1);
+	padding: 2px 8px;
+	border-radius: 999px;
+}
+
+.cds-media-lightbox-viewport {
+	flex: 1;
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	overflow: hidden;
+	cursor: default;
+	min-height: 0;
+	width: 100%;
+	container-type: size;
+	container-name: cds-lightbox-vp;
+}
+
+.cds-media-lightbox-track {
+	display: flex;
+	height: 100%;
+	align-items: center;
+	gap: 32px;
+	transition: transform 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+	will-change: transform;
+}
+
+.cds-media-lightbox-slide {
+	height: 100%;
+	flex-shrink: 0;
+	/* 75% of lightbox viewport (cqw), not window vw — keeps active slide centered in nested hosts */
+	width: 75cqw;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.cds-media-lightbox-img {
+	max-height: 75cqh;
+	max-width: 100%;
+	width: auto;
+	height: auto;
+	object-fit: contain;
+	border-radius: 16px;
+	opacity: 0.4;
+	transition: opacity 0.3s ease;
+}
+
+.cds-media-lightbox-img.is-active {
+	opacity: 1;
+	box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+.cds-media-lightbox-video {
+	max-height: 75cqh;
+	max-width: 100%;
+	border-radius: 16px;
+	background: #000;
+	box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+.cds-media-lightbox-spinner {
+	width: 48px;
+	height: 48px;
+	border-radius: 999px;
+	border: 2px solid rgba(255, 255, 255, 0.2);
+	border-top-color: #fff;
+	animation: cds-spin 0.8s linear infinite;
+}
+
+.cds-media-lightbox-footer {
+	position: absolute;
+	bottom: 24px;
+	inset-inline: 0;
+	height: 56px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 20;
+	pointer-events: none;
+}
+
+.cds-media-lightbox-pager {
+	pointer-events: auto;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	background: rgba(0, 0, 0, 0.5);
+	backdrop-filter: blur(12px);
+	padding: 6px 12px;
+	border-radius: 999px;
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	color: rgba(255, 255, 255, 0.9);
+	font-size: 12px;
+}
+
+.cds-media-lightbox-nav {
+	border: none;
+	background: transparent;
+	color: rgba(255, 255, 255, 0.8);
+	cursor: pointer;
+	font-size: 18px;
+	line-height: 1;
+	padding: 4px 8px;
+	border-radius: 999px;
+}
+
+.cds-media-lightbox-nav:disabled {
+	opacity: 0.25;
+	cursor: not-allowed;
+}
+
+.cds-media-lightbox-nav:not(:disabled):hover {
+	color: #fff;
+}
+
+.ref-agent-file-preview-video {
+	display: block;
+	max-width: 100%;
+	max-height: min(60vh, 480px);
+	border-radius: 10px;
+	background: #000;
+}
+
+.ref-agent-file-preview-audio {
+	display: block;
+	width: min(100%, 420px);
+	margin: 12px auto;
+}
+
+@keyframes cds-fade-in {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+@keyframes cds-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+/* Utility color tokens used by AttachmentCard badges (Tailwind-like) */
+.bg-clay\/10 {
+	background: color-mix(in srgb, var(--cds-clay, #d97757) 10%, transparent);
+}
+.text-clay {
+	color: var(--cds-clay, #d97757);
+}
+.bg-emerald-500\/10 {
+	background: color-mix(in srgb, #10b981 12%, transparent);
+}
+.text-emerald-500 {
+	color: #34d399;
+}
+.bg-violet-500\/10 {
+	background: color-mix(in srgb, #8b5cf6 14%, transparent);
+}
+.text-violet-400 {
+	color: #a78bfa;
+}
+.bg-sky-500\/10 {
+	background: color-mix(in srgb, #0ea5e9 14%, transparent);
+}
+.text-sky-400 {
+	color: #38bdf8;
+}
+.bg-red-500\/10 {
+	background: color-mix(in srgb, #ef4444 12%, transparent);
+}
+.text-red-500 {
+	color: #f87171;
+}
+.bg-blue-500\/10 {
+	background: color-mix(in srgb, #3b82f6 12%, transparent);
+}
+.text-blue-500 {
+	color: #60a5fa;
+}
+.bg-amber-500\/10 {
+	background: color-mix(in srgb, #f59e0b 12%, transparent);
+}
+.text-amber-500 {
+	color: #fbbf24;
+}
+.bg-neutral-200\/50 {
+	background: rgba(255, 255, 255, 0.06);
+}
+.dark\:bg-neutral-800 {
+	background: rgba(38, 38, 38, 0.9);
+}
+.text-neutral-500 {
+	color: rgba(163, 163, 163, 1);
+}
+.font-mono {
+	font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+.tabular-nums {
+	font-variant-numeric: tabular-nums;
+}
+.min-w-0 {
+	min-width: 0;
+}

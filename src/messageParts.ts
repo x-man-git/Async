@@ -1,4 +1,5 @@
 import { newSegmentId, skillInvocationWire, type ComposerSegment, type SlashCommandToken } from './composerSegments';
+import { isMediaPath } from './mediaAttachments';
 
 export const THREAD_SCHEMA_VERSION_LEGACY = 1 as const;
 export const THREAD_SCHEMA_VERSION_CURRENT = 2 as const;
@@ -181,6 +182,8 @@ export function partsToSegments(parts: UserMessagePart[]): ComposerSegment[] {
 				id: newSegmentId(),
 				kind: 'file',
 				path: p.relPath,
+				attach: true,
+				sizeBytes: p.sizeBytes,
 				imageMeta: {
 					mimeType: p.mimeType,
 					sizeBytes: p.sizeBytes,
@@ -191,7 +194,13 @@ export function partsToSegments(parts: UserMessagePart[]): ComposerSegment[] {
 			});
 			continue;
 		}
-		out.push({ id: newSegmentId(), kind: 'file', path: p.relPath });
+		out.push({
+			id: newSegmentId(),
+			kind: 'file',
+			path: p.relPath,
+			/* Media file_refs reopen in the pending strip; code @-refs stay inline chips */
+			...(isMediaPath(p.relPath) ? { attach: true as const } : {}),
+		});
 	}
 	return out;
 }

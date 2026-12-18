@@ -1051,7 +1051,7 @@ export const messagesEn: Record<string, string> = {
 	'composer.plusMenuAria': 'Add content',
 	'composer.plusMenuHint': 'Add agents, context, tools…',
 	'composer.plusMenuModes': 'Mode',
-	'composer.plusImage': 'Image',
+	'composer.plusImage': 'Images & Media',
 	'composer.plusSkills': 'Skills',
 	'composer.plusMcp': 'MCP Servers',
 	'composer.plusSkillsHint': 'Pick a skill to insert its `./slug` invocation prefix.',

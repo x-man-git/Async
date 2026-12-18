@@ -162,7 +162,7 @@ describe('CDS Composer toolbar fixture', () => {
 			expect(attachRadius).toBeGreaterThanOrEqual(7);
 			expect(attachRadius).toBeLessThanOrEqual(12);
 
-			/* Add content menu: Image only, with product row icon (no Skills/MCP) */
+			/* Add content menu: Images & Media only, with product row icon (no Skills/MCP) */
 			const plusMenu = await page.evaluate(() => {
 				const menu = document.querySelector('[data-testid="add-content-menu"]');
 				if (!menu) return null;
@@ -174,7 +174,7 @@ describe('CDS Composer toolbar fixture', () => {
 			});
 			expect(plusMenu).toBeTruthy();
 			expect(plusMenu!.rowCount).toBe(1);
-			expect(plusMenu!.rows[0]).toEqual({ label: 'Image', hasIcon: true });
+			expect(plusMenu!.rows[0]).toEqual({ label: 'Images & Media', hasIcon: true });
 			expect(await page.locator('[data-testid="menu-skills"]').count()).toBe(0);
 			expect(await page.locator('[data-testid="menu-mcp"]').count()).toBe(0);
 

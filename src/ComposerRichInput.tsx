@@ -29,6 +29,11 @@ type Props = {
 	onFilePreview: (relPath: string) => void;
 	/** 将拖放/粘贴的文件写入工作区并返回相对路径（与 @ 引用一致） */
 	onComposerAttachFiles?: (files: File[]) => Promise<PersistedComposerAttachment[]>;
+	/**
+	 * When set, pasted/dropped files are added to the CDS pending-attachments strip
+	 * instead of inline contenteditable chips.
+	 */
+	onAttachmentsPersisted?: (attachments: PersistedComposerAttachment[]) => void;
 	/** 与 useComposerAtMention 联动 */
 	onRichInput: (root: HTMLElement) => void;
 	onRichSelect: (root: HTMLElement) => void;
@@ -44,6 +49,7 @@ export function ComposerRichInput({
 	placeholder,
 	onFilePreview,
 	onComposerAttachFiles,
+	onAttachmentsPersisted,
 	onRichInput,
 	onRichSelect,
 	onKeyDown,
@@ -120,6 +126,14 @@ export function ComposerRichInput({
 			} catch {
 				return;
 			}
+			if (attachments.length === 0) {
+				return;
+			}
+			if (onAttachmentsPersisted) {
+				onAttachmentsPersisted(attachments);
+				innerRef.current?.focus();
+				return;
+			}
 			const el = innerRef.current;
 			if (!el) {
 				return;
@@ -129,7 +143,7 @@ export function ComposerRichInput({
 				insertFileChipAtCaret(el, att.relPath, newSegmentId(), domHandlers, att.imageMeta);
 			}
 		},
-		[innerRef, onComposerAttachFiles, domHandlers]
+		[innerRef, onComposerAttachFiles, onAttachmentsPersisted, domHandlers]
 	);
 
 	useLayoutEffect(() => {

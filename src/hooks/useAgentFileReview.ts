@@ -13,6 +13,7 @@ export type AgentFilePreviewState = {
 	fileSize?: number;
 	unsupportedReason?: AgentFilePreviewUnsupportedReason | null;
 	imageUrl?: string;
+	mediaUrl?: string;
 	readError: string | null;
 	additions: number;
 	deletions: number;

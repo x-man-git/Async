@@ -9,6 +9,8 @@ export const USER_MESSAGE_COLLAPSE_THRESHOLD_PX = 300;
 
 export type UserMessageBubbleProps = {
 	children: ReactNode;
+	/** CDS attachments rendered above the text bubble */
+	attachments?: ReactNode;
 	copyText: string;
 	editDisabled?: boolean;
 	editTitle?: string;
@@ -21,6 +23,7 @@ export type UserMessageBubbleProps = {
 
 export const UserMessageBubble = memo(function UserMessageBubble({
 	children,
+	attachments = null,
 	copyText,
 	editDisabled = false,
 	editTitle,
@@ -67,24 +70,27 @@ export const UserMessageBubble = memo(function UserMessageBubble({
 			data-cds="UserMessage"
 			className={`cds-user-message-row group/message-row${className ? ` ${className}` : ''}`}
 		>
-			<div className="ref-msg-user cds-user-bubble">
-				<div
-					ref={contentRef}
-					className={`cds-user-bubble-body${collapsed ? ' is-collapsed' : ''}`}
-					style={bodyStyle}
-				>
-					{children}
-				</div>
-				{isOverflowing ? (
-					<button
-						type="button"
-						className="cds-user-show-more"
-						onClick={() => setIsExpanded((v) => !v)}
+			{attachments}
+			{children ? (
+				<div className="ref-msg-user cds-user-bubble">
+					<div
+						ref={contentRef}
+						className={`cds-user-bubble-body${collapsed ? ' is-collapsed' : ''}`}
+						style={bodyStyle}
 					>
-						{isExpanded ? 'Show less' : 'Show more'}
-					</button>
-				) : null}
-			</div>
+						{children}
+					</div>
+					{isOverflowing ? (
+						<button
+							type="button"
+							className="cds-user-show-more"
+							onClick={() => setIsExpanded((v) => !v)}
+						>
+							{isExpanded ? 'Show less' : 'Show more'}
+						</button>
+					) : null}
+				</div>
+			) : null}
 			<div className="cds-user-message-meta">
 				{timeLabel ? (
 					<span className="cds-user-message-time tabular-nums">{timeLabel}</span>
