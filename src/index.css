@@ -12177,8 +12177,9 @@ body.is-resizing-browser-capture-dock {
 }
 
 .ref-browser-settings-toggle-slider {
-	width: 38px;
-	height: 22px;
+	width: 40px;
+	height: 24px;
+	box-sizing: border-box;
 	border-radius: 999px;
 	background: var(--void-bg-2);
 	position: relative;
@@ -12189,12 +12190,16 @@ body.is-resizing-browser-capture-dock {
 .ref-browser-settings-toggle-slider::after {
 	content: '';
 	position: absolute;
-	top: 3px;
+	top: 50%;
 	left: 3px;
-	width: 16px;
-	height: 16px;
+	width: 18px;
+	height: 18px;
 	border-radius: 50%;
 	background: var(--void-fg-2);
+	transform: translateY(-50%);
+	box-shadow:
+		0 0 0 1px rgba(0, 0, 0, 0.06),
+		0 1px 2px rgba(0, 0, 0, 0.16);
 	transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -12204,9 +12209,11 @@ body.is-resizing-browser-capture-dock {
 }
 
 .ref-browser-settings-toggle input:checked + .ref-browser-settings-toggle-slider::after {
-	transform: translateX(16px);
+	transform: translateY(-50%) translateX(16px);
 	background: #fff;
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+	box-shadow:
+		0 0 0 1px rgba(0, 0, 0, 0.06),
+		0 1px 2px rgba(0, 0, 0, 0.18);
 }
 
 .ref-browser-settings-toggle-copy {
@@ -15284,6 +15291,7 @@ body.is-resizing-browser-capture-dock {
 .ref-commit-modal-toggle-slider {
 	width: 36px;
 	height: 20px;
+	box-sizing: border-box;
 	border-radius: 10px;
 	background: var(--void-bg-2);
 	position: relative;
@@ -15293,13 +15301,17 @@ body.is-resizing-browser-capture-dock {
 .ref-commit-modal-toggle-slider::after {
 	content: '';
 	position: absolute;
-	top: 2px;
+	top: 50%;
 	left: 2px;
 	width: 16px;
 	height: 16px;
 	border-radius: 50%;
 	background: var(--void-fg-2);
-	transition: all 0.2s ease;
+	transform: translateY(-50%);
+	box-shadow:
+		0 0 0 1px rgba(0, 0, 0, 0.06),
+		0 1px 2px rgba(0, 0, 0, 0.16);
+	transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 
 .ref-commit-modal-toggle input:checked + .ref-commit-modal-toggle-slider {
@@ -15308,9 +15320,11 @@ body.is-resizing-browser-capture-dock {
 }
 
 .ref-commit-modal-toggle input:checked + .ref-commit-modal-toggle-slider::after {
-	transform: translateX(16px);
+	transform: translateY(-50%) translateX(16px);
 	background: white;
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+	box-shadow:
+		0 0 0 1px rgba(0, 0, 0, 0.06),
+		0 1px 2px rgba(0, 0, 0, 0.18);
 }
 
 .ref-commit-modal-toggle-label {
@@ -16825,7 +16839,9 @@ body.is-resizing-browser-capture-dock {
 	height: 16px;
 	border-radius: 999px;
 	background: var(--void-fg-0);
-	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+	box-shadow:
+		0 0 0 1px rgba(0, 0, 0, 0.06),
+		0 1px 2px rgba(0, 0, 0, 0.16);
 	transition: transform 0.18s ease;
 }
 
@@ -19614,15 +19630,24 @@ select.ref-settings-native-select:focus {
 }
 
 .ref-settings-toggle {
+	/*
+	 * Pill track + knob. Use flex centering (not a lone block in a <button>) so
+	 * the inset stays equal on all sides. Thumb is 18px in a 24px track → 3px
+	 * padding; travel 20px keeps the same end inset when on.
+	 */
 	position: relative;
+	display: inline-flex;
+	align-items: center;
 	width: 44px;
 	height: 24px;
 	flex-shrink: 0;
+	box-sizing: border-box;
 	border-radius: 999px;
 	border: none;
 	background: var(--void-bg-3);
 	cursor: pointer;
-	padding: 2px;
+	padding: 3px;
+	line-height: 0;
 	transition: background 0.15s ease;
 }
 
@@ -19632,11 +19657,15 @@ select.ref-settings-native-select:focus {
 
 .ref-settings-toggle-knob {
 	display: block;
-	width: 20px;
-	height: 20px;
+	width: 18px;
+	height: 18px;
+	flex: 0 0 auto;
 	border-radius: 999px;
 	background: #fff;
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+	/* Soft even ring + light lift — avoid heavy downward-only shadow that looks “sunken”. */
+	box-shadow:
+		0 0 0 1px rgba(0, 0, 0, 0.06),
+		0 1px 2px rgba(0, 0, 0, 0.18);
 	transform: translateX(0);
 	transition: transform 0.15s ease;
 }
@@ -25373,20 +25402,25 @@ select.ref-settings-native-select:focus {
 	flex: 0 0 auto;
 	width: 48px;
 	height: 28px;
+	box-sizing: border-box;
 	border-radius: 999px;
 	background: color-mix(in srgb, var(--void-fg-3) 26%, var(--void-bg-1));
 	transition: background 0.18s ease;
 }
 
 .ref-settings-bot-switch-thumb {
+	/* 20px thumb in 28px track with 4px inset on every side (travel 20px). */
 	position: absolute;
-	top: 3px;
-	left: 3px;
-	width: 22px;
-	height: 22px;
+	top: 50%;
+	left: 4px;
+	width: 20px;
+	height: 20px;
 	border-radius: 999px;
 	background: #fff;
-	box-shadow: 0 6px 12px rgba(0, 0, 0, 0.22);
+	box-shadow:
+		0 0 0 1px rgba(0, 0, 0, 0.06),
+		0 1px 2px rgba(0, 0, 0, 0.18);
+	transform: translateY(-50%);
 	transition: transform 0.18s ease;
 }
 
@@ -25395,7 +25429,7 @@ select.ref-settings-native-select:focus {
 }
 
 .ref-settings-bot-switch.is-on .ref-settings-bot-switch-thumb {
-	transform: translateX(20px);
+	transform: translateY(-50%) translateX(20px);
 }
 
 .ref-settings-bot-switch-copy {

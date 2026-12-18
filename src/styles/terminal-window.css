@@ -3878,14 +3878,17 @@
 }
 
 .ref-uterm-settings-toggle {
+	/* Border eats into border-box height — center the thumb on the padding box, not a fixed top:2px. */
 	position: relative;
 	width: 44px;
 	height: 24px;
+	box-sizing: border-box;
 	padding: 0;
 	border: 1px solid color-mix(in srgb, var(--void-border) 72%, transparent);
 	border-radius: 999px;
 	background: color-mix(in srgb, var(--void-bg-0) 82%, transparent);
 	cursor: pointer;
+	line-height: 0;
 }
 
 .ref-uterm-settings-toggle.is-on {
@@ -3894,19 +3897,23 @@
 }
 
 .ref-uterm-settings-toggle-thumb {
+	/* Border is 1px; keep ~2.5–3px visual inset inside the padding box. */
 	position: absolute;
-	top: 2px;
-	left: 2px;
-	width: 18px;
-	height: 18px;
+	top: 50%;
+	left: 3px;
+	width: 16px;
+	height: 16px;
 	border-radius: 50%;
 	background: var(--void-fg-0);
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+	box-shadow:
+		0 0 0 1px rgba(0, 0, 0, 0.06),
+		0 1px 2px rgba(0, 0, 0, 0.18);
+	transform: translateY(-50%);
 	transition: transform 140ms ease;
 }
 
 .ref-uterm-settings-toggle.is-on .ref-uterm-settings-toggle-thumb {
-	transform: translateX(20px);
+	transform: translateY(-50%) translateX(20px);
 }
 
 .ref-uterm-settings-preview-card,
