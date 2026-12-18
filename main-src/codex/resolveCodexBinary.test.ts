@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -20,7 +20,8 @@ afterEach(() => {
 });
 
 function makeRoot(): string {
-	const root = mkdtempSync(path.join(tmpdir(), 'async-codex-bin-'));
+	// realpathSync so macOS /var -> /private/var matches createRequire/resolve paths.
+	const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'async-codex-bin-')));
 	roots.push(root);
 	return root;
 }

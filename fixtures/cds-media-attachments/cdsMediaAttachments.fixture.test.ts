@@ -1,8 +1,9 @@
 /**
  * Render real CDS attachment components with product CSS and capture screenshots.
  */
-import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -15,9 +16,20 @@ import { I18nProvider } from '../../src/i18n';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../..');
-const ARTIFACTS = '/opt/cursor/artifacts';
 const THUMB = readFileSync(resolve(HERE, 'thumb.png'));
 const THUMB_URL = `data:image/png;base64,${THUMB.toString('base64')}`;
+
+function resolveArtifactsDir(): { dir: string; ephemeral: boolean } {
+	const explicit = process.env.ASYNC_CDS_ARTIFACTS_DIR?.trim();
+	if (explicit) {
+		mkdirSync(explicit, { recursive: true });
+		return { dir: explicit, ephemeral: false };
+	}
+	return {
+		dir: mkdtempSync(join(tmpdir(), 'async-cds-media-')),
+		ephemeral: true,
+	};
+}
 
 function chromePath(): string | undefined {
 	const candidates = [
@@ -244,19 +256,19 @@ ${lightboxSection()}
 
 describe('CDS media attachments fixture', () => {
 	it('renders real AttachmentCard / UserMessageBubble / lightbox and saves screenshots', async () => {
-		mkdirSync(ARTIFACTS, { recursive: true });
-		const htmlPath = resolve(HERE, 'index.generated.html');
-		writeFileSync(htmlPath, buildHtml(), 'utf8');
-
-		const executablePath = chromePath();
-		if (!executablePath) {
-			console.warn('[cds-media-attachments] Chromium not found — skipping screenshots');
-			expect(buildHtml()).toContain('data-cds="MessageAttachmentsFile"');
-			return;
-		}
-
+		const { dir: artifactsDir, ephemeral } = resolveArtifactsDir();
 		let browser: Browser | null = null;
 		try {
+			const htmlPath = join(artifactsDir, 'index.generated.html');
+			writeFileSync(htmlPath, buildHtml(), 'utf8');
+
+			const executablePath = chromePath();
+			if (!executablePath) {
+				console.warn('[cds-media-attachments] Chromium not found — skipping screenshots');
+				expect(buildHtml()).toContain('data-cds="MessageAttachmentsFile"');
+				return;
+			}
+
 			browser = await chromium.launch({
 				executablePath,
 				headless: true,
@@ -271,22 +283,22 @@ describe('CDS media attachments fixture', () => {
 
 			const composer = page.locator('[data-testid="composer-pending"]');
 			await composer.screenshot({
-				path: resolve(ARTIFACTS, 'media-attachments-composer-pending.png'),
+				path: join(artifactsDir, 'media-attachments-composer-pending.png'),
 			});
 
 			const sent = page.locator('[data-testid="sent-messages"]');
 			await sent.screenshot({
-				path: resolve(ARTIFACTS, 'media-attachments-sent-messages.png'),
+				path: join(artifactsDir, 'media-attachments-sent-messages.png'),
 			});
 
 			const lightbox = page.locator('[data-testid="lightbox-host"]');
 			await lightbox.screenshot({
-				path: resolve(ARTIFACTS, 'media-attachments-lightbox-image.png'),
+				path: join(artifactsDir, 'media-attachments-lightbox-image.png'),
 			});
 
-			expect(existsSync(resolve(ARTIFACTS, 'media-attachments-composer-pending.png'))).toBe(true);
-			expect(existsSync(resolve(ARTIFACTS, 'media-attachments-sent-messages.png'))).toBe(true);
-			expect(existsSync(resolve(ARTIFACTS, 'media-attachments-lightbox-image.png'))).toBe(true);
+			expect(existsSync(join(artifactsDir, 'media-attachments-composer-pending.png'))).toBe(true);
+			expect(existsSync(join(artifactsDir, 'media-attachments-sent-messages.png'))).toBe(true);
+			expect(existsSync(join(artifactsDir, 'media-attachments-lightbox-image.png'))).toBe(true);
 
 			const cds = await page.evaluate(() => ({
 				files: document.querySelectorAll('[data-cds="MessageAttachmentsFile"]').length,
@@ -302,6 +314,9 @@ describe('CDS media attachments fixture', () => {
 			expect(cds.lightbox).toBe(true);
 		} finally {
 			await browser?.close();
+			if (ephemeral) {
+				rmSync(artifactsDir, { recursive: true, force: true });
+			}
 		}
 	}, 90_000);
 });
