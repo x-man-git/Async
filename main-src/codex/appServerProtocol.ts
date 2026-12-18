@@ -81,8 +81,7 @@ export type CodexTurnRef = {
  * items today — there is no `localImage` / `image` input item in
  * `CodexTurnStartParams`. Image attachments are therefore sent as `@relPath`
  * context in the text payload (see `deriveContentFromParts` / chatRuntime).
- * Multimodal `image_url` resolution lives on the legacy LLM path
- * (`main-src/llm/sendResolved.ts`), not the Codex chat path.
+ * Multimodal `image_url` chat serialization is not used on the Codex path.
  */
 export type CodexTextInputItem = {
 	type: 'text';

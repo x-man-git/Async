@@ -166,7 +166,7 @@ export function extractAssistantTextForDisplay(raw: string, fallback = ''): stri
 }
 
 /**
- * 压缩副本：截断各 tool 的 result（与 conversationCompress 对 XML 的预算一致）
+ * 压缩副本：截断各 tool 的 result（与历史 XML 工具结果预算一致）
  */
 export function budgetStructuredAssistantToolResults(
 	raw: string,
@@ -206,7 +206,7 @@ function formatLegacyAssistantXmlForSummary(content: string, maxChars: number, t
 }
 
 /**
- * 供 conversationCompress / 摘要生成使用：结构化助手展开为可读行，XML 协议助手做工具行折叠。
+ * 供摘要生成使用：结构化助手展开为可读行，XML 协议助手做工具行折叠。
  * 这里保留“说了什么、调用了哪些工具”，而不是原始传输格式。
  */
 export function formatChatMessageForCompactionSummary(
