@@ -174,5 +174,8 @@
     "ssh2": "^1.17.0",
     "ssh2-sftp-client": "^11.0.0",
     "vscode-jsonrpc": "^8.2.1"
+  },
+  "overrides": {
+    "node-gyp": "^12.2.0"
   }
 }

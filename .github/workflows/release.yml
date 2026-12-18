@@ -17,7 +17,10 @@ env:
 
 jobs:
   windows-release:
-    runs-on: windows-latest
+    # Pin to windows-2022: windows-latest may be windows-2025 with VS 2026 (v18),
+    # which older node-gyp cannot detect. We also override node-gyp to ^12.2.0
+    # (VS 2026-aware); keeping this pin makes Windows installer builds deterministic.
+    runs-on: windows-2022
     env:
       ASYNC_BUILTIN_TEAM_SOURCE: ${{ github.workspace }}/agency-agents
 
