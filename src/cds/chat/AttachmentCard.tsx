@@ -223,31 +223,33 @@ export function AttachmentCard({
 					: undefined
 			}
 		>
-			{thumbnailUrl ? (
-				<img src={thumbnailUrl} alt="" className="cds-attachment-tile-img" draggable={false} />
-			) : null}
-			<div className="cds-attachment-tile-top">
-				<span className={`cds-attachment-badge ${badgeStyle.bg} ${badgeStyle.text}`}>{badge}</span>
+			<div className="cds-attachment-tile-media">
+				{thumbnailUrl ? (
+					<img src={thumbnailUrl} alt="" className="cds-attachment-tile-img" draggable={false} />
+				) : null}
+				<div className="cds-attachment-tile-top">
+					<span className={`cds-attachment-badge ${badgeStyle.bg} ${badgeStyle.text}`}>{badge}</span>
+				</div>
+				{!thumbnailUrl ? (
+					<div className="cds-attachment-tile-footer">
+						<div className="cds-attachment-name" title={displayName}>
+							<span className="cds-attachment-name-head">{truncated.head}</span>
+							<span className="cds-attachment-name-ext">{truncated.ext}</span>
+						</div>
+						{size || uploading ? (
+							<p className="cds-attachment-size font-mono tabular-nums">
+								{uploading && uploadProgress === undefined ? 'Uploading…' : size}
+							</p>
+						) : null}
+					</div>
+				) : null}
+				{uploading ? (
+					<div className="cds-attachment-upload-bar">
+						<div className="cds-attachment-upload-fill" style={{ width: `${uploadProgress ?? 45}%` }} />
+					</div>
+				) : null}
 			</div>
 			{removeBtn}
-			{!thumbnailUrl ? (
-				<div className="cds-attachment-tile-footer">
-					<div className="cds-attachment-name" title={displayName}>
-						<span className="cds-attachment-name-head">{truncated.head}</span>
-						<span className="cds-attachment-name-ext">{truncated.ext}</span>
-					</div>
-					{size || uploading ? (
-						<p className="cds-attachment-size font-mono tabular-nums">
-							{uploading && uploadProgress === undefined ? 'Uploading...' : size}
-						</p>
-					) : null}
-				</div>
-			) : null}
-			{uploading ? (
-				<div className="cds-attachment-upload-bar">
-					<div className="cds-attachment-upload-fill" style={{ width: `${uploadProgress ?? 45}%` }} />
-				</div>
-			) : null}
 		</div>
 	);
 }

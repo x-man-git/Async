@@ -1343,8 +1343,17 @@
 	flex-wrap: wrap;
 	align-items: flex-start;
 	gap: 10px;
-	padding: 10px 12px 4px;
+	/* Extra top/end padding so floating −top-2/−end-2 × buttons are not clipped */
+	padding: 12px 14px 6px 12px;
 	min-width: 0;
+	overflow: visible;
+}
+
+/* Keep capsule / body from clipping floating remove pills */
+.ref-capsule:has([data-cds-composer-attachments]),
+.ref-composer-stacked-body:has([data-cds-composer-attachments]),
+.ref-composer-hero-body:has([data-cds-composer-attachments]) {
+	overflow: visible;
 }
 
 .cds-attachment-chip {
@@ -1372,6 +1381,17 @@
 	width: calc(7.5rem * var(--cds-rem-scale, 1));
 	height: calc(7.5rem * var(--cds-rem-scale, 1));
 	flex-shrink: 0;
+	/* Outer wrapper stays overflow:visible so floating × can hang outside */
+	overflow: visible;
+	user-select: none;
+	cursor: pointer;
+	outline: none;
+}
+
+.cds-attachment-tile-media {
+	position: relative;
+	width: 100%;
+	height: 100%;
 	border-radius: var(--cds-radius-card, 12px);
 	border: 1px solid color-mix(in srgb, var(--cds-border-subtle, rgba(255, 255, 255, 0.1)) 90%, transparent);
 	background: var(--cds-surface-2, rgba(255, 255, 255, 0.06));
@@ -1380,13 +1400,10 @@
 	display: flex;
 	flex-direction: column;
 	justify-content: space-between;
-	user-select: none;
-	cursor: pointer;
 	overflow: hidden;
-	outline: none;
 }
 
-.cds-attachment-tile--thumb {
+.cds-attachment-tile--thumb .cds-attachment-tile-media {
 	padding: 0;
 }
 
@@ -1417,6 +1434,7 @@
 	position: relative;
 	z-index: 1;
 	min-width: 0;
+	padding: 0 2px;
 }
 
 .cds-attachment-badge {
@@ -1448,8 +1466,9 @@
 }
 
 .cds-attachment-name-head {
+	/* Mid-truncation already inserts Unicode … — do not add CSS … (renders as ....ext) */
 	overflow: hidden;
-	text-overflow: ellipsis;
+	text-overflow: clip;
 	white-space: nowrap;
 	max-width: 7.5rem;
 }
@@ -1626,6 +1645,9 @@
 	outline: none;
 	user-select: none;
 	animation: cds-fade-in 0.2s ease-out;
+	/* Size container so runway uses cqw/cqh (works when lightbox is not full window) */
+	container-type: size;
+	container-name: cds-lightbox;
 }
 
 .cds-media-lightbox--blur {
@@ -1687,9 +1709,13 @@
 	position: relative;
 	display: flex;
 	align-items: center;
-	justify-content: center;
+	justify-content: flex-start;
 	overflow: hidden;
 	cursor: default;
+	min-height: 0;
+	width: 100%;
+	container-type: size;
+	container-name: cds-lightbox-vp;
 }
 
 .cds-media-lightbox-track {
@@ -1698,19 +1724,21 @@
 	align-items: center;
 	gap: 32px;
 	transition: transform 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+	will-change: transform;
 }
 
 .cds-media-lightbox-slide {
 	height: 100%;
 	flex-shrink: 0;
-	width: 75vw;
+	/* 75% of lightbox viewport (cqw), not window vw — keeps active slide centered in nested hosts */
+	width: 75cqw;
 	display: flex;
 	align-items: center;
 	justify-content: center;
 }
 
 .cds-media-lightbox-img {
-	max-height: 75vh;
+	max-height: 75cqh;
 	max-width: 100%;
 	width: auto;
 	height: auto;
@@ -1726,7 +1754,7 @@
 }
 
 .cds-media-lightbox-video {
-	max-height: 75vh;
+	max-height: 75cqh;
 	max-width: 100%;
 	border-radius: 16px;
 	background: #000;

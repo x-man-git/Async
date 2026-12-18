@@ -32,6 +32,7 @@ describe('AttachmentCard', () => {
 			})
 		);
 		expect(html).toContain('data-layout="tile"');
+		expect(html).toContain('cds-attachment-tile-media');
 		expect(html).toContain('cds-attachment-tile-img');
 		expect(html).toContain('data:image/png;base64,aaa');
 		expect(html).toContain('data-cds-attachment-remove');

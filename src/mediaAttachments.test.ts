@@ -36,11 +36,17 @@ describe('mediaAttachments classification', () => {
 		expect(isImagePath('file.svg')).toBe(false);
 	});
 
-	it('mid-truncates while preserving extension', () => {
+	it('mid-truncates while preserving extension with a single Unicode ellipsis', () => {
 		const long = truncateFileNameMid('dashboard-mockup-final-v2.png', 14);
 		expect(long.ext).toBe('.png');
 		expect(long.display.endsWith('.png')).toBe(true);
 		expect(long.display.includes('…')).toBe(true);
+		expect(long.display.includes('...')).toBe(false);
+		expect(long.display.includes('....')).toBe(false);
+		expect(long.head.endsWith('…')).toBe(true);
+		const demo = truncateFileNameMid('demo-recording.mp4', 14);
+		expect(demo.display).toMatch(/….mp4$/);
+		expect(demo.display).not.toMatch(/\.\.\./);
 		expect(truncateFileNameMid('short.png', 18).display).toBe('short.png');
 		expect(extensionBadge('voice-note.mp3')).toBe('MP3');
 	});

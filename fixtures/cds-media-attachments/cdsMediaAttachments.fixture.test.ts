@@ -82,9 +82,9 @@ function composerSection(): string {
 		})
 	);
 	return `
-<section data-testid="composer-pending" style="max-width:720px">
+<section data-testid="composer-pending" style="max-width:720px;padding:8px 4px 0">
   <p class="fixture-label">Composer pending attachments — image thumbnail + video + audio; toolbar is + Add content + send only</p>
-  <div class="ref-capsule ref-capsule--stacked-chat" data-cds="ChatComposer">
+  <div class="ref-capsule ref-capsule--stacked-chat" data-cds="ChatComposer" style="overflow:visible">
     <div class="ref-composer-stacked-body">
       <div class="cds-composer-attachments" data-cds-composer-attachments="">
         ${imageTile}${videoTile}${audioTile}
@@ -187,7 +187,6 @@ function sentMessagesSection(): string {
 }
 
 function lightboxSection(): string {
-	/* MediaLightboxViewer returns null when closed; mount open via client script after load */
 	const shell = renderToStaticMarkup(
 		React.createElement(MediaLightboxViewer, {
 			isOpen: true,
@@ -205,8 +204,8 @@ function lightboxSection(): string {
 		})
 	);
 	return `
-<section data-testid="lightbox-host" style="position:relative;height:640px;border-radius:16px;overflow:hidden;background:#111">
-  <p class="fixture-label" style="position:absolute;z-index:90;left:16px;top:8px">Media lightbox — image preview (gallery)</p>
+<section data-testid="lightbox-host" style="position:relative;width:100%;height:720px;border-radius:16px;overflow:hidden;background:#0a0a0a">
+  <p class="fixture-label" style="position:absolute;z-index:90;left:16px;top:8px;pointer-events:none">Media lightbox — image preview (gallery)</p>
   <div data-testid="lightbox-root" style="position:absolute;inset:0">${shell}</div>
 </section>`;
 }
@@ -224,8 +223,13 @@ ${cssLinks()}
   .fixture-wrap { max-width: 900px; display: flex; flex-direction: column; gap: 36px; }
   .fixture-label { margin: 0 0 10px; font: 11px/1.2 ui-monospace, monospace; color: rgba(255,255,255,0.4); }
   .ref-send-btn .ref-send-icon { display:block; width:16px; height:16px; }
-  /* Contain lightbox inside fixture stage instead of viewport */
-  [data-testid="lightbox-root"] .cds-media-lightbox { position: absolute; }
+  /* Contain lightbox inside fixture stage (cqw/cqh relative to this box) */
+  [data-testid="lightbox-root"] .cds-media-lightbox {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
 </style>
 </head>
 <body>

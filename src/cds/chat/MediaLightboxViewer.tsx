@@ -371,7 +371,8 @@ export function MediaLightboxViewer({
 				<div
 					className="cds-media-lightbox-track"
 					style={{
-						transform: `translateX(calc(12.5vw - ${currentIndex * 75}vw - ${currentIndex * 32}px))`,
+						/* Center active 75cqw slide: (100−75)/2 = 12.5cqw inset; step = 75cqw + 32px gap */
+						transform: `translateX(calc(12.5cqw - ${currentIndex} * (75cqw + 32px)))`,
 					}}
 				>
 					{items.map((item, idx) => {
