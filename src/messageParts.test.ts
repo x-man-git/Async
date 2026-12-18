@@ -11,6 +11,51 @@ function skillSeg(slug: string, name: string): Extract<ComposerSegment, { kind: 
 	return { id: 'sid', kind: 'skill', slug, name };
 }
 
+describe('messageParts image/media attach roundtrip', () => {
+	it('segmentsToParts maps attach image to image_ref; partsToSegments restores attach', () => {
+		const segments: ComposerSegment[] = [
+			{
+				id: 'i',
+				kind: 'file',
+				path: 'shot.png',
+				attach: true,
+				imageMeta: {
+					mimeType: 'image/png',
+					sizeBytes: 1200,
+					width: 10,
+					height: 8,
+					sha256: 'abc',
+				},
+			},
+			{ id: 't', kind: 'text', text: 'look' },
+		];
+		const parts = segmentsToParts(segments);
+		expect(parts[0]).toMatchObject({
+			kind: 'image_ref',
+			relPath: 'shot.png',
+			mimeType: 'image/png',
+			sha256: 'abc',
+		});
+		const back = partsToSegments(parts);
+		expect(back[0]).toMatchObject({
+			kind: 'file',
+			path: 'shot.png',
+			attach: true,
+			imageMeta: { sha256: 'abc', width: 10, height: 8 },
+		});
+		expect(deriveContentFromParts(parts)).toContain('@shot.png');
+	});
+
+	it('partsToSegments marks media file_ref as attach for composer strip reload', () => {
+		const parts: UserMessagePart[] = [
+			{ kind: 'file_ref', relPath: 'clip.mp4' },
+			{ kind: 'text', text: 'summarize' },
+		];
+		const segs = partsToSegments(parts);
+		expect(segs[0]).toMatchObject({ kind: 'file', path: 'clip.mp4', attach: true });
+	});
+});
+
 describe('messageParts skill_invoke', () => {
 	it('segmentsToParts：skill 落盘为 skill_invoke，并去掉 slug 的 ./ 前缀', () => {
 		const segments: ComposerSegment[] = [

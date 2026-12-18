@@ -71,13 +71,18 @@ export function useComposerAttachments(
 				if (droppedFilePath) {
 					const directRef = (await sh.invoke('workspace:resolveDroppedFilePath', {
 						fullPath: droppedFilePath,
-					})) as { ok?: boolean; relPath?: string; imageMeta?: ComposerImageMeta };
+					})) as {
+						ok?: boolean;
+						relPath?: string;
+						imageMeta?: ComposerImageMeta;
+						sizeBytes?: number;
+					};
 					if (directRef?.ok && typeof directRef.relPath === 'string') {
-						out.push(
-							directRef.imageMeta
-								? { relPath: directRef.relPath, imageMeta: directRef.imageMeta }
-								: { relPath: directRef.relPath }
-						);
+						out.push({
+							relPath: directRef.relPath,
+							imageMeta: directRef.imageMeta,
+							sizeBytes: directRef.sizeBytes ?? directRef.imageMeta?.sizeBytes ?? f.size,
+						});
 						continue;
 					}
 				}
@@ -101,9 +106,11 @@ export function useComposerAttachments(
 					imageMeta?: ComposerImageMeta;
 				};
 				if (r?.ok && typeof r.relPath === 'string') {
-					out.push(
-						r.imageMeta ? { relPath: r.relPath, imageMeta: r.imageMeta } : { relPath: r.relPath }
-					);
+					out.push({
+						relPath: r.relPath,
+						imageMeta: r.imageMeta,
+						sizeBytes: r.imageMeta?.sizeBytes ?? f.size,
+					});
 				} else {
 					const err = r?.error;
 					if (err === 'too-large') {
@@ -136,27 +143,26 @@ export function useComposerAttachments(
 				.map((att) => ({
 					relPath: att.relPath.replace(/\\/g, '/').trim(),
 					imageMeta: att.imageMeta,
+					sizeBytes: att.sizeBytes ?? att.imageMeta?.sizeBytes,
 				}))
 				.filter((att) => att.relPath.length > 0);
 			if (normalized.length === 0) {
 				return;
 			}
 			setComposerSegments((prev) => {
-				const next = [...prev];
-				const last = next[next.length - 1];
-				if (last?.kind === 'text' && last.text.length > 0 && !last.text.endsWith('\n')) {
-					next[next.length - 1] = { ...last, text: `${last.text}\n` };
-				} else if (last?.kind === 'file') {
-					next.push({ id: newSegmentId(), kind: 'text', text: '\n' });
-				}
-				for (const att of normalized) {
-					const seg: ComposerSegment = att.imageMeta
-						? { id: newSegmentId(), kind: 'file', path: att.relPath, imageMeta: att.imageMeta }
-						: { id: newSegmentId(), kind: 'file', path: att.relPath };
-					next.push(seg);
-					next.push({ id: newSegmentId(), kind: 'text', text: '\n' });
-				}
-				return next;
+				const existingAttach = prev.filter((s) => s.kind === 'file' && s.attach);
+				const editor = prev.filter((s) => !(s.kind === 'file' && s.attach));
+				const added: ComposerSegment[] = normalized.map((att) => {
+					const base = {
+						id: newSegmentId(),
+						kind: 'file' as const,
+						path: att.relPath,
+						attach: true as const,
+						sizeBytes: att.sizeBytes,
+					};
+					return att.imageMeta ? { ...base, imageMeta: att.imageMeta } : base;
+				});
+				return [...existingAttach, ...added, ...editor];
 			});
 			focusPreferredComposerInput();
 		},

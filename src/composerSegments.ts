@@ -53,9 +53,48 @@ export type ComposerImageMeta = {
 
 export type ComposerSegment =
 	| { id: string; kind: 'text'; text: string }
-	| { id: string; kind: 'file'; path: string; imageMeta?: ComposerImageMeta }
+	| {
+			id: string;
+			kind: 'file';
+			path: string;
+			imageMeta?: ComposerImageMeta;
+			/** Pending composer attachment (strip above input); omit for inline @-mention chips */
+			attach?: boolean;
+			/** Optional byte size for non-image attachments in the pending strip */
+			sizeBytes?: number;
+	  }
 	| { id: string; kind: 'command'; command: SlashCommandToken }
 	| { id: string; kind: 'skill'; slug: string; name: string };
+
+/** File segments shown in the CDS pending-attachments strip (not inline chips). */
+export function isComposerAttachSegment(
+	s: ComposerSegment
+): s is Extract<ComposerSegment, { kind: 'file' }> & { attach: true } {
+	return s.kind === 'file' && s.attach === true;
+}
+
+export function splitComposerAttachSegments(segments: ComposerSegment[]): {
+	attachments: Extract<ComposerSegment, { kind: 'file' }>[];
+	editor: ComposerSegment[];
+} {
+	const attachments: Extract<ComposerSegment, { kind: 'file' }>[] = [];
+	const editor: ComposerSegment[] = [];
+	for (const s of segments) {
+		if (isComposerAttachSegment(s)) {
+			attachments.push(s);
+		} else {
+			editor.push(s);
+		}
+	}
+	return { attachments, editor };
+}
+
+export function mergeComposerAttachSegments(
+	attachments: Extract<ComposerSegment, { kind: 'file' }>[],
+	editor: ComposerSegment[]
+): ComposerSegment[] {
+	return [...attachments, ...editor];
+}
 
 /** 调用自定义 Skill 的 wire 前缀：与后端 agentMessagePrep 的 `./slug` 正则保持一致 */
 export function skillInvocationWire(slug: string): string {
@@ -67,13 +106,18 @@ export function skillInvocationWire(slug: string): string {
 export type PersistedComposerAttachment = {
 	relPath: string;
 	imageMeta?: ComposerImageMeta;
+	sizeBytes?: number;
 };
 
 export function newSegmentId(): string {
 	return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
-function mergeAdjacentText(segments: ComposerSegment[]): ComposerSegment[] {
+/**
+ * Merge adjacent text runs without mutating input segment objects
+ * (avoids corrupting React state / shared segment references).
+ */
+export function mergeAdjacentText(segments: ComposerSegment[]): ComposerSegment[] {
 	const out: ComposerSegment[] = [];
 	for (const s of segments) {
 		if (s.kind === 'text' && s.text === '') {
@@ -81,7 +125,7 @@ function mergeAdjacentText(segments: ComposerSegment[]): ComposerSegment[] {
 		}
 		const last = out[out.length - 1];
 		if (s.kind === 'text' && last?.kind === 'text') {
-			last.text += s.text;
+			out[out.length - 1] = { ...last, text: last.text + s.text };
 		} else {
 			out.push(s);
 		}
@@ -390,6 +434,10 @@ export function wirePlainToSegments(text: string, _knownPaths?: readonly string[
 export function segmentsTrimmedEmpty(segments: ComposerSegment[]): boolean {
 	if (segments.length === 0) {
 		return true;
+	}
+	/* Pending media/file attachments alone are enough to send (@path wire). */
+	if (segments.some((s) => s.kind === 'file' && s.attach)) {
+		return false;
 	}
 	const first = segments[0];
 	if (first?.kind === 'command' && isSlashCommandId(first.command)) {

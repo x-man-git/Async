@@ -64,7 +64,7 @@ type Props = {
 };
 
 /**
- * Composer “+ Add content” menu — Image only.
+ * Composer “+ Add content” menu — Images & Media.
  * Skills are invoked via `/` or `./`; MCP lives under Settings → Tools & MCPs.
  */
 export function ComposerPlusMenu({ open, onClose, anchorRef, onPickImages }: Props) {

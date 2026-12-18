@@ -3,12 +3,21 @@ import {
 	type KeyboardEvent,
 	type RefObject,
 	type SetStateAction,
+	useCallback,
 	useContext,
+	useMemo,
 } from 'react';
 import { ComposerGitBranchRow, type ComposerContextMeterState } from './ComposerGitBranchRow';
 import { ComposerActionsContext } from './ComposerActionsContext';
+import { ComposerPendingAttachments } from './ComposerPendingAttachments';
 import { ComposerRichInput } from './ComposerRichInput';
-import { type ComposerSegment, type PersistedComposerAttachment } from './composerSegments';
+import {
+	mergeComposerAttachSegments,
+	newSegmentId,
+	splitComposerAttachSegments,
+	type ComposerSegment,
+	type PersistedComposerAttachment,
+} from './composerSegments';
 import { useI18n } from './i18n';
 import { IconArrowUp, IconImageOutline, IconMic, IconPlus, IconStop } from './icons';
 import { type AtComposerSlot } from './useComposerAtMention';
@@ -128,6 +137,28 @@ export function ChatComposer({
 		isBottomSlot && hasConversation ? followUpComposerPlaceholder : composerPlaceholder;
 	const sendTitle = awaitingReply ? t('app.stopGeneration') : t('app.send');
 
+	const { attachments: pendingAttachments, editor: editorSegments } = useMemo(
+		() => splitComposerAttachSegments(segments),
+		[segments]
+	);
+
+	const onEditorSegmentsChange = useCallback(
+		(nextEditor: ComposerSegment[]) => {
+			setSegments((prev) => {
+				const { attachments } = splitComposerAttachSegments(prev);
+				return mergeComposerAttachSegments(attachments, nextEditor);
+			});
+		},
+		[setSegments]
+	);
+
+	const onRemovePendingAttachment = useCallback(
+		(id: string) => {
+			setSegments((prev) => prev.filter((s) => s.id !== id));
+		},
+		[setSegments]
+	);
+
 	const onComposerKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
 		if (isImeCompositionEvent(e)) return;
 		if (skillInvokeKeyDown(e)) return;
@@ -162,14 +193,40 @@ export function ChatComposer({
 			data-cds="ChatComposer"
 		>
 			<div className={isHero ? 'ref-composer-hero-body' : 'ref-composer-stacked-body'}>
+				<ComposerPendingAttachments
+					attachments={pendingAttachments}
+					onRemove={onRemovePendingAttachment}
+					onOpen={(rel) => onExplorerOpenFileFn(rel)}
+				/>
 				<ComposerRichInput
 					innerRef={richRef}
-					segments={segments}
-					onSegmentsChange={setSegments}
+					segments={editorSegments}
+					onSegmentsChange={onEditorSegmentsChange}
 					className={isHero ? 'ref-capsule-input' : 'ref-capsule-input ref-capsule-input--stacked-chat'}
 					placeholder={inputPlaceholder}
 					onFilePreview={(rel) => onExplorerOpenFileFn(rel)}
 					onComposerAttachFiles={persistComposerAttachments}
+					onAttachmentsPersisted={(atts) => {
+						/* Parent App wires append via persist+append; ChatComposer merges into strip */
+						if (atts.length === 0) return;
+						setSegments((prev) => {
+							const { attachments, editor } = splitComposerAttachSegments(prev);
+							const added: Extract<ComposerSegment, { kind: 'file' }>[] = [];
+							for (const att of atts) {
+								const relPath = att.relPath.replace(/\\/g, '/').trim();
+								if (!relPath) continue;
+								added.push({
+									id: newSegmentId(),
+									kind: 'file',
+									path: relPath,
+									attach: true,
+									imageMeta: att.imageMeta,
+									sizeBytes: att.sizeBytes ?? att.imageMeta?.sizeBytes,
+								});
+							}
+							return mergeComposerAttachSegments([...attachments, ...added], editor);
+						});
+					}}
 					onRichInput={(root) => syncComposerOverlays(root, slot)}
 					onRichSelect={(root) => syncComposerOverlays(root, slot)}
 					onKeyDown={onComposerKeyDown}

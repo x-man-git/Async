@@ -34,8 +34,9 @@ type SafeTextPreviewReadResult =
 			content?: string;
 			fileSize?: number;
 			previewKind?: AgentFilePreviewKind;
-			unsupportedReason?: AgentFilePreviewUnsupportedReason;
+			unsupportedReason?: AgentFilePreviewUnsupportedReason | null;
 			imageUrl?: string;
+			mediaUrl?: string;
 	  }
 	| {
 			ok?: false;
@@ -147,6 +148,7 @@ export function useAgentSidebarFilePreview(
 				fileSize: prev?.relPath === normalizedRel ? prev.fileSize : undefined,
 				unsupportedReason: null,
 				imageUrl: undefined,
+				mediaUrl: undefined,
 				readError: null,
 				additions: 0,
 				deletions: 0,
@@ -163,6 +165,7 @@ export function useAgentSidebarFilePreview(
 			let fileSize: number | undefined;
 			let unsupportedReason: AgentFilePreviewUnsupportedReason | null = null;
 			let imageUrl: string | undefined;
+			let mediaUrl: string | undefined;
 			try {
 				const fileResult = (await shell.invoke('fs:readTextPreview', normalizedRel, {
 					maxBytes: AGENT_FILE_PREVIEW_MAX_TEXT_BYTES,
@@ -175,6 +178,7 @@ export function useAgentSidebarFilePreview(
 					} else {
 						unsupportedReason = fileResult.unsupportedReason ?? 'unsupported-type';
 						imageUrl = typeof fileResult.imageUrl === 'string' ? fileResult.imageUrl : undefined;
+						mediaUrl = typeof fileResult.mediaUrl === 'string' ? fileResult.mediaUrl : undefined;
 					}
 				} else {
 					readError = fileResult.error ?? 'Unable to read file preview.';
@@ -451,6 +455,7 @@ export function useAgentSidebarFilePreview(
 				fileSize,
 				unsupportedReason,
 				imageUrl,
+				mediaUrl,
 				readError,
 				additions,
 				deletions,

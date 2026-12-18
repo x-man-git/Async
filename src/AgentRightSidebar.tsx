@@ -775,6 +775,7 @@ const AgentRightSidebarFilePanel = memo(function AgentRightSidebarFilePanel({
 					fileSize={agentFilePreview.fileSize}
 					unsupportedReason={agentFilePreview.unsupportedReason}
 					imageUrl={agentFilePreview.imageUrl}
+					mediaUrl={agentFilePreview.mediaUrl}
 					revealLine={agentFilePreview.revealLine}
 					revealEndLine={agentFilePreview.revealEndLine}
 					onOpenInEditor={

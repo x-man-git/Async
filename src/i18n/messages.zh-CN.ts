@@ -1025,7 +1025,7 @@ export const messagesZhCN: Record<string, string> = {
 	'composer.plusMenuAria': 'Add content',
 	'composer.plusMenuHint': '添加智能体、上下文、工具…',
 	'composer.plusMenuModes': '模式',
-	'composer.plusImage': '图片',
+	'composer.plusImage': 'Images & Media',
 	'composer.plusSkills': '技能（Skills）',
 	'composer.plusMcp': 'MCP 服务',
 	'composer.plusSkillsHint': '选择一个技能并自动插入 `./slug` 调用前缀。',
